@@ -16,6 +16,8 @@ Edit Directory.Packages.props in this repo only.
 - Minted by ganda task wave run 20261126T021837Z-0cb631
 - Boy-scout on the audit: TimeWarp.Amuru and TimeWarp.Amuru.Tools 3.0.0-beta.10 -> 3.0.0-beta.11 (library pins; beta.11 published 2026-11-28). Recorded `readme.md` at 688 lines in `.timewarp/line-cap-baseline.json` (Markdown is counted, and the file was already that long on origin/master). `ganda repo audit --fix` wrote the gitignored `.vscode/settings.json` for `vscode-window-icon`.
 - Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-11-28T15:18:42Z
+- Review oracle: claude (model claude-opus-5-5), effort 1, roster general, max-turns 80, session id not exposed, 1 round, disposition clean — 2026-11-28
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session c2f9d55d-7015-4492-9d7e-e8570c4bba81, max-turns 80, artifacts general.md, merged.md, disposition.md — 2026-11-28T15:20:00Z
 
 ## Goal (implementer restatement)
 
@@ -45,3 +47,14 @@ Expect: the dev CLI build exits 0 and its assets pin Nuru and Nuru.DevCli at 4.0
 - Gate `dotnet run --file tests/timewarp-jaribu/single-file-tests/core/test-runner.telemetry.cs --nologo`: passed, 7 passed. Covers `JaribuTelemetry`, which references TimeWarp.Amuru. Standalone runfile (`#if !JARIBU_MULTI`).
 - TUnit: no Jaribu test covers it. `./bin/dev benchmark --runs 1 --workloads startup --hosts tunit --skip-in-process` passed (cold and warm, exit 0). The results header listed TUnit 1.87.12, and `benchmarks/tunit/obj/project.assets.json` resolved TUnit/1.87.12.
 - Gate `ganda repo audit`: the first run failed (`package-pin-currency` on Amuru beta.10, `source-file-line-cap` on readme.md at 688, `vscode-window-icon` warning). After the pins, the baseline, and `ganda repo audit --fix`, the closing `ganda repo audit` passed: 45 passed, 0 failed, 0 warnings.
+
+### Review disposition
+
+- Rounds: 1, effort 1, roster `general` (Claude Opus 5.5 review oracle).
+- Final counts: bug 0, suggestion 0, nit 0 (0 open, 0 fixed, 0 wontfix).
+- Disposition: `clean`. No wontfix and no escalations.
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
+
+## Review
+
+- Round 1: Done
