@@ -29,8 +29,12 @@ Acceptance criteria:
 - Minted by ganda task wave run 20261128T223459Z-6b848e
 - Boy-scout on the audit: `ganda repo audit --fix` wrote gitignored `.vscode/settings.json` for `vscode-window-icon`. Nothing from that file is committed.
 - Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-11-29T01:18:05Z
+- Review oracle: reviewer (claude, model claude-opus-5-5), session not reported, effort 1 (general), turn cap 80, disposition clean — 2026-11-29
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session e1ccd667-c1fc-40e6-b17e-0a8b3df020aa, max-turns 80, artifacts general.md, merged.md, disposition.md — 2026-11-29T01:19:07Z
 
 ## Results
+
+- Review: 1 round, effort 1, roster general. Final counts: 0 bug, 0 suggestion, 0 nit (0 open, 0 fixed, 0 wontfix). Disposition: clean. Paths: `review/review-framework.md`, `review/round-1/merged.md`, `review/disposition.md`.
 
 - `Directory.Packages.props`: TimeWarp.Amuru and TimeWarp.Amuru.Tools 3.0.0-beta.11 -> 3.0.0-beta.12; TimeWarp.Terminal 2.0.0-beta.2 -> 2.0.0-beta.3; TimeWarp.Build.Tasks 2.0.1-beta.1 -> 2.0.1-beta.2. The Nuru comment is unchanged (beta.18 still depends on TimeWarp.Amuru 3.0.0-beta.10 or newer).
 - `<Version>` in `source/Directory.Build.props` is 1.0.0-beta.20. The last GitHub release is `v1.0.0-beta.18`.
@@ -52,3 +56,7 @@ Expect: the build exits 0. `source/timewarp-jaribu/obj/project.assets.json` pins
 - Gate `dotnet run --file tests/timewarp-jaribu/single-file-tests/core/test-runner.telemetry.cs --nologo`: passed, 7 passed. Covers `JaribuTelemetry`, which calls TimeWarp.Amuru. Standalone runfile (`#if !JARIBU_MULTI`).
 - Gate `dotnet run --file tests/timewarp-jaribu/single-file-tests/core/test-runner.runfile-coverage.cs --nologo`: passed, 16 passed. Covers `RunfileCoverage`, which calls TimeWarp.Amuru and TimeWarp.Terminal. Standalone runfile (`#if !JARIBU_MULTI`). The sibling `test-runner.runfile-coverage.*.cs` files are `#:include`s of this runfile, not separate entry points.
 - Gate `ganda repo audit`: the first run exited 0 with `vscode-window-icon` as a non-blocking warning (`.vscode/settings.json` missing). After `ganda repo audit --fix`, the closing run passed: 45 passed, 0 failed, 0 warnings. `package-pin-currency` passed. Analyzer suppressions: 140, none above the baseline.
+
+## Review
+
+- Round 1: Done
