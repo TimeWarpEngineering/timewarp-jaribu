@@ -5,11 +5,11 @@
   </PropertyGroup>
   <ItemGroup>
     <!-- TimeWarp packages -->
-    <PackageVersion Include="TimeWarp.Amuru" Version="3.0.0-beta.11" />
+    <PackageVersion Include="TimeWarp.Amuru" Version="3.0.0-beta.12" />
     <!-- Newest net11.0 publish. The package depends on TimeWarp.Amuru 3.0.0-beta.10 or newer. -->
     <PackageVersion Include="TimeWarp.Nuru" Version="4.0.0-beta.18" />
     <PackageVersion Include="TimeWarp.Nuru.DevCli" Version="4.0.0-beta.18" />
-    <PackageVersion Include="TimeWarp.Terminal" Version="2.0.0-beta.2" />
+    <PackageVersion Include="TimeWarp.Terminal" Version="2.0.0-beta.3" />
 
     <!-- Test packages -->
     <PackageVersion Include="Shouldly" Version="4.3.0" />
@@ -25,8 +25,8 @@
     <PackageVersion Include="Microsoft.CodeAnalysis.NetAnalyzers" Version="11.0.100" />
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.CodeStyle" Version="5.12.0" />
     <PackageVersion Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="5.6.0" />
-    <PackageVersion Include="TimeWarp.Build.Tasks" Version="2.0.1-beta.1" />
-    <PackageVersion Include="TimeWarp.Amuru.Tools" Version="3.0.0-beta.11" />
+    <PackageVersion Include="TimeWarp.Build.Tasks" Version="2.0.1-beta.2" />
+    <PackageVersion Include="TimeWarp.Amuru.Tools" Version="3.0.0-beta.12" />
     <PackageVersion Include="TimeWarp.SourceGenerators" Version="1.0.0-beta.17" />
     <PackageVersion Include="Mono.Cecil" Version="0.11.6" />
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
