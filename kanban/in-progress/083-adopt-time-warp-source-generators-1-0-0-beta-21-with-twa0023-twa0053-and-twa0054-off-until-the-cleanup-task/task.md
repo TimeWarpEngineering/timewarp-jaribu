@@ -116,10 +116,20 @@ Expect:
 3. All 16 tests pass. The included fixture files keep their file-level usings.
 4. `package-pin-currency` is green for `TimeWarp.SourceGenerators` 1.0.0-beta.21.
 
+### Review
+
+Round 1, effort 2, roster general. Reviewer: Grok session 87f515b9-cb6d-4f7f-9bcf-fe7a21999726 (2026-12-07). Counts: bug 0, suggestion 0, nit 0. Open 0. Disposition: clean. No wontfix and no escalation. The implementer restatement matches the task; no misread. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
+
 ## Session
 
 - Created: 0419ac41-8a5e-4219-b5dc-413ae12783ef (2026-12-07), filed from the jenzi session for Steven after the release-pending wave parked
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session cae58024-d55e-48de-9040-749b85342a5b, max-turns 500, Done — 2026-12-07T00:31:20Z
+- Review oracle: Grok session 87f515b9-cb6d-4f7f-9bcf-fe7a21999726 (GANDA_SESSION 1197476), effort 2, roster general, turn cap 120 (cursor uncapped), round 1, disposition clean — 2026-12-07
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session 87f515b9-cb6d-4f7f-9bcf-fe7a21999726, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-12-07T00:43:36Z
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
