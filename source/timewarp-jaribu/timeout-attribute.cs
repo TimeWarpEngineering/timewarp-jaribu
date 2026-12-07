@@ -1,7 +1,5 @@
 namespace TimeWarp.Jaribu;
 
-using System;
-
 #region Purpose
 // Declares a positive millisecond budget for a test method or for a class's hooks.
 #endregion

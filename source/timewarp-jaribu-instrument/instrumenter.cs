@@ -1,9 +1,5 @@
 namespace TimeWarp.Jaribu.Instrument;
 
-using Mono.Cecil;
-using Mono.Cecil.Cil;
-using Mono.Cecil.Rocks;
-
 #region Purpose
 // Build-time instrumenter. Every eligible method starts with TautologyProbe.Enter.
 #endregion

@@ -12,8 +12,6 @@
 // project hosts. BENCH runtime is the test process FrameworkDescription.
 #endregion
 
-using System.Text;
-
 namespace DevCli.Commands;
 
 internal static class BenchmarkMeasure

@@ -1,7 +1,5 @@
 namespace TimeWarp.Jaribu;
 
-using System.Runtime.ExceptionServices;
-
 #region Purpose
 // Ends a session and disposes every fixture that session created.
 #endregion

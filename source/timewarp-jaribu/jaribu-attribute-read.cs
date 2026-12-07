@@ -13,8 +13,6 @@
 
 namespace TimeWarp.Jaribu;
 
-using System.Reflection;
-
 /// <summary>
 /// Reads Jaribu attributes and names a constructor rejection.
 /// </summary>

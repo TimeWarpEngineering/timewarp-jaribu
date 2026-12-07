@@ -1,8 +1,5 @@
 namespace TimeWarp.Jaribu;
 
-using System.Globalization;
-using TimeWarp.Terminal;
-
 #region Purpose
 // Ranks tautology findings worst first and prints one line per test.
 #endregion

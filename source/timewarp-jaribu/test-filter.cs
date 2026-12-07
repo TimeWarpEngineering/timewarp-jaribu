@@ -1,7 +1,5 @@
 namespace TimeWarp.Jaribu;
 
-using System.Reflection;
-
 #region Purpose
 // One filter for class tags, method tags, and method name, shared by discovery and the class run.
 #endregion

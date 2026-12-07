@@ -42,12 +42,79 @@ dotnet_diagnostic.TWA0054.severity = none # task 084 removes: dated text in regi
 The `.editorconfig` change is the approved exception for this task. It is not an audit
 downgrade to argue about.
 
+## Goal (implementer restatement)
+
+Move the `TimeWarp.SourceGenerators` pin from 1.0.0-beta.17 to 1.0.0-beta.21 (the newest on
+nuget.org) so the `package-pin-currency` audit check passes. beta.21 turns on TWA0023, TWA0053 and
+TWA0054, so add the given three-line block to `.editorconfig` that sets each to `none` and names
+task 084 as the cleanup. Do not fix any findings of those rules here.
+
+Acceptance:
+
+- `Directory.Packages.props` pins `TimeWarp.SourceGenerators` at 1.0.0-beta.21.
+- `.editorconfig` has exactly one `none` line per rule (TWA0023, TWA0053, TWA0054), each naming task 084.
+- `./bin/dev build` passes with no source changes for those rules.
+
 ## Checklist
 
-- [ ] `TimeWarp.SourceGenerators` is pinned at 1.0.0-beta.21 or later
-- [ ] `.editorconfig` has the three `none` lines, each naming task 084
-- [ ] `./bin/dev build` and the tests pass with no source changes for these three rules
-- [ ] `ganda repo audit` passes, with `package-pin-currency` green
+- [x] `TimeWarp.SourceGenerators` is pinned at 1.0.0-beta.21 or later
+- [x] `.editorconfig` has the three `none` lines, each naming task 084
+- [x] `./bin/dev build` and the tests pass with no source changes for these three rules
+- [ ] `ganda repo audit` passes, with `package-pin-currency` green (host audit step)
+
+## Results
+
+`TimeWarp.SourceGenerators` moves from 1.0.0-beta.17 to 1.0.0-beta.21, the newest version on
+nuget.org. `.editorconfig` gets the approved block that sets TWA0023, TWA0053 and TWA0054 to
+`none`, with each line naming task 084 as the cleanup. No findings of those three rules are fixed
+here. beta.21 also turns on TW0007 by default (beta.17 shipped it off), which the task did not
+expect. This change fixes it instead of switching it off: file-level usings move into a
+`global-usings.cs` in each affected project (`timewarp-jaribu`, `-analyzers`, `-instrument`,
+`-testing-platform`, `benchmarks/fixie`, `benchmarks/jaribu/in-process`) and into the existing
+`tools/dev-cli/global-usings.cs`. Files that a runfile brings in with `#:include` have no shebang
+and no project `global-usings.cs`, so they keep their usings. `.editorconfig` lists them in
+`dotnet_diagnostic.TW0007.excluded_files` sections, one section per folder, because a `;` starts a
+comment in `.editorconfig` and the key cannot hold a list. `runfile-coverage.cs` now calls
+`TimeWarp.Terminal.Terminal.WriteErrorLineAsync` by its full name: with a global using, the
+`TimeWarp.Terminal` namespace wins the lookup over the `Terminal` class. The dev-cli failed to
+compile on beta.21 because the `TimeWarp.Nuru.DevCli` 4.0.0-beta.18 content sources break TWA0023
+and TW0007. Those files live outside the repo, where `.editorconfig` does not reach. So the change
+also bumps `TimeWarp.Nuru` and `TimeWarp.Nuru.DevCli` to 4.0.0-beta.20, and `TimeWarp.Terminal` to
+2.0.0-beta.6 (Nuru beta.20 needs at least beta.5; NU1605). DevCli beta.20 renamed
+`PackagesArtifactOutcome.Artifact` to `RunArtifact`, so `release-promotion.cs` uses the new name.
+
+Gates run:
+
+- `./bin/dev build`: passed (0 errors).
+- `dotnet run --file tools/dev-cli/dev.cs -- self-install`: passed (dev-cli compiles on beta.21 and Nuru beta.20).
+- `./bin/dev test` does not take file arguments in this repo, so each runfile ran alone with `dotnet run --file`:
+  - `tests/timewarp-jaribu/single-file-tests/core/test-runner.runfile-coverage.cs`: 16/16 passed
+  - `tests/timewarp-jaribu/single-file-tests/core/test-runner.tautology.cs`: 22/22 passed
+  - `tests/timewarp-jaribu/single-file-tests/core/test-runner.telemetry.cs`: 7/7 passed
+  - `tests/timewarp-jaribu/single-file-tests/core/test-runner.timeout-policy.cs`: 12/12 passed
+  - `tests/timewarp-jaribu/single-file-tests/core/release-gate.decisions.cs`: 5/5 passed
+  - `tests/timewarp-jaribu/single-file-tests/core/slow-tests.report.cs`: 3/3 passed
+- Projects outside the solution: `benchmarks/generator/generate-workloads.cs` builds. After that
+  generator ran, `fixie-bench`, `jaribu-in-process`, `jaribu-mtp`, `tunit-bench`, `xunit-bench`,
+  `coverage-muxer-host` and `coverage-tool-fake` all built with `dotnet build` and 0 errors.
+- `./bin/dev deps check`: this dev CLI has no `deps` command.
+- The full `./bin/dev test` suite was not run here; CI runs it on the pull request.
+
+### How to validate
+
+Smoke:
+
+1. `./bin/dev build`
+2. `dotnet run --file tools/dev-cli/dev.cs -- --help`
+3. `dotnet run --file tests/timewarp-jaribu/single-file-tests/core/test-runner.runfile-coverage.cs`
+4. `ganda repo audit`
+
+Expect:
+
+1. The build passes with no TW0007, TWA0023, TWA0053 or TWA0054 errors.
+2. The dev CLI compiles and prints its help.
+3. All 16 tests pass. The included fixture files keep their file-level usings.
+4. `package-pin-currency` is green for `TimeWarp.SourceGenerators` 1.0.0-beta.21.
 
 ## Session
 

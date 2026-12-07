@@ -10,13 +10,6 @@
 
 namespace Jaribu.InProcess;
 
-using System.Globalization;
-using System.Reflection;
-using BenchmarkDotNet.Attributes;
-using BenchmarkDotNet.Exporters.Json;
-using Jaribu.Benchmarks;
-using TimeWarp.Jaribu;
-
 [MemoryDiagnoser]
 [ShortRunJob]
 [JsonExporterAttribute.Full]

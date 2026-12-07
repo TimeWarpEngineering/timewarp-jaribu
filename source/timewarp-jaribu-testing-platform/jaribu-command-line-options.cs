@@ -1,8 +1,5 @@
 namespace TimeWarp.Jaribu.TestingPlatform;
 
-using Microsoft.Testing.Platform.CommandLine;
-using Microsoft.Testing.Platform.Extensions.CommandLine;
-
 #region Purpose
 // MTP command-line options for Jaribu selection filters and run policy:
 // --filter-tag, --exclude-tag, --filter-class, --filter-method, --strict-signatures, --allow-empty,

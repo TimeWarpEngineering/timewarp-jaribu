@@ -7,10 +7,6 @@
 // error, a failed report, or an empty run (unknown option, no match) exits 1.
 #endregion
 
-using BenchmarkDotNet.Reports;
-using BenchmarkDotNet.Running;
-using Jaribu.InProcess;
-
 IEnumerable<Summary> summaries = BenchmarkSwitcher.FromAssembly(typeof(JaribuRunnerBench).Assembly).Run(args);
 int failed = 0;
 int seen = 0;

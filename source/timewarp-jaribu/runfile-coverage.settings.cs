@@ -1,9 +1,5 @@
 namespace TimeWarp.Jaribu;
 
-using System.Text.RegularExpressions;
-using System.Xml;
-using System.Xml.Linq;
-
 #region Purpose
 // Writes the dotnet-coverage settings file for a runfile Cobertura relaunch.
 #endregion

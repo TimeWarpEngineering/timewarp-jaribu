@@ -11,9 +11,6 @@
 // dotnet run forwards --nologo into BenchmarkDotNet, which rejects that option, so this launch passes none.
 #endregion
 
-using System.Globalization;
-using System.Text.Json;
-
 namespace DevCli.Commands;
 
 internal static class BenchmarkInProcess

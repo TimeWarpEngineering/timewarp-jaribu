@@ -16,8 +16,6 @@
 
 namespace DevCli.Commands;
 
-using System.Text.Json;
-
 internal static class ReleasePromotion
 {
   public static async Task<(string HeadSha, IReadOnlyList<CiRunSummary> CandidateRuns)> LocateCiRunsAsync
@@ -110,7 +108,7 @@ internal static class ReleasePromotion
         continue;
       }
 
-      RunArtifact artifact = CiRunPromotion.SelectPackagesArtifact(artifacts).Artifact!;
+      RunArtifact artifact = CiRunPromotion.SelectPackagesArtifact(artifacts).RunArtifact!;
       ReleaseGate.ClearPackageDirectory(artifactsDir);
       terminal.WriteLine($"Downloading '{artifact.Name}' from run {run.DatabaseId} ({run.Event})...");
 

@@ -1,8 +1,5 @@
 namespace TimeWarp.Jaribu;
 
-using System.Reflection;
-using System.Runtime.ExceptionServices;
-
 #region Purpose
 // Session-scoped fixture registry: explicit RegisterSessionFixture + lazy
 // SessionFixture.GetAsync, disposed when the outermost session ends.

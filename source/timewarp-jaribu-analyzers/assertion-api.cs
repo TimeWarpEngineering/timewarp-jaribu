@@ -1,8 +1,5 @@
 namespace TimeWarp.Jaribu.Analyzers;
 
-using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
-
 #region Purpose
 // Decides whether an invocation is an assertion from the method it binds to.
 #endregion

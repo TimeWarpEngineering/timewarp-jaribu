@@ -7,9 +7,6 @@
 // In-process timing is Jaribu only. An unknown host or workload fails before any launch.
 #endregion
 
-using System.Globalization;
-using System.Text;
-
 namespace DevCli.Commands;
 
 internal static class BenchmarkSuite

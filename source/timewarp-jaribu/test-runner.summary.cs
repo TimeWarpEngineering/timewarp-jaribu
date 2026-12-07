@@ -1,8 +1,5 @@
 namespace TimeWarp.Jaribu;
 
-using System.Globalization;
-using TimeWarp.Terminal;
-
 #region Purpose
 // Terminal-sink entry points and the multi-class grand-total summary.
 #endregion

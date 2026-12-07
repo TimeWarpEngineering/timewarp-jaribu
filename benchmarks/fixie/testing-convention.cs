@@ -11,7 +11,5 @@
 
 namespace FixieBench;
 
-using TimeWarp.Fixie;
-
 [NotTest]
 public sealed class TestingConvention : TimeWarp.Fixie.TestingConvention;

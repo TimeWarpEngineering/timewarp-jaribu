@@ -1,7 +1,5 @@
 namespace TimeWarp.Jaribu;
 
-using System.Reflection;
-
 #region Purpose
 // Public class-run entry points. The core stays in test-runner.class-run.cs.
 #endregion

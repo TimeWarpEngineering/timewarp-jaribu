@@ -1,9 +1,5 @@
 namespace TimeWarp.Jaribu;
 
-using System.Globalization;
-using System.Reflection;
-using System.Text.Json;
-
 #region Purpose
 // Writes one JSON file of executed test-case durations at the end of a run.
 #endregion
