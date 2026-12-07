@@ -27,6 +27,9 @@
       "RCS9003": 1,
       "RS0030": 1,
       "TWA002": 1,
+      "TWA0023": 1,
+      "TWA0053": 1,
+      "TWA0054": 1,
       "ca1308": 1
     },
     "Directory.Build.props": {
