@@ -83,6 +83,12 @@ also bumps `TimeWarp.Nuru` and `TimeWarp.Nuru.DevCli` to 4.0.0-beta.20, and `Tim
 2.0.0-beta.6 (Nuru beta.20 needs at least beta.5; NU1605). DevCli beta.20 renamed
 `PackagesArtifactOutcome.Artifact` to `RunArtifact`, so `release-promotion.cs` uses the new name.
 
+Host audit fix pass: `analyzer-suppressions` failed because the three approved `.editorconfig`
+lines were not in `.timewarp/suppression-baseline.json`. The baseline now lists TWA0023, TWA0053
+and TWA0054 once each under `.editorconfig`, the same hand edit timewarp-nuru made for its opt-out
+(task 609, commit 3643b85f). Task 084 removes the three lines and these baseline entries together.
+No source or build input changed in this pass, so no build or test gate reran.
+
 Gates run:
 
 - `./bin/dev build`: passed (0 errors).
