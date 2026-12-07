@@ -1,7 +1,5 @@
 namespace TimeWarp.Jaribu;
 
-using System.Reflection;
-
 #region Purpose
 // Records production methods a test enters and throws when prove mode breaks one.
 #endregion

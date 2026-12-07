@@ -1,9 +1,5 @@
 namespace TimeWarp.Jaribu;
 
-using System.Diagnostics;
-using System.Reflection;
-using System.Runtime.ExceptionServices;
-
 #region Purpose
 // Stops waiting on in-flight tests, hooks, and session fixtures when a run is cancelled.
 #endregion

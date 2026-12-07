@@ -1,13 +1,5 @@
 namespace TimeWarp.Jaribu.TestingPlatform;
 
-using System.Collections.Concurrent;
-using System.Diagnostics;
-using System.Reflection;
-using System.Reflection.Metadata;
-using System.Reflection.Metadata.Ecma335;
-using System.Reflection.PortableExecutable;
-using Microsoft.Testing.Platform.Extensions.Messages;
-
 #region Purpose
 // Reads a method span from a portable PDB so MTP can navigate to the test.
 #endregion

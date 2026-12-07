@@ -1,10 +1,5 @@
 namespace TimeWarp.Jaribu;
 
-using System.Reflection;
-using System.Reflection.Metadata;
-using System.Reflection.Metadata.Ecma335;
-using System.Reflection.PortableExecutable;
-
 #region Purpose
 // file:line for a tautology finding, from the test method's portable PDB.
 #endregion

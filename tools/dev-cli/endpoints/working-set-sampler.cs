@@ -8,8 +8,6 @@
 // A launch that exits between samples reports 0.
 #endregion
 
-using System.Text;
-
 namespace DevCli.Commands;
 
 internal sealed class WorkingSetSampler : IDisposable

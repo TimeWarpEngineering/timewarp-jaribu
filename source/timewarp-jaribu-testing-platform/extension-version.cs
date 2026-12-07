@@ -1,7 +1,5 @@
 namespace TimeWarp.Jaribu.TestingPlatform;
 
-using System.Reflection;
-
 #region Purpose
 // Informational version shared by the Jaribu MTP extensions.
 #endregion

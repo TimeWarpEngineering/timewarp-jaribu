@@ -436,6 +436,12 @@ dotnet_diagnostic.globalusingsanalyzer0003.severity = warning
 # TWA002: Move XML documentation to markdown file
 dotnet_diagnostic.TWA002.severity = silent
 
+# TimeWarp.SourceGenerators 1.0.0-beta.21 turned TWA0023, TWA0053 and TWA0054 on by default
+# (beta.17 left them off). Off here until task 084 fixes the repo and removes these three lines.
+dotnet_diagnostic.TWA0023.severity = none # task 084 removes: type-stem identifiers
+dotnet_diagnostic.TWA0053.severity = none # task 084 removes: comments outside context regions
+dotnet_diagnostic.TWA0054.severity = none # task 084 removes: dated text in regions
+
 # IDE0290: Use primary constructor - disabled per project preference
 dotnet_diagnostic.IDE0290.severity = none
 
@@ -457,6 +463,19 @@ dotnet_diagnostic.TW0007.filename = global-usings.cs
 dotnet_diagnostic.CA1515.severity = none
 dotnet_diagnostic.CA1822.severity = none
 dotnet_diagnostic.RCS1046.severity = none
+
+# TW0007 excluded_files for files a runfile brings in with #:include. Those files have no
+# shebang and no project global-usings.cs, so their usings stay in the file.
+# TimeWarp.SourceGenerators 1.0.0-beta.21 turned TW0007 on. A ';' starts a comment in
+# .editorconfig, so the key cannot hold a list; each section sets '*' for its own files.
+[tools/dev-cli/endpoints/{release-gate,slow-tests-report,slow-tests-signoz}.cs]
+dotnet_diagnostic.TW0007.excluded_files = *
+
+[tests/timewarp-jaribu/single-file-tests/core/{test-runner.runfile-coverage.deterministic,test-runner.runfile-coverage.static,test-runner.tautology.fixtures,test-runner.telemetry.fixtures,test-runner.timeout-policy.fixtures}.cs]
+dotnet_diagnostic.TW0007.excluded_files = *
+
+[benchmarks/generator/emit-*.cs]
+dotnet_diagnostic.TW0007.excluded_files = *
 
 [ganda.audit]
 # IDE0005 requires GenerateDocumentationFile; not enabled for this package

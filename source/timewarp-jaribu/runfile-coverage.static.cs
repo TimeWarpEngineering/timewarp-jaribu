@@ -1,9 +1,5 @@
 namespace TimeWarp.Jaribu;
 
-using System.Runtime.InteropServices;
-using TimeWarp.Amuru;
-using TimeWarp.Terminal;
-
 #region Purpose
 // Builds a runner and instruments that output when the dynamic profiler cannot attach.
 #endregion

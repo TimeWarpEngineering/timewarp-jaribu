@@ -1,9 +1,5 @@
 namespace TimeWarp.Jaribu;
 
-using System.Diagnostics;
-using System.Globalization;
-using System.Reflection;
-
 #region Purpose
 // ActivitySource and span contract for one test class, one test case, and one hook.
 #endregion

@@ -1,11 +1,5 @@
 namespace TimeWarp.Jaribu;
 
-using System.Diagnostics;
-using OpenTelemetry;
-using OpenTelemetry.Resources;
-using OpenTelemetry.Trace;
-using TimeWarp.Amuru;
-
 #region Purpose
 // OTLP export for the test process, and the trace context handed to a relaunched child.
 #endregion

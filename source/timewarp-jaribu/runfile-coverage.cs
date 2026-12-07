@@ -1,9 +1,5 @@
 namespace TimeWarp.Jaribu;
 
-using System.Text.RegularExpressions;
-using TimeWarp.Amuru;
-using TimeWarp.Terminal;
-
 #region Purpose
 // Relaunches a runfile under dotnet-coverage when RunAllTests is asked for Cobertura.
 #endregion
@@ -317,7 +313,7 @@ internal static partial class RunfileCoverage
       return;
     }
 
-    await Terminal.WriteErrorLineAsync(message).ConfigureAwait(false);
+    await TimeWarp.Terminal.Terminal.WriteErrorLineAsync(message).ConfigureAwait(false);
   }
 
   private readonly record struct CoverageRequest(string ResultsDirectory, IReadOnlyList<string> ModuleExcludes);

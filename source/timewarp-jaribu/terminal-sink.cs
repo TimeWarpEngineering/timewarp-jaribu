@@ -4,9 +4,6 @@ namespace TimeWarp.Jaribu;
 // Console sink that prints colored test results through TimeWarp.Terminal.
 #endregion
 
-using System.Globalization;
-using TimeWarp.Terminal;
-
 /// <summary>
 /// Pretty console output sink using TimeWarp.Terminal for colored, formatted test results.
 /// </summary>

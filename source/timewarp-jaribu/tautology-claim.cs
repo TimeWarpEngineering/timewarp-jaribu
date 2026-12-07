@@ -1,7 +1,5 @@
 namespace TimeWarp.Jaribu;
 
-using System.Reflection;
-
 #region Purpose
 // Turns a [Proves] pair, or a covered token, into the prefixes Enter matches.
 #endregion

@@ -1,7 +1,5 @@
 namespace TimeWarp.Jaribu;
 
-using System.Reflection;
-
 #region Purpose
 // One node that discovery and a normal run both agree to report for a test method.
 #endregion

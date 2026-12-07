@@ -11,9 +11,6 @@
 // BENCH first line and the signal file's last write. The runtime line is the test process.
 #endregion
 
-using System.Globalization;
-using System.Text;
-
 namespace DevCli.Commands;
 
 internal static class BenchmarkReport

@@ -1,8 +1,5 @@
 namespace TimeWarp.Jaribu;
 
-using System.Diagnostics;
-using System.Reflection;
-
 #region Purpose
 // Runs one discovered method through the sink, including skip, tag, and input rows.
 #endregion

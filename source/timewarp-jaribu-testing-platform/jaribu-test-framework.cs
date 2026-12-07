@@ -1,13 +1,5 @@
 namespace TimeWarp.Jaribu.TestingPlatform;
 
-using System.Globalization;
-using System.Reflection;
-using Microsoft.Testing.Platform.CommandLine;
-using TimeWarp.Jaribu;
-using Microsoft.Testing.Platform.Extensions.OutputDevice;
-using Microsoft.Testing.Platform.OutputDevice;
-using Microsoft.Testing.Platform.Services;
-
 #region Purpose
 // Bridges Jaribu discovery and execution to Microsoft.Testing.Platform.
 #endregion

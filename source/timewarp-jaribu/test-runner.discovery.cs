@@ -1,7 +1,5 @@
 namespace TimeWarp.Jaribu;
 
-using System.Reflection;
-
 #region Purpose
 // Lists test methods and reported cases, and applies an optional per-case predicate.
 #endregion

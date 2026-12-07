@@ -1,8 +1,5 @@
 namespace TimeWarp.Jaribu;
 
-using System.Globalization;
-using System.Reflection;
-
 #region Purpose
 // Runs one test under coverage or prove mode and attaches the score.
 #endregion

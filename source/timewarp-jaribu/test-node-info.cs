@@ -4,8 +4,6 @@ namespace TimeWarp.Jaribu;
 // One discovered or executed test node: identity, state, timing, and failure text.
 #endregion
 
-using System.Reflection;
-
 /// <summary>
 /// Contains information about a single test node, aligned with Microsoft.Testing.Platform's TestNode concept.
 /// </summary>

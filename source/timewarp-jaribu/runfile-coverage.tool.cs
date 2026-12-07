@@ -1,7 +1,5 @@
 namespace TimeWarp.Jaribu;
 
-using System.Text.Json;
-
 #region Purpose
 // Finds dotnet-coverage on PATH, in the user tools directory, or in a local manifest.
 #endregion

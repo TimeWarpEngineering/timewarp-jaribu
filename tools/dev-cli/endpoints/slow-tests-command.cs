@@ -17,11 +17,6 @@
 
 namespace DevCli.Commands;
 
-using System.Globalization;
-using System.Net.Http;
-using System.Text;
-using System.Text.Json;
-
 [NuruRoute("slow-tests", Description = "Rank tests by recorded duration")]
 [NuruRouteExample("slow-tests", Description = "Top 20 from the newest durations file")]
 [NuruRouteExample("slow-tests --top 10 --format markdown --outcome passed")]

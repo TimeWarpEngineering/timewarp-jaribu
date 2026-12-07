@@ -1,7 +1,5 @@
 namespace TimeWarp.Jaribu;
 
-using System.Reflection;
-
 #region Purpose
 // Opt-in switches for per-test coverage, prove mode, and strict tautology failures.
 #endregion

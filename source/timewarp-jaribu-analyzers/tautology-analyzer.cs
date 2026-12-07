@@ -1,11 +1,5 @@
 namespace TimeWarp.Jaribu.Analyzers;
 
-using System.Collections.Immutable;
-using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
-using Microsoft.CodeAnalysis.Diagnostics;
-
 #region Purpose
 // Compile-time tautology checks: empty body, no assertion, self-comparison, assigned literal.
 #endregion

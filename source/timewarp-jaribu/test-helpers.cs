@@ -1,8 +1,5 @@
 namespace TimeWarp.Jaribu;
 
-using System.Text.RegularExpressions;
-using TimeWarp.Terminal;
-
 #region Purpose
 // Formats test names for terminal output.
 #endregion

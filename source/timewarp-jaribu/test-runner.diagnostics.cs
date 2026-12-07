@@ -1,9 +1,5 @@
 namespace TimeWarp.Jaribu;
 
-using System.Globalization;
-using System.Reflection;
-using System.Runtime.CompilerServices;
-
 #region Purpose
 // Reports near-miss test signatures, empty runs, and the displayed class name.
 #endregion
