@@ -74,7 +74,7 @@ public static partial class TestRunner
       ClassMetadata classMetadata = GetClassMetadata(type);
       HookResolveResult setupHookResolveResult = classMetadata.SetupHookResolveResult;
       HookResolveResult cleanUpHookResolveResult = classMetadata.CleanUpHookResolveResult;
-      Exception? exception = setupHookResolveResult.validationErrorException ?? cleanUpHookResolveResult.validationErrorException;
+      Exception? exception = setupHookResolveResult.ValidationErrorException ?? cleanUpHookResolveResult.ValidationErrorException;
       if (exception is not null)
       {
         TestNodeInfo failedTestNodeInfo = SignatureFailureNode(
@@ -99,8 +99,8 @@ public static partial class TestRunner
         methodInfo,
         parameters,
         inputOrdinal,
-        setupHookResolveResult.methodInfo,
-        cleanUpHookResolveResult.methodInfo,
+        setupHookResolveResult.MethodInfo,
+        cleanUpHookResolveResult.MethodInfo,
         DateTimeOffset.UtcNow,
         cancellationToken).ConfigureAwait(false);
       JaribuTelemetry.Complete(activity, testNodeInfo.State, testNodeInfo.Exception);
@@ -204,7 +204,7 @@ public static partial class TestRunner
           if (waitKind == WaitKind.Cancelled || cancellationToken.IsCancellationRequested)
           {
             stopwatch.Stop();
-            JaribuTelemetry.Complete(setupStart.activity, TestNodeState.Cancelled, exception: null);
+            JaribuTelemetry.Complete(setupStart.Activity, TestNodeState.Cancelled, exception: null);
             return CancelledNode(Complete, stopwatch.Elapsed, cancellationToken);
           }
 
@@ -214,7 +214,7 @@ public static partial class TestRunner
             int milliseconds = ResolveHookTimeoutMilliseconds(type) ?? 0;
             string message = TimeoutAfter(milliseconds, "Setup");
             TimeoutException timeoutException = new(message);
-            JaribuTelemetry.Complete(setupStart.activity, TestNodeState.Timeout, timeoutException);
+            JaribuTelemetry.Complete(setupStart.Activity, TestNodeState.Timeout, timeoutException);
             return Complete(
               TestNodeState.Timeout,
               stopwatch.Elapsed,
@@ -225,22 +225,22 @@ public static partial class TestRunner
         catch (Exception currentException) when (cancellationToken.IsCancellationRequested)
         {
           stopwatch.Stop();
-          JaribuTelemetry.Complete(setupStart.activity, TestNodeState.Cancelled, currentException);
+          JaribuTelemetry.Complete(setupStart.Activity, TestNodeState.Cancelled, currentException);
           return CancelledNode(Complete, stopwatch.Elapsed, cancellationToken, currentException);
         }
         catch (Exception currentException)
         {
           stopwatch.Stop();
-          JaribuTelemetry.Complete(setupStart.activity, TestNodeState.Failed, currentException);
+          JaribuTelemetry.Complete(setupStart.Activity, TestNodeState.Failed, currentException);
           return BodyFault(Complete, stopwatch.Elapsed, currentException);
         }
       }
 
-      JaribuTelemetry.Complete(setupStart.activity, TestNodeState.Passed, exception: null);
+      JaribuTelemetry.Complete(setupStart.Activity, TestNodeState.Passed, exception: null);
     }
     finally
     {
-      setupStart.activity?.Dispose();
+      setupStart.Activity?.Dispose();
     }
 
     TestNodeInfo? testNodeInfo = null;
@@ -348,12 +348,12 @@ public static partial class TestRunner
       return testNodeInfo;
     }
 
-    if (cleanupOutcome.failureException is null)
+    if (cleanupOutcome.FailureException is null)
     {
       return testNodeInfo;
     }
 
-    return FoldCleanupFailure(testNodeInfo, cleanupOutcome.failureException);
+    return FoldCleanupFailure(testNodeInfo, cleanupOutcome.FailureException);
   }
 
   private static TestNodeInfo InvokeFault(

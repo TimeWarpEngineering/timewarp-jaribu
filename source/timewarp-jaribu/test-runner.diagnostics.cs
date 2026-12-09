@@ -28,7 +28,7 @@ namespace TimeWarp.Jaribu;
 
 public static partial class TestRunner
 {
-  private readonly record struct NearMiss(MethodInfo methodInfo, string Message);
+  private readonly record struct NearMiss(MethodInfo MethodInfo, string Message);
 
   private static string ReportedClassName(Type type)
   {
@@ -82,13 +82,13 @@ public static partial class TestRunner
       {
         NearMiss nearMiss = nearMisses[index];
         string indexText = index.ToString(CultureInfo.InvariantCulture);
-        string displayName = nearMiss.methodInfo.Name;
+        string displayName = nearMiss.MethodInfo.Name;
         if (results.Exists(node => node.DisplayName == displayName))
         {
           displayName = $"{displayName}#{indexText}";
         }
 
-        string uid = $"{type.FullName}.{nearMiss.methodInfo.Name}#near-miss-{indexText}";
+        string uid = $"{type.FullName}.{nearMiss.MethodInfo.Name}#near-miss-{indexText}";
         await EmitSyntheticHookFailureAsync(
           type,
           displayName,
@@ -97,7 +97,7 @@ public static partial class TestRunner
           results,
           nearMiss.Message,
           TestNodeState.Error,
-          methodInfo: nearMiss.methodInfo,
+          methodInfo: nearMiss.MethodInfo,
           lookupMethod: false,
           uid: uid).ConfigureAwait(false);
       }

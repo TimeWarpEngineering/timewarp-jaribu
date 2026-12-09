@@ -210,10 +210,10 @@ public static partial class TestRunner
       HookResolveResult setupOnceResolveHookResolveResult = classMetadata.SetupOnceHookResolveResult;
       HookResolveResult cleanUpOnceResolveHookResolveResult = classMetadata.CleanUpOnceHookResolveResult;
       Exception? exception =
-        setupResolveHookResolveResult.validationErrorException ??
-        cleanUpResolveHookResolveResult.validationErrorException ??
-        setupOnceResolveHookResolveResult.validationErrorException ??
-        cleanUpOnceResolveHookResolveResult.validationErrorException;
+        setupResolveHookResolveResult.ValidationErrorException ??
+        cleanUpResolveHookResolveResult.ValidationErrorException ??
+        setupOnceResolveHookResolveResult.ValidationErrorException ??
+        cleanUpOnceResolveHookResolveResult.ValidationErrorException;
 
       if (classAttributeRejected && !cancellationToken.IsCancellationRequested)
       {
@@ -291,8 +291,8 @@ public static partial class TestRunner
       {
         ClassOnceState classOnceState = new()
         {
-          SetupOnceMethodInfo = setupOnceResolveHookResolveResult.methodInfo,
-          CleanUpOnceMethodInfo = cleanUpOnceResolveHookResolveResult.methodInfo
+          SetupOnceMethodInfo = setupOnceResolveHookResolveResult.MethodInfo,
+          CleanUpOnceMethodInfo = cleanUpOnceResolveHookResolveResult.MethodInfo
         };
 
         try
@@ -311,8 +311,8 @@ public static partial class TestRunner
               tagSelection,
               classOnceState,
               casePredicate,
-              setupResolveHookResolveResult.methodInfo,
-              cleanUpResolveHookResolveResult.methodInfo,
+              setupResolveHookResolveResult.MethodInfo,
+              cleanUpResolveHookResolveResult.MethodInfo,
               tautologyOptions,
               cancellationToken);
             results.AddRange(methodResults);

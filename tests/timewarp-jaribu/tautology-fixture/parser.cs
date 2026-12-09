@@ -5,6 +5,11 @@ namespace TautologyFixture;
 // Parse has more callees than Dispose, so the smallest subtree alone would pick Dispose.
 #endregion
 
+#region Design
+// Dispose only writes the field, so it stays callee-free. Copy is a callee of Parse,
+// which makes Parse the larger subtree.
+#endregion
+
 public sealed class Parser : IDisposable
 {
   private bool IsDisposed;

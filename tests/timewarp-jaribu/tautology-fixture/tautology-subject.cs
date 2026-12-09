@@ -4,6 +4,14 @@ namespace TautologyFixture;
 // Production methods the detector covers and breaks. Add calls Scale.
 #endregion
 
+#region Design
+// Sum takes a closed generic parameter type.
+// Reset is called last in a test body; a trailing call is not the implied claim.
+// Note is called before and after the other work; that bracketing makes it a reset.
+// Reading.Value is an auto-property the detector claims with nameof.
+// Slot<T>.Item is an auto-property claimed through typeof(Slot<int>).
+#endregion
+
 public static class TautologySubject
 {
   public static int Add(int left, int right) => left + Scale(right);

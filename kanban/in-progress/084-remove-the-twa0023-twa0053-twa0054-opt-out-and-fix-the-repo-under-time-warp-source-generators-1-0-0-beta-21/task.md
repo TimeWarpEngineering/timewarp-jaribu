@@ -52,6 +52,8 @@ Done when the build is clean under the three rules, the opt-out and baseline ent
 
 Turned TWA0023, TWA0053, and TWA0054 back on at their default severity and cleared the findings. Shipped public names stay, marked with `TypeStemIdentifier` and the reason "Shipped name", so no shipped public API was renamed. XML documentation stays off: this repo does not generate a documentation file, public members do not need doc comments, and no new CS1591 suppression was added. `tools/dev-cli` already lists CS1591 in its existing `NoWarn`. TWA0054 reported nothing. Three internal names changed because a member cannot use its enclosing type's name: `TagSelection.None` is `NoneTagSelection`, `Scope.Previous` is `PreviousScope`, and `TreeNodeFilterCapability.Instance` is `InstanceTreeNodeFilterCapability`.
 
+Fix pass 1 (review round 1) restored PascalCase on six private or internal positional records: `HookResolveResult(MethodInfo, ValidationErrorException)`, `CleanupOutcome(FailureException, Cancelled)`, `SetupStart(Task, Activity)`, `NearMiss(MethodInfo, Message)`, `PdbSource(MetadataReaderProvider, CacheKey)`, and `LocationCacheEntry(TestFileLocationProperty)`. It also put the tautology fixture roles back as Design regions in `tautology-subject.cs` and `parser.cs`.
+
 ### How to validate
 
 Smoke: `./bin/dev build` after `dotnet run --file tools/dev-cli/dev.cs -- self-install`.
@@ -126,10 +128,33 @@ Expect: exit 0 and no TWA0023, TWA0053, or TWA0054 diagnostic.
 - `tests/timewarp-jaribu/tautology-fixture/parser.cs` not a standalone runfile (no `#if !JARIBU_MULTI`); CI runs it
 - `tests/timewarp-jaribu/tautology-fixture/tautology-subject.cs` not a standalone runfile (no `#if !JARIBU_MULTI`); CI runs it
 
+Fix pass 1 gates:
+
+- `./bin/dev build` exit 0, no TWA0023, TWA0053, or TWA0054 diagnostic
+- `dotnet run --file tests/timewarp-jaribu/single-file-tests/core/test-runner.tautology.cs` exit 0
+- `dotnet run --file tests/timewarp-jaribu/single-file-tests/core/test-runner.cleanup-outcome.cs` exit 0
+- `dotnet run --file tests/timewarp-jaribu/single-file-tests/core/test-runner.setup-once.cs` exit 0
+- `dotnet run --file tests/timewarp-jaribu/single-file-tests/core/test-runner.silent-no-ops.cs` exit 0
+- `dotnet run --file tests/timewarp-jaribu/single-file-tests/core/test-runner.telemetry.cs` exit 0
+- `dotnet run --file tests/timewarp-jaribu/single-file-tests/mtp/mtp-tag-filter.cs` exit 0
+- `dotnet run --file tests/timewarp-jaribu/single-file-tests/mtp/mtp-validation-harness.cs` exit 0
+- `tests/timewarp-jaribu/tautology-fixture/parser.cs` and `tautology-subject.cs` are not standalone runfiles; the tautology runfile above compiled them and passed
+
 Hand-written benchmark projects are outside `timewarp-jaribu.slnx`. After `dotnet run --file benchmarks/generator/generate-workloads.cs -- --repo .` (exit 0), the in-process project rebuilt with 0 warnings and 0 errors. fixie, mtp, tunit, and xunit benchmark projects each exited 0.
+
+### Review
+
+Round 1 (effort 3, roster: general) found 2 open suggestions and 0 bugs. M1: six positional records got camelCase public properties. M2: tautology fixture roles were lost with the deleted comments. The disposition is pending a fix pass. Files: `review/review-framework.md` and `review/round-1/merged.md`.
 
 ## Session
 
 - Created: 0419ac41-8a5e-4219-b5dc-413ae12783ef (2026-12-07), filed from the jenzi session for Steven
 - Implementation: 01a25b59-cb38-7da3-af0d-08d4f956a81b (2026-12-09)
 - Implement oracle: implemented by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a25b59-cb38-7da3-af0d-08d4f956a81b, max-turns 500, Done — 2026-12-09T16:15:33Z
+- Review oracle round 1: claude (Opus 5.5), session 921950f7-4f2d-4311-857d-546f10beb526, effort 3, roster general, max-turns 200. Result: 2 open suggestions (M1, M2), fix pass requested (2026-12-09)
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 921950f7-4f2d-4311-857d-546f10beb526, max-turns 200, artifacts general.md, merged.md — 2026-12-09T16:20:54Z
+
+## Review
+
+- Round 1: Blocked — open M1, M2
+- Fix pass 1: M1 and M2 fixed (2026-12-09)

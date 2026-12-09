@@ -25,9 +25,9 @@ namespace TimeWarp.Jaribu;
 
 public static partial class TestRunner
 {
-  private readonly record struct CleanupOutcome(Exception? failureException, bool Cancelled);
+  private readonly record struct CleanupOutcome(Exception? FailureException, bool Cancelled);
 
-  private readonly record struct SetupStart(Task? Task, Activity? activity);
+  private readonly record struct SetupStart(Task? Task, Activity? Activity);
 
   private static SetupStart StartSetup(MethodInfo? methodInfo, CancellationToken cancellationToken)
   {
@@ -106,14 +106,14 @@ public static partial class TestRunner
         activity,
         waitKind == WaitKind.Cancelled ? TestNodeState.Cancelled : TestNodeState.Passed,
         exception: null);
-      return new CleanupOutcome(failureException: null, Cancelled: waitKind == WaitKind.Cancelled);
+      return new CleanupOutcome(FailureException: null, Cancelled: waitKind == WaitKind.Cancelled);
     }
     catch (TargetInvocationException targetInvocationException) when (targetInvocationException.InnerException is not null)
     {
       if (cancellationToken.IsCancellationRequested)
       {
         JaribuTelemetry.Complete(activity, TestNodeState.Cancelled, targetInvocationException.InnerException);
-        return new CleanupOutcome(failureException: null, Cancelled: true);
+        return new CleanupOutcome(FailureException: null, Cancelled: true);
       }
 
       JaribuTelemetry.Complete(activity, TestNodeState.Failed, targetInvocationException.InnerException);
@@ -126,7 +126,7 @@ public static partial class TestRunner
       if (cancellationToken.IsCancellationRequested)
       {
         JaribuTelemetry.Complete(activity, TestNodeState.Cancelled, exception);
-        return new CleanupOutcome(failureException: null, Cancelled: true);
+        return new CleanupOutcome(FailureException: null, Cancelled: true);
       }
 
       JaribuTelemetry.Complete(activity, TestNodeState.Failed, exception);
@@ -257,7 +257,7 @@ public static partial class TestRunner
     public Exception? Exception { get; set; }
   }
 
-  internal readonly record struct HookResolveResult(MethodInfo? methodInfo, Exception? validationErrorException);
+  internal readonly record struct HookResolveResult(MethodInfo? MethodInfo, Exception? ValidationErrorException);
 
   private static HookResolveResult ResolveHook(Type type, string name)
   {
@@ -283,8 +283,8 @@ public static partial class TestRunner
       if (candidates.Count > 1)
       {
         return new HookResolveResult(
-          methodInfo: null,
-          validationErrorException: new InvalidOperationException(
+          MethodInfo: null,
+          ValidationErrorException: new InvalidOperationException(
             $"Type '{currentType.FullName}' has multiple methods named '{name}'. " +
             "Lifecycle hooks must have exactly one method."));
       }
@@ -295,19 +295,19 @@ public static partial class TestRunner
         if (!IsValidHookSignature(methodInfo))
         {
           return new HookResolveResult(
-            methodInfo: null,
-            validationErrorException: new InvalidOperationException(
+            MethodInfo: null,
+            ValidationErrorException: new InvalidOperationException(
               $"Type '{currentType.FullName}' method '{name}' must be 'public static Task {name}()' " +
               "(parameterless, non-generic). Non-conforming signatures fail the class."));
         }
 
-        return new HookResolveResult(methodInfo: methodInfo, validationErrorException: null);
+        return new HookResolveResult(MethodInfo: methodInfo, ValidationErrorException: null);
       }
 
       currentType = currentType.BaseType;
     }
 
-    return new HookResolveResult(methodInfo: null, validationErrorException: null);
+    return new HookResolveResult(MethodInfo: null, ValidationErrorException: null);
   }
 
   private static bool IsValidHookSignature(MethodInfo methodInfo)

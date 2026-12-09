@@ -35,7 +35,7 @@ internal static class MethodSourceLocation
     LocationCacheEntry locationCacheEntry = LocationCache.GetOrAdd(
       currentMethodInfo,
       static methodInfo => new LocationCacheEntry(Read(methodInfo)));
-    return locationCacheEntry.testFileLocationProperty;
+    return locationCacheEntry.TestFileLocationProperty;
   }
 
   public static void Clear()
@@ -44,7 +44,7 @@ internal static class MethodSourceLocation
     MoveNextTokenByKickoffToken.Clear();
   }
 
-  private readonly record struct PdbSource(MetadataReaderProvider metadataReaderProvider, string CacheKey);
+  private readonly record struct PdbSource(MetadataReaderProvider MetadataReaderProvider, string CacheKey);
 
   private static TestFileLocationProperty? Read(MethodInfo methodInfo)
   {
@@ -62,7 +62,7 @@ internal static class MethodSourceLocation
         return Miss(methodInfo, "no side-by-side or embedded portable PDB");
       }
 
-      using MetadataReaderProvider metadataReaderProvider = pdbSource.Value.metadataReaderProvider;
+      using MetadataReaderProvider metadataReaderProvider = pdbSource.Value.MetadataReaderProvider;
       MetadataReader currentMetadataReader = metadataReaderProvider.GetMetadataReader();
       MethodDefinitionHandle methodDefinitionHandle = MetadataTokens.MethodDefinitionHandle(methodInfo.MetadataToken);
       TestFileLocationProperty? locationTestFileLocationProperty = TryReadSpan(currentMetadataReader, methodDefinitionHandle);
@@ -227,5 +227,5 @@ internal static class MethodSourceLocation
         new LinePosition(endLineZero, endColumnZero)));
   }
 
-  private sealed record LocationCacheEntry(TestFileLocationProperty? testFileLocationProperty);
+  private sealed record LocationCacheEntry(TestFileLocationProperty? TestFileLocationProperty);
 }
