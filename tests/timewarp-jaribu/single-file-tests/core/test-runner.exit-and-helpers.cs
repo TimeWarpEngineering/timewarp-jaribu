@@ -37,12 +37,12 @@ namespace TestRunner_
     [Proves(typeof(TestHelpers), nameof(TestHelpers.TestSkipped))]
     public static async Task StatusLines_Should_NameTheOutcome()
     {
-      using TestTerminal terminal = new();
-      TestHelpers.TestPassed(terminal);
-      TestHelpers.TestFailed(terminal, "boom");
-      TestHelpers.TestSkipped(terminal, "later");
+      using TestTerminal testTerminal = new();
+      TestHelpers.TestPassed(testTerminal);
+      TestHelpers.TestFailed(testTerminal, "boom");
+      TestHelpers.TestSkipped(testTerminal, "later");
 
-      string text = terminal.Output;
+      string text = testTerminal.Output;
       text.ShouldContain("PASSED");
       text.ShouldContain("FAILED: boom");
       text.ShouldContain("SKIPPED: later");
@@ -53,26 +53,26 @@ namespace TestRunner_
     public static async Task NullSink_Should_DiscardEventsAndKeepStats()
     {
       NullSink.Instance.ShouldBeSameAs(NullSink.Instance);
-      TestNodeInfo node = new("uid", "Name", TestNodeState.Passed);
-      Task discovered = NullSink.Instance.OnTestDiscoveredAsync(node);
-      Task started = NullSink.Instance.OnTestStartedAsync(node);
-      Task completed = NullSink.Instance.OnTestCompletedAsync(node);
+      TestNodeInfo testNodeInfo = new("uid", "Name", TestNodeState.Passed);
+      Task discovered = NullSink.Instance.OnTestDiscoveredAsync(testNodeInfo);
+      Task started = NullSink.Instance.OnTestStartedAsync(testNodeInfo);
+      Task completed = NullSink.Instance.OnTestCompletedAsync(testNodeInfo);
       Task runStarted = NullSink.Instance.OnRunStartedAsync("Class", "tag");
-      TestRunStats empty = new("Class", DateTimeOffset.UtcNow, TimeSpan.Zero, 0, 0, 0);
-      Task runCompleted = NullSink.Instance.OnRunCompletedAsync(empty, []);
+      TestRunStats emptyTestRunStats = new("Class", DateTimeOffset.UtcNow, TimeSpan.Zero, 0, 0, 0);
+      Task runCompleted = NullSink.Instance.OnRunCompletedAsync(emptyTestRunStats, []);
       discovered.IsCompletedSuccessfully.ShouldBeTrue();
       started.IsCompletedSuccessfully.ShouldBeTrue();
       completed.IsCompletedSuccessfully.ShouldBeTrue();
       runStarted.IsCompletedSuccessfully.ShouldBeTrue();
       runCompleted.IsCompletedSuccessfully.ShouldBeTrue();
 
-      TestRunStats passed = await TestRunner.RunTestsAsync<PassingExitFixture>(NullSink.Instance);
-      passed.Success.ShouldBeTrue();
-      passed.PassedCount.ShouldBe(1);
+      TestRunStats passedTestRunStats = await TestRunner.RunTestsAsync<PassingExitFixture>(NullSink.Instance);
+      passedTestRunStats.Success.ShouldBeTrue();
+      passedTestRunStats.PassedCount.ShouldBe(1);
 
-      TestRunStats failed = await TestRunner.RunTestsAsync<FailingExitFixture>(NullSink.Instance);
-      failed.Success.ShouldBeFalse();
-      failed.FailedCount.ShouldBe(1);
+      TestRunStats failedTestRunStats = await TestRunner.RunTestsAsync<FailingExitFixture>(NullSink.Instance);
+      failedTestRunStats.Success.ShouldBeFalse();
+      failedTestRunStats.FailedCount.ShouldBe(1);
     }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTests))]
@@ -85,10 +85,10 @@ namespace TestRunner_
       (await RunQuietAsync(() => TestRunner.RunTests<EmptyExitFixture>())).ShouldBe(1);
       (await RunQuietAsync(() => TestRunner.RunTests<EmptyExitFixture>(allowEmpty: true))).ShouldBe(0);
 
-      using CancellationTokenSource source = new();
-      source.Cancel();
+      using CancellationTokenSource cancellationTokenSource = new();
+      cancellationTokenSource.Cancel();
       int cancelled = await RunQuietAsync(
-        () => TestRunner.RunTests<PassingExitFixture>(cancellationToken: source.Token));
+        () => TestRunner.RunTests<PassingExitFixture>(cancellationToken: cancellationTokenSource.Token));
       cancelled.ShouldBe(1);
     }
 
@@ -104,18 +104,18 @@ namespace TestRunner_
       parameters.Count.ShouldBe(1);
       parameters[0].ShouldBeNull();
 
-      ExitCollectingSink sink = new();
-      TestRunStats stats = await TestRunner.RunTestsAsync<NullInputFixture>(sink);
-      stats.Success.ShouldBeTrue();
-      stats.PassedCount.ShouldBe(1);
-      sink.Results.Single().State.ShouldBe(TestNodeState.Passed);
-      sink.Results.Single().DisplayName.ShouldBe("One(null)");
+      ExitCollectingSink exitCollectingSink = new();
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<NullInputFixture>(exitCollectingSink);
+      testRunStats.Success.ShouldBeTrue();
+      testRunStats.PassedCount.ShouldBe(1);
+      exitCollectingSink.Results.Single().State.ShouldBe(TestNodeState.Passed);
+      exitCollectingSink.Results.Single().DisplayName.ShouldBe("One(null)");
       NullInputFixture.Seen.ShouldBeNull();
     }
 
     private static async Task<int> RunQuietAsync(Func<Task<int>> run)
     {
-      TextWriter previous = Terminal.Out;
+      TextWriter textWriter = Terminal.Out;
       Terminal.SetOut(TextWriter.Null);
       try
       {
@@ -123,7 +123,7 @@ namespace TestRunner_
       }
       finally
       {
-        Terminal.SetOut(previous);
+        Terminal.SetOut(textWriter);
       }
     }
 

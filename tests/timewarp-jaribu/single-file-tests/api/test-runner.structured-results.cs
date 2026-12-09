@@ -15,6 +15,10 @@
 // Uses CollectingSink to capture individual test results and validates
 // both aggregated stats and individual test node details.
 // Helper classes (CollectingSink, MixedResultsTests, etc.) are test fixtures.
+
+// Test class with mixed results (used by meta-tests above)
+// Test class with parameterized tests (used by meta-tests above)
+// Test class with all passing tests (used by meta-tests above)
 #endregion
 
 #if !JARIBU_MULTI
@@ -23,9 +27,6 @@ return await RunAllTests();
 
 namespace TestRunner_
 {
-  /// <summary>
-  /// A test sink that collects all completed test results for inspection.
-  /// </summary>
   sealed class CollectingSink : ITestResultSink
   {
     public List<TestNodeInfo> Results { get; } = [];
@@ -52,83 +53,82 @@ namespace TestRunner_
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task MixedPassFailSkip_Should_ReturnCorrectStats()
     {
-      CollectingSink sink = new();
-      TestRunStats stats = await TestRunner.RunTestsAsync<MixedResultsTests>(sink);
+      CollectingSink collectingSink = new();
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<MixedResultsTests>(collectingSink);
 
-      stats.ClassName.ShouldBe("MixedResults");
-      stats.PassedCount.ShouldBe(1);
-      stats.FailedCount.ShouldBe(1);
-      stats.SkippedCount.ShouldBe(1);
-      stats.TotalTests.ShouldBe(3);
-      stats.Success.ShouldBeFalse();
-      sink.Results.Count.ShouldBe(3);
-      stats.Duration.ShouldBeGreaterThan(TimeSpan.Zero);
+      testRunStats.ClassName.ShouldBe("MixedResults");
+      testRunStats.PassedCount.ShouldBe(1);
+      testRunStats.FailedCount.ShouldBe(1);
+      testRunStats.SkippedCount.ShouldBe(1);
+      testRunStats.TotalTests.ShouldBe(3);
+      testRunStats.Success.ShouldBeFalse();
+      collectingSink.Results.Count.ShouldBe(3);
+      testRunStats.Duration.ShouldBeGreaterThan(TimeSpan.Zero);
     }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task MixedPassFailSkip_Should_ReturnIndividualDetails()
     {
-      CollectingSink sink = new();
-      TestRunStats stats = await TestRunner.RunTestsAsync<MixedResultsTests>(sink);
+      CollectingSink collectingSink = new();
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<MixedResultsTests>(collectingSink);
 
-      TestNodeInfo? passedResult = sink.Results.FirstOrDefault(r => r.State == TestNodeState.Passed);
-      passedResult.ShouldNotBeNull();
-      passedResult.DisplayName.ShouldBe("PassingTest");
-      passedResult.Duration.ShouldNotBeNull();
-      passedResult.Duration.Value.ShouldBeGreaterThan(TimeSpan.Zero);
-      passedResult.Message.ShouldBeNull();
+      TestNodeInfo? passedResultTestNodeInfo = collectingSink.Results.FirstOrDefault(r => r.State == TestNodeState.Passed);
+      passedResultTestNodeInfo.ShouldNotBeNull();
+      passedResultTestNodeInfo.DisplayName.ShouldBe("PassingTest");
+      passedResultTestNodeInfo.Duration.ShouldNotBeNull();
+      passedResultTestNodeInfo.Duration.Value.ShouldBeGreaterThan(TimeSpan.Zero);
+      passedResultTestNodeInfo.Message.ShouldBeNull();
 
-      TestNodeInfo? failedResult = sink.Results.FirstOrDefault(r => r.State is TestNodeState.Failed or TestNodeState.Error);
-      failedResult.ShouldNotBeNull();
-      failedResult.DisplayName.ShouldBe("FailingTest");
-      failedResult.Message.ShouldNotBeNullOrEmpty();
-      failedResult.Exception.ShouldNotBeNull();
+      TestNodeInfo? failedResultTestNodeInfo = collectingSink.Results.FirstOrDefault(r => r.State is TestNodeState.Failed or TestNodeState.Error);
+      failedResultTestNodeInfo.ShouldNotBeNull();
+      failedResultTestNodeInfo.DisplayName.ShouldBe("FailingTest");
+      failedResultTestNodeInfo.Message.ShouldNotBeNullOrEmpty();
+      failedResultTestNodeInfo.Exception.ShouldNotBeNull();
 
-      TestNodeInfo? skippedResult = sink.Results.FirstOrDefault(r => r.State == TestNodeState.Skipped);
-      skippedResult.ShouldNotBeNull();
-      skippedResult.DisplayName.ShouldBe("SkippedTest");
-      skippedResult.Message.ShouldNotBeNullOrEmpty();
+      TestNodeInfo? skippedResultTestNodeInfo = collectingSink.Results.FirstOrDefault(r => r.State == TestNodeState.Skipped);
+      skippedResultTestNodeInfo.ShouldNotBeNull();
+      skippedResultTestNodeInfo.DisplayName.ShouldBe("SkippedTest");
+      skippedResultTestNodeInfo.Message.ShouldNotBeNullOrEmpty();
     }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task ParameterizedTests_Should_ReturnParameterDetails()
     {
-      CollectingSink sink = new();
-      TestRunStats stats = await TestRunner.RunTestsAsync<ParameterizedResultTests>(sink);
+      CollectingSink collectingSink = new();
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<ParameterizedResultTests>(collectingSink);
 
-      sink.Results.Count.ShouldBe(2);
+      collectingSink.Results.Count.ShouldBe(2);
 
-      foreach (TestNodeInfo result in sink.Results)
+      foreach (TestNodeInfo testNodeInfo in collectingSink.Results)
       {
-        result.Parameters.ShouldNotBeNull();
-        result.Parameters.Count.ShouldBeGreaterThan(0);
+        testNodeInfo.Parameters.ShouldNotBeNull();
+        testNodeInfo.Parameters.Count.ShouldBeGreaterThan(0);
       }
     }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task AllPassing_Should_SetSuccessTrue()
     {
-      CollectingSink sink = new();
-      TestRunStats stats = await TestRunner.RunTestsAsync<AllPassingResultTests>(sink);
+      CollectingSink collectingSink = new();
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<AllPassingResultTests>(collectingSink);
 
-      stats.Success.ShouldBeTrue();
-      stats.FailedCount.ShouldBe(0);
+      testRunStats.Success.ShouldBeTrue();
+      testRunStats.FailedCount.ShouldBe(0);
     }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task AllPassing_Should_RecordValidStartTime()
     {
       DateTimeOffset beforeTest = DateTimeOffset.Now;
-      CollectingSink sink = new();
-      TestRunStats stats = await TestRunner.RunTestsAsync<AllPassingResultTests>(sink);
+      CollectingSink collectingSink = new();
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<AllPassingResultTests>(collectingSink);
       DateTimeOffset afterTest = DateTimeOffset.Now;
 
-      stats.StartTime.ShouldBeGreaterThanOrEqualTo(beforeTest);
-      stats.StartTime.ShouldBeLessThanOrEqualTo(afterTest);
+      testRunStats.StartTime.ShouldBeGreaterThanOrEqualTo(beforeTest);
+      testRunStats.StartTime.ShouldBeLessThanOrEqualTo(afterTest);
     }
   }
 
-  // Test class with mixed results (used by meta-tests above)
   [TestTag("Api")]
   public class MixedResultsTests
   {
@@ -150,7 +150,6 @@ namespace TestRunner_
     }
   }
 
-  // Test class with parameterized tests (used by meta-tests above)
   [TestTag("Api")]
   public class ParameterizedResultTests
   {
@@ -163,7 +162,6 @@ namespace TestRunner_
     }
   }
 
-  // Test class with all passing tests (used by meta-tests above)
   [TestTag("Api")]
   public class AllPassingResultTests
   {

@@ -122,27 +122,12 @@ namespace TimeWarp.Jaribu;
 // class run, and summary. The split is file organization; the public API is one type.
 #endregion
 
-/// <summary>
-/// Simple test runner for single-file C# programs.
-/// Discovers and executes public static async Task methods as tests.
-/// </summary>
 public static partial class TestRunner
 {
-  /// <summary>
-  /// Collection of registered test class types for batch execution.
-  /// </summary>
   private static readonly List<Type> InternalRegisteredTestClasses = [];
 
-  /// <summary>
-  /// Guards <see cref="InternalRegisteredTestClasses"/>. The public list is a copy.
-  /// </summary>
   private static readonly object RegistrationGate = new();
 
-  /// <summary>
-  /// Gets a snapshot of the registered test class types.
-  /// Later <see cref="RegisterTests{T}"/> or <see cref="ClearRegisteredTests"/> calls
-  /// do not change a list the caller already holds.
-  /// </summary>
   public static IReadOnlyList<Type> RegisteredTestClasses
   {
     get

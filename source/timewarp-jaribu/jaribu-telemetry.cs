@@ -17,87 +17,55 @@ namespace TimeWarp.Jaribu;
 // Outcome and argument text are the same strings the durations file stores.
 #endregion
 
-/// <summary>
-/// OpenTelemetry spans for a Jaribu run. The source name is <c>TimeWarp.Jaribu</c>.
-/// </summary>
 public static partial class JaribuTelemetry
 {
-  /// <summary>Activity source name. Listeners and exporters use this exact string.</summary>
   public const string ActivitySourceName = "TimeWarp.Jaribu";
 
-  /// <summary>Prefix of a test-class span name.</summary>
   public const string ClassSpanPrefix = "jaribu.class";
 
-  /// <summary>Prefix of a test-case span name.</summary>
   public const string TestSpanPrefix = "jaribu.test";
 
-  /// <summary>Prefix of a hook span name.</summary>
   public const string HookSpanPrefix = "jaribu.hook";
 
-  /// <summary>CLR full name of the test class.</summary>
   public const string ClassAttribute = "jaribu.test.class";
 
-  /// <summary>Test method name.</summary>
   public const string MethodAttribute = "jaribu.test.method";
 
-  /// <summary><c>[Input]</c> row index, present only for a parameterized case.</summary>
   public const string CaseIndexAttribute = "jaribu.test.case.index";
 
-  /// <summary>Formatted <c>[Input]</c> arguments, present only when the case has arguments.</summary>
   public const string CaseArgumentsAttribute = "jaribu.test.case.arguments";
 
-  /// <summary>
-  /// <c>passed</c>, <c>failed</c>, <c>skipped</c>, <c>timed_out</c>, <c>error</c>, or <c>cancelled</c>.
-  /// </summary>
   public const string OutcomeAttribute = "jaribu.test.outcome";
 
-  /// <summary>Source file path when the runner already resolved one.</summary>
   public const string SourceFileAttribute = "code.filepath";
 
-  /// <summary>Hook method name: Setup, CleanUp, SetupOnce, or CleanUpOnce.</summary>
   public const string HookNameAttribute = "jaribu.hook.name";
 
-  /// <summary>Outcome value for <see cref="TestNodeState.Passed"/>.</summary>
   public const string OutcomePassed = "passed";
 
-  /// <summary>Outcome value for <see cref="TestNodeState.Failed"/>.</summary>
   public const string OutcomeFailed = "failed";
 
-  /// <summary>Outcome value for <see cref="TestNodeState.Skipped"/>.</summary>
   public const string OutcomeSkipped = "skipped";
 
-  /// <summary>Outcome value for <see cref="TestNodeState.Timeout"/>.</summary>
   public const string OutcomeTimedOut = "timed_out";
 
-  /// <summary>Outcome value for <see cref="TestNodeState.Error"/>.</summary>
   public const string OutcomeError = "error";
 
-  /// <summary>Outcome value for <see cref="TestNodeState.Cancelled"/>.</summary>
   public const string OutcomeCancelled = "cancelled";
 
-  /// <summary>Per-test setup hook.</summary>
   public const string HookSetup = "Setup";
 
-  /// <summary>Per-test cleanup hook.</summary>
   public const string HookCleanUp = "CleanUp";
 
-  /// <summary>Class setup hook.</summary>
   public const string HookSetupOnce = "SetupOnce";
 
-  /// <summary>Class cleanup hook.</summary>
   public const string HookCleanUpOnce = "CleanUpOnce";
 
   private const int ArgumentLimit = 256;
   private const int StatusLimit = 256;
 
-  /// <summary>The runner's activity source. No listener means <c>StartActivity</c> returns null.</summary>
   public static ActivitySource ActivitySource { get; } = new(ActivitySourceName);
 
-  /// <summary>
-  /// Writes <see cref="SourceFileAttribute"/> on the current Jaribu span.
-  /// A missing span, another source, or an empty path does nothing.
-  /// </summary>
-  /// <param name="filePath">Path the caller already resolved, or null.</param>
   public static void SetSourceFile(string? filePath)
   {
     if (string.IsNullOrEmpty(filePath))
@@ -114,37 +82,37 @@ public static partial class JaribuTelemetry
     activity.SetTag(SourceFileAttribute, filePath);
   }
 
-  internal static Activity? StartClass(Type testClass)
+  internal static Activity? StartClass(Type type)
   {
-    ArgumentNullException.ThrowIfNull(testClass);
+    ArgumentNullException.ThrowIfNull(type);
     EnsureStarted();
-    string className = ClassName(testClass);
+    string className = ClassName(type);
     Activity? activity = Start(string.Concat(ClassSpanPrefix, " ", className));
     activity?.SetTag(ClassAttribute, className);
     return activity;
   }
 
   internal static Activity? StartTest(
-    Type testClass,
-    MethodInfo method,
+    Type type,
+    MethodInfo methodInfo,
     IReadOnlyList<object?>? parameters,
     int? inputOrdinal)
   {
-    ArgumentNullException.ThrowIfNull(testClass);
-    ArgumentNullException.ThrowIfNull(method);
+    ArgumentNullException.ThrowIfNull(type);
+    ArgumentNullException.ThrowIfNull(methodInfo);
     EnsureStarted();
-    string className = ClassName(testClass);
+    string className = ClassName(type);
     string spanName = inputOrdinal is int index
       ? string.Concat(
         TestSpanPrefix,
         " ",
         className,
         ".",
-        method.Name,
+        methodInfo.Name,
         "[",
         index.ToString(CultureInfo.InvariantCulture),
         "]")
-      : string.Concat(TestSpanPrefix, " ", className, ".", method.Name);
+      : string.Concat(TestSpanPrefix, " ", className, ".", methodInfo.Name);
     Activity? activity = Start(spanName);
     if (activity is null)
     {
@@ -152,7 +120,7 @@ public static partial class JaribuTelemetry
     }
 
     activity.SetTag(ClassAttribute, className);
-    activity.SetTag(MethodAttribute, method.Name);
+    activity.SetTag(MethodAttribute, methodInfo.Name);
     if (inputOrdinal is int caseIndex)
     {
       activity.SetTag(CaseIndexAttribute, caseIndex);
@@ -176,22 +144,22 @@ public static partial class JaribuTelemetry
     return activity;
   }
 
-  internal static void Complete(Activity? activity, TestNodeState state, Exception? exception)
+  internal static void Complete(Activity? activity, TestNodeState testNodeState, Exception? exception)
   {
     if (activity is null)
     {
       return;
     }
 
-    string outcome = OutcomeName(state);
+    string outcome = OutcomeName(testNodeState);
     activity.SetTag(OutcomeAttribute, outcome);
-    if (IsError(state))
+    if (IsError(testNodeState))
     {
       activity.SetStatus(ActivityStatusCode.Error, StatusDescription(outcome, exception));
       return;
     }
 
-    if (state == TestNodeState.Passed)
+    if (testNodeState == TestNodeState.Passed)
     {
       activity.SetStatus(ActivityStatusCode.Ok);
     }
@@ -207,9 +175,9 @@ public static partial class JaribuTelemetry
     bool failed = false;
     bool passed = false;
     bool skipped = false;
-    foreach (TestNodeInfo result in results)
+    foreach (TestNodeInfo testNodeInfo in results)
     {
-      switch (result.State)
+      switch (testNodeInfo.State)
       {
         case TestNodeState.Passed:
           passed = true;
@@ -226,14 +194,14 @@ public static partial class JaribuTelemetry
       }
     }
 
-    TestNodeState state = failed
+    TestNodeState testNodeState = failed
       ? TestNodeState.Failed
       : passed
         ? TestNodeState.Passed
         : skipped
           ? TestNodeState.Skipped
           : TestNodeState.Passed;
-    Complete(activity, state, exception: null);
+    Complete(activity, testNodeState, exception: null);
   }
 
   private static Activity? Start(string name)
@@ -243,10 +211,10 @@ public static partial class JaribuTelemetry
 
   private static ActivityContext ParentContext()
   {
-    Activity? current = Activity.Current;
-    if (current is not null)
+    Activity? activity = Activity.Current;
+    if (activity is not null)
     {
-      return current.Context;
+      return activity.Context;
     }
 
     string? traceparent = Environment.GetEnvironmentVariable("TRACEPARENT");
@@ -256,22 +224,22 @@ public static partial class JaribuTelemetry
     }
 
     string? tracestate = Environment.GetEnvironmentVariable("TRACESTATE");
-    if (!ActivityContext.TryParse(traceparent, tracestate, isRemote: true, out ActivityContext parsed))
+    if (!ActivityContext.TryParse(traceparent, tracestate, isRemote: true, out ActivityContext activityContext))
     {
       return default;
     }
 
-    if (parsed.TraceId == default || parsed.SpanId == default)
+    if (activityContext.TraceId == default || activityContext.SpanId == default)
     {
       return default;
     }
 
-    return parsed;
+    return activityContext;
   }
 
-  private static string ClassName(Type testClass)
+  private static string ClassName(Type type)
   {
-    return testClass.FullName ?? testClass.Name;
+    return type.FullName ?? type.Name;
   }
 
   private static string? FormatArguments(IReadOnlyList<object?>? parameters)
@@ -290,9 +258,9 @@ public static partial class JaribuTelemetry
     return Limit(formatted[5..^1], ArgumentLimit);
   }
 
-  private static string OutcomeName(TestNodeState state)
+  private static string OutcomeName(TestNodeState testNodeState)
   {
-    return state switch
+    return testNodeState switch
     {
       TestNodeState.Passed => OutcomePassed,
       TestNodeState.Failed => OutcomeFailed,
@@ -300,13 +268,13 @@ public static partial class JaribuTelemetry
       TestNodeState.Timeout => OutcomeTimedOut,
       TestNodeState.Error => OutcomeError,
       TestNodeState.Cancelled => OutcomeCancelled,
-      _ => state.ToString().ToLowerInvariant()
+      _ => testNodeState.ToString().ToLowerInvariant()
     };
   }
 
-  internal static string OutcomeFor(TestNodeState state)
+  internal static string OutcomeFor(TestNodeState testNodeState)
   {
-    return OutcomeName(state);
+    return OutcomeName(testNodeState);
   }
 
   internal static string? FormatCaseArguments(IReadOnlyList<object?>? parameters)
@@ -314,9 +282,9 @@ public static partial class JaribuTelemetry
     return FormatArguments(parameters);
   }
 
-  private static bool IsError(TestNodeState state)
+  private static bool IsError(TestNodeState testNodeState)
   {
-    return state is TestNodeState.Failed
+    return testNodeState is TestNodeState.Failed
       or TestNodeState.Timeout
       or TestNodeState.Error
       or TestNodeState.Cancelled;

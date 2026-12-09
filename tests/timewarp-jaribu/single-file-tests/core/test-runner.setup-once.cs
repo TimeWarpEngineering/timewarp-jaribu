@@ -32,9 +32,6 @@ namespace TestRunner_
 {
   using System.Reflection;
 
-  /// <summary>
-  /// Collects completed test nodes for meta-test assertions.
-  /// </summary>
   sealed class SetupOnceCollectingSink : ITestResultSink
   {
     public List<TestNodeInfo> Results { get; } = [];
@@ -62,11 +59,11 @@ namespace TestRunner_
     public static async Task OnceOnly_Should_InvokeHooksOnceAndCleanupOnPass()
     {
       OnceOnlyFixture.Reset();
-      SetupOnceCollectingSink sink = new();
-      TestRunStats stats = await TestRunner.RunTestsAsync<OnceOnlyFixture>(sink);
+      SetupOnceCollectingSink setupOnceCollectingSink = new();
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<OnceOnlyFixture>(setupOnceCollectingSink);
 
-      stats.Success.ShouldBeTrue();
-      stats.PassedCount.ShouldBe(2);
+      testRunStats.Success.ShouldBeTrue();
+      testRunStats.PassedCount.ShouldBe(2);
       OnceOnlyFixture.SetupOnceCount.ShouldBe(1);
       OnceOnlyFixture.CleanUpOnceCount.ShouldBe(1);
       OnceOnlyFixture.BodyCount.ShouldBe(2);
@@ -76,12 +73,12 @@ namespace TestRunner_
     public static async Task CleanupAfterFailures_Should_StillRunCleanUpOnce()
     {
       CleanupAfterFailFixture.Reset();
-      SetupOnceCollectingSink sink = new();
-      TestRunStats stats = await TestRunner.RunTestsAsync<CleanupAfterFailFixture>(sink);
+      SetupOnceCollectingSink setupOnceCollectingSink = new();
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<CleanupAfterFailFixture>(setupOnceCollectingSink);
 
-      stats.Success.ShouldBeFalse();
-      stats.FailedCount.ShouldBe(1);
-      stats.PassedCount.ShouldBe(1);
+      testRunStats.Success.ShouldBeFalse();
+      testRunStats.FailedCount.ShouldBe(1);
+      testRunStats.PassedCount.ShouldBe(1);
       CleanupAfterFailFixture.SetupOnceCount.ShouldBe(1);
       CleanupAfterFailFixture.CleanUpOnceCount.ShouldBe(1);
       CleanupAfterFailFixture.BodyCount.ShouldBe(2);
@@ -91,12 +88,12 @@ namespace TestRunner_
     public static async Task LazyAllSkip_Should_NotInvokeHooks()
     {
       AllSkipFixture.Reset();
-      SetupOnceCollectingSink sink = new();
-      TestRunStats stats = await TestRunner.RunTestsAsync<AllSkipFixture>(sink);
+      SetupOnceCollectingSink setupOnceCollectingSink = new();
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<AllSkipFixture>(setupOnceCollectingSink);
 
-      stats.Success.ShouldBeTrue();
-      stats.SkippedCount.ShouldBe(2);
-      stats.PassedCount.ShouldBe(0);
+      testRunStats.Success.ShouldBeTrue();
+      testRunStats.SkippedCount.ShouldBe(2);
+      testRunStats.PassedCount.ShouldBe(0);
       AllSkipFixture.SetupOnceCount.ShouldBe(0);
       AllSkipFixture.CleanUpOnceCount.ShouldBe(0);
       AllSkipFixture.BodyCount.ShouldBe(0);
@@ -106,11 +103,11 @@ namespace TestRunner_
     public static async Task LazyAllTagFiltered_Should_NotInvokeHooks()
     {
       AllTagFilteredFixture.Reset();
-      SetupOnceCollectingSink sink = new();
-      TestRunStats stats = await TestRunner.RunTestsAsync<AllTagFilteredFixture>(sink, filterTag: "never-match");
+      SetupOnceCollectingSink setupOnceCollectingSink = new();
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<AllTagFilteredFixture>(setupOnceCollectingSink, filterTag: "never-match");
 
-      stats.Success.ShouldBeTrue();
-      stats.SkippedCount.ShouldBe(2);
+      testRunStats.Success.ShouldBeTrue();
+      testRunStats.SkippedCount.ShouldBe(2);
       AllTagFilteredFixture.SetupOnceCount.ShouldBe(0);
       AllTagFilteredFixture.CleanUpOnceCount.ShouldBe(0);
       AllTagFilteredFixture.BodyCount.ShouldBe(0);
@@ -120,21 +117,21 @@ namespace TestRunner_
     public static async Task SetupOnceFailure_Should_FanOutFailedAndSkipBodies()
     {
       SetupOnceFailureFixture.Reset();
-      SetupOnceCollectingSink sink = new();
-      TestRunStats stats = await TestRunner.RunTestsAsync<SetupOnceFailureFixture>(sink);
+      SetupOnceCollectingSink setupOnceCollectingSink = new();
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<SetupOnceFailureFixture>(setupOnceCollectingSink);
 
-      stats.Success.ShouldBeFalse();
-      stats.FailedCount.ShouldBe(2);
-      stats.PassedCount.ShouldBe(0);
+      testRunStats.Success.ShouldBeFalse();
+      testRunStats.FailedCount.ShouldBe(2);
+      testRunStats.PassedCount.ShouldBe(0);
       SetupOnceFailureFixture.SetupOnceCount.ShouldBe(1);
       SetupOnceFailureFixture.CleanUpOnceCount.ShouldBe(1);
       SetupOnceFailureFixture.BodyCount.ShouldBe(0);
-      sink.Results.Count.ShouldBe(2);
-      foreach (TestNodeInfo node in sink.Results)
+      setupOnceCollectingSink.Results.Count.ShouldBe(2);
+      foreach (TestNodeInfo testNodeInfo in setupOnceCollectingSink.Results)
       {
-        node.State.ShouldBe(TestNodeState.Failed);
-        node.Exception.ShouldNotBeNull();
-        node.Exception.Message.ShouldContain("SetupOnce boom");
+        testNodeInfo.State.ShouldBe(TestNodeState.Failed);
+        testNodeInfo.Exception.ShouldNotBeNull();
+        testNodeInfo.Exception.Message.ShouldContain("SetupOnce boom");
       }
     }
 
@@ -142,54 +139,54 @@ namespace TestRunner_
     public static async Task CleanUpOnceFailure_Should_EmitSyntheticNodeAndFailGreenRun()
     {
       CleanUpOnceFailureFixture.Reset();
-      SetupOnceCollectingSink sink = new();
-      TestRunStats stats = await TestRunner.RunTestsAsync<CleanUpOnceFailureFixture>(sink);
+      SetupOnceCollectingSink setupOnceCollectingSink = new();
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<CleanUpOnceFailureFixture>(setupOnceCollectingSink);
 
-      stats.Success.ShouldBeFalse();
-      stats.PassedCount.ShouldBe(1);
-      stats.FailedCount.ShouldBe(1);
+      testRunStats.Success.ShouldBeFalse();
+      testRunStats.PassedCount.ShouldBe(1);
+      testRunStats.FailedCount.ShouldBe(1);
       CleanUpOnceFailureFixture.SetupOnceCount.ShouldBe(1);
       CleanUpOnceFailureFixture.CleanUpOnceCount.ShouldBe(1);
       CleanUpOnceFailureFixture.BodyCount.ShouldBe(1);
 
-      TestNodeInfo? synthetic = sink.Results.FirstOrDefault(r => r.DisplayName == "CleanUpOnce");
-      synthetic.ShouldNotBeNull();
-      synthetic.State.ShouldBe(TestNodeState.Failed);
-      synthetic.Uid.ShouldBe($"{typeof(CleanUpOnceFailureFixture).FullName}.CleanUpOnce");
-      synthetic.Exception.ShouldNotBeNull();
-      synthetic.Exception.Message.ShouldContain("CleanUpOnce boom");
+      TestNodeInfo? testNodeInfo = setupOnceCollectingSink.Results.FirstOrDefault(r => r.DisplayName == "CleanUpOnce");
+      testNodeInfo.ShouldNotBeNull();
+      testNodeInfo.State.ShouldBe(TestNodeState.Failed);
+      testNodeInfo.Uid.ShouldBe($"{typeof(CleanUpOnceFailureFixture).FullName}.CleanUpOnce");
+      testNodeInfo.Exception.ShouldNotBeNull();
+      testNodeInfo.Exception.Message.ShouldContain("CleanUpOnce boom");
     }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task BadSignatureVoid_Should_FailClassWithoutCleanUpOnce()
     {
       BadSignatureVoidFixture.Reset();
-      SetupOnceCollectingSink sink = new();
-      TestRunStats stats = await TestRunner.RunTestsAsync<BadSignatureVoidFixture>(sink);
+      SetupOnceCollectingSink setupOnceCollectingSink = new();
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<BadSignatureVoidFixture>(setupOnceCollectingSink);
 
-      stats.Success.ShouldBeFalse();
-      stats.FailedCount.ShouldBe(1);
+      testRunStats.Success.ShouldBeFalse();
+      testRunStats.FailedCount.ShouldBe(1);
       BadSignatureVoidFixture.BodyCount.ShouldBe(0);
       BadSignatureVoidFixture.CleanUpOnceCount.ShouldBe(0);
-      sink.Results[0].State.ShouldBe(TestNodeState.Error);
-      sink.Results[0].Exception.ShouldNotBeNull();
-      sink.Results[0].Exception!.Message.ShouldContain("public static Task");
+      setupOnceCollectingSink.Results[0].State.ShouldBe(TestNodeState.Error);
+      setupOnceCollectingSink.Results[0].Exception.ShouldNotBeNull();
+      setupOnceCollectingSink.Results[0].Exception!.Message.ShouldContain("public static Task");
     }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task BadSignaturePrivate_Should_FailClassWithoutCleanUpOnce()
     {
       BadSignaturePrivateFixture.Reset();
-      SetupOnceCollectingSink sink = new();
-      TestRunStats stats = await TestRunner.RunTestsAsync<BadSignaturePrivateFixture>(sink);
+      SetupOnceCollectingSink setupOnceCollectingSink = new();
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<BadSignaturePrivateFixture>(setupOnceCollectingSink);
 
-      stats.Success.ShouldBeFalse();
-      stats.FailedCount.ShouldBe(1);
+      testRunStats.Success.ShouldBeFalse();
+      testRunStats.FailedCount.ShouldBe(1);
       BadSignaturePrivateFixture.BodyCount.ShouldBe(0);
       BadSignaturePrivateFixture.CleanUpOnceCount.ShouldBe(0);
-      sink.Results[0].State.ShouldBe(TestNodeState.Error);
-      sink.Results[0].Exception.ShouldNotBeNull();
-      sink.Results[0].Exception!.Message.ShouldContain("public static Task");
+      setupOnceCollectingSink.Results[0].State.ShouldBe(TestNodeState.Error);
+      setupOnceCollectingSink.Results[0].Exception.ShouldNotBeNull();
+      setupOnceCollectingSink.Results[0].Exception!.Message.ShouldContain("public static Task");
     }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.DiscoverTests))]
@@ -210,11 +207,11 @@ namespace TestRunner_
     public static async Task CoexistWithPerTestHooks_Should_CallBothLifetimes()
     {
       CoexistFixture.Reset();
-      SetupOnceCollectingSink sink = new();
-      TestRunStats stats = await TestRunner.RunTestsAsync<CoexistFixture>(sink);
+      SetupOnceCollectingSink setupOnceCollectingSink = new();
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<CoexistFixture>(setupOnceCollectingSink);
 
-      stats.Success.ShouldBeTrue();
-      stats.PassedCount.ShouldBe(2);
+      testRunStats.Success.ShouldBeTrue();
+      testRunStats.PassedCount.ShouldBe(2);
       CoexistFixture.SetupOnceCount.ShouldBe(1);
       CoexistFixture.CleanUpOnceCount.ShouldBe(1);
       CoexistFixture.SetupCount.ShouldBe(2);
@@ -226,11 +223,11 @@ namespace TestRunner_
     public static async Task ParameterizedInputs_Should_InvokeSetupOnceOnce()
     {
       ParameterizedOnceFixture.Reset();
-      SetupOnceCollectingSink sink = new();
-      TestRunStats stats = await TestRunner.RunTestsAsync<ParameterizedOnceFixture>(sink);
+      SetupOnceCollectingSink setupOnceCollectingSink = new();
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<ParameterizedOnceFixture>(setupOnceCollectingSink);
 
-      stats.Success.ShouldBeTrue();
-      stats.PassedCount.ShouldBe(2);
+      testRunStats.Success.ShouldBeTrue();
+      testRunStats.PassedCount.ShouldBe(2);
       ParameterizedOnceFixture.SetupOnceCount.ShouldBe(1);
       ParameterizedOnceFixture.CleanUpOnceCount.ShouldBe(1);
       ParameterizedOnceFixture.BodyCount.ShouldBe(2);
@@ -240,10 +237,10 @@ namespace TestRunner_
     public static async Task RunSingleTestAsync_Should_BypassClassHooks()
     {
       BypassFixture.Reset();
-      MethodInfo method = typeof(BypassFixture).GetMethod(nameof(BypassFixture.OnlyTest))!;
-      TestNodeInfo result = await TestRunner.RunSingleTestAsync(typeof(BypassFixture), method);
+      MethodInfo methodInfo = typeof(BypassFixture).GetMethod(nameof(BypassFixture.OnlyTest))!;
+      TestNodeInfo testNodeInfo = await TestRunner.RunSingleTestAsync(typeof(BypassFixture), methodInfo);
 
-      result.State.ShouldBe(TestNodeState.Passed);
+      testNodeInfo.State.ShouldBe(TestNodeState.Passed);
       BypassFixture.SetupOnceCount.ShouldBe(0);
       BypassFixture.CleanUpOnceCount.ShouldBe(0);
       BypassFixture.BodyCount.ShouldBe(1);
@@ -255,10 +252,10 @@ namespace TestRunner_
     public static async Task Inheritance_DerivedHook_Should_PreferMostDerived()
     {
       DerivedPreferFixture.Reset();
-      SetupOnceCollectingSink sink = new();
-      TestRunStats stats = await TestRunner.RunTestsAsync<DerivedPreferFixture>(sink);
+      SetupOnceCollectingSink setupOnceCollectingSink = new();
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<DerivedPreferFixture>(setupOnceCollectingSink);
 
-      stats.Success.ShouldBeTrue();
+      testRunStats.Success.ShouldBeTrue();
       DerivedPreferFixture.DerivedSetupOnceCount.ShouldBe(1);
       DerivedPreferFixture.BaseSetupOnceCount.ShouldBe(0);
       DerivedPreferFixture.DerivedCleanUpOnceCount.ShouldBe(1);
@@ -270,10 +267,10 @@ namespace TestRunner_
     public static async Task Inheritance_BaseOnlyHook_Should_InvokeOnDerived()
     {
       BaseOnlyHookFixture.Reset();
-      SetupOnceCollectingSink sink = new();
-      TestRunStats stats = await TestRunner.RunTestsAsync<BaseOnlyHookFixture>(sink);
+      SetupOnceCollectingSink setupOnceCollectingSink = new();
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<BaseOnlyHookFixture>(setupOnceCollectingSink);
 
-      stats.Success.ShouldBeTrue();
+      testRunStats.Success.ShouldBeTrue();
       BaseOnlyHookFixture.BaseSetupOnceCount.ShouldBe(1);
       BaseOnlyHookFixture.BaseCleanUpOnceCount.ShouldBe(1);
       BaseOnlyHookFixture.BodyCount.ShouldBe(1);
@@ -283,15 +280,15 @@ namespace TestRunner_
     public static async Task Inheritance_OverloadsOnSameType_Should_FailClass()
     {
       OverloadOnceFixture.Reset();
-      SetupOnceCollectingSink sink = new();
-      TestRunStats stats = await TestRunner.RunTestsAsync<OverloadOnceFixture>(sink);
+      SetupOnceCollectingSink setupOnceCollectingSink = new();
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<OverloadOnceFixture>(setupOnceCollectingSink);
 
-      stats.Success.ShouldBeFalse();
-      stats.FailedCount.ShouldBe(1);
+      testRunStats.Success.ShouldBeFalse();
+      testRunStats.FailedCount.ShouldBe(1);
       OverloadOnceFixture.BodyCount.ShouldBe(0);
-      sink.Results[0].State.ShouldBe(TestNodeState.Error);
-      sink.Results[0].Exception.ShouldNotBeNull();
-      sink.Results[0].Exception!.Message.ShouldContain("multiple methods named");
+      setupOnceCollectingSink.Results[0].State.ShouldBe(TestNodeState.Error);
+      setupOnceCollectingSink.Results[0].Exception.ShouldNotBeNull();
+      setupOnceCollectingSink.Results[0].Exception!.Message.ShouldContain("multiple methods named");
     }
   }
 }

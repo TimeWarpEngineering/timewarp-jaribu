@@ -13,7 +13,7 @@ internal enum BenchHostKind
 
 internal sealed record WorkloadInfo(string Id, string Kind, int Cases);
 
-internal sealed record BenchHost(string Id, BenchHostKind Kind, string ProjectRelative);
+internal sealed record BenchHost(string Id, BenchHostKind BenchHostKind, string ProjectRelative);
 
 internal sealed class TimedSample
 {
@@ -30,7 +30,7 @@ internal sealed class WorkloadResult
   public required string Workload { get; init; }
   public required int Cases { get; init; }
   public required double BuildMs { get; init; }
-  public required TimedSample Cold { get; init; }
+  public required TimedSample TimedSample { get; init; }
   public required IReadOnlyList<TimedSample> Warm { get; init; }
 }
 

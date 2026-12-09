@@ -15,6 +15,16 @@ namespace TimeWarp.Jaribu;
 // The build goes through Amuru's base DotNet.Builder, not DotNet.Build(), so the
 // command line stays `build <entry> --artifacts-path <dir> --nologo --verbosity minimal`.
 // DotNet.Build() emits --verbosity before --nologo, so it cannot keep that order (task 077).
+
+// Windows arm64 has a dynamic profiler. macOS arm64 and Linux arm do not.
+// The parent has already loaded this output. Instrumentation rewrites files
+// in place, which aborts that process after the child exits.
+// dotnet-coverage restricts instrumentation to the exact --include-files paths
+// and matches them against the paths the runtime loads modules from. macOS temp
+// directories sit behind symlinks (/var -> /private/var), so the loaded path can
+// differ from the spelled one and a module is silently left out of the report.
+// The report is already written. A leftover temp build is not a coverage failure.
+// Same as IOException: the collect already finished.
 #endregion
 
 internal static partial class RunfileCoverage
@@ -41,7 +51,6 @@ internal static partial class RunfileCoverage
       return false;
     }
 
-    // Windows arm64 has a dynamic profiler. macOS arm64 and Linux arm do not.
     if (OperatingSystem.IsWindows())
     {
       return false;
@@ -101,8 +110,6 @@ internal static partial class RunfileCoverage
       return null;
     }
 
-    // The parent has already loaded this output. Instrumentation rewrites files
-    // in place, which aborts that process after the child exits.
     string ownedDirectory = NewOwnedDirectoryPath();
     try
     {
@@ -110,24 +117,24 @@ internal static partial class RunfileCoverage
       {
         CopyDirectory(outputDirectory, ownedDirectory);
       }
-      catch (IOException exception)
+      catch (IOException iOException)
       {
         return await FailOwnedLaunchAsync(
           ownedDirectory,
           terminal,
           "Runfile coverage could not copy '" + outputDirectory + "' for static instrumentation."
             + Environment.NewLine
-            + exception.Message,
+            + iOException.Message,
           cancellationToken).ConfigureAwait(false);
       }
-      catch (UnauthorizedAccessException exception)
+      catch (UnauthorizedAccessException unauthorizedAccessException)
       {
         return await FailOwnedLaunchAsync(
           ownedDirectory,
           terminal,
           "Runfile coverage could not copy '" + outputDirectory + "' for static instrumentation."
             + Environment.NewLine
-            + exception.Message,
+            + unauthorizedAccessException.Message,
           cancellationToken).ConfigureAwait(false);
       }
 
@@ -168,10 +175,6 @@ internal static partial class RunfileCoverage
     }
   }
 
-  // dotnet-coverage restricts instrumentation to the exact --include-files paths
-  // and matches them against the paths the runtime loads modules from. macOS temp
-  // directories sit behind symlinks (/var -> /private/var), so the loaded path can
-  // differ from the spelled one and a module is silently left out of the report.
   private static string NewOwnedDirectoryPath()
   {
     string root = ResolveSymbolicLinks(Path.GetFullPath(Path.GetTempPath()));
@@ -196,10 +199,10 @@ internal static partial class RunfileCoverage
       foreach (string segment in segments)
       {
         current = Path.Combine(current, segment);
-        FileSystemInfo? target = new DirectoryInfo(current).ResolveLinkTarget(returnFinalTarget: true);
-        if (target is not null)
+        FileSystemInfo? fileSystemInfo = new DirectoryInfo(current).ResolveLinkTarget(returnFinalTarget: true);
+        if (fileSystemInfo is not null)
         {
-          current = Path.GetFullPath(target.FullName);
+          current = Path.GetFullPath(fileSystemInfo.FullName);
         }
       }
 
@@ -252,7 +255,7 @@ internal static partial class RunfileCoverage
     Directory.CreateDirectory(artifactsPath);
     try
     {
-      CommandOutput build = await DotNet.Builder()
+      CommandOutput commandOutput = await DotNet.Builder()
         .WithArguments(
           "build",
           entryPoint,
@@ -265,12 +268,12 @@ internal static partial class RunfileCoverage
         .WithNoValidation()
         .CaptureAsync(cancellationToken)
         .ConfigureAwait(false);
-      if (build.ExitCode != 0)
+      if (commandOutput.ExitCode != 0)
       {
         DeleteOwnedArtifacts(artifactsPath);
-        string detail = string.IsNullOrWhiteSpace(build.Combined)
+        string detail = string.IsNullOrWhiteSpace(commandOutput.Combined)
           ? "dotnet build failed."
-          : build.Combined.Trim();
+          : commandOutput.Combined.Trim();
         await WriteErrorAsync(
           terminal,
           "Runfile coverage could not build '" + entryPoint + "' for static instrumentation."
@@ -379,11 +382,9 @@ internal static partial class RunfileCoverage
     }
     catch (IOException)
     {
-      // The report is already written. A leftover temp build is not a coverage failure.
     }
     catch (UnauthorizedAccessException)
     {
-      // Same as IOException: the collect already finished.
     }
   }
 }

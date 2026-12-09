@@ -16,6 +16,9 @@
 // SDK 10 publishes a dropped signature warning as an extra skipped node. That node is ignored.
 // Each child has a four-minute deadline and is killed when it expires.
 // Each method has a longer [Timeout] so the runner stops waiting if that capture does not return.
+
+// --output Detailed is the MTP console option, not dotnet test's --output path,
+// so it goes through WithArguments and not WithOutput.
 #endregion
 
 #if !JARIBU_MULTI
@@ -81,18 +84,18 @@ namespace Mtp_
     [KnownTautology("child-process test")]
     public static async Task FilterTag_Should_MatchTheExpectedTable()
     {
-      CommandOutput output = await RunValidationAsync(detailed: true, "--", "--filter-tag", "EdgeCases");
-      AssertExit(output, 2);
-      AssertSameNodes(ParseRun(output.Combined), EdgeCasesTagNodes, output.Combined);
+      CommandOutput commandOutput = await RunValidationAsync(detailed: true, "--", "--filter-tag", "EdgeCases");
+      AssertExit(commandOutput, 2);
+      AssertSameNodes(ParseRun(commandOutput.Combined), EdgeCasesTagNodes, commandOutput.Combined);
     }
 
     [Timeout(OneChildTimeoutMilliseconds)]
     [KnownTautology("child-process test")]
     public static async Task FilterClass_Should_MatchTheExpectedTable()
     {
-      CommandOutput output = await RunValidationAsync(detailed: true, "--", "--filter-class", "Basic");
-      AssertExit(output, 2);
-      AssertSameNodes(ParseRun(output.Combined), BasicNodes, output.Combined);
+      CommandOutput commandOutput = await RunValidationAsync(detailed: true, "--", "--filter-class", "Basic");
+      AssertExit(commandOutput, 2);
+      AssertSameNodes(ParseRun(commandOutput.Combined), BasicNodes, commandOutput.Combined);
     }
 
     [Timeout(OneChildTimeoutMilliseconds)]
@@ -104,9 +107,9 @@ namespace Mtp_
         new("passed", "PassingTest"),
         new("passed", "AssertionPassingTest")
       ];
-      CommandOutput output = await RunValidationAsync(detailed: true, "--", "--filter-method", "PassingTest");
-      AssertExit(output, 0);
-      AssertSameNodes(ParseRun(output.Combined), expected, output.Combined);
+      CommandOutput commandOutput = await RunValidationAsync(detailed: true, "--", "--filter-method", "PassingTest");
+      AssertExit(commandOutput, 0);
+      AssertSameNodes(ParseRun(commandOutput.Combined), expected, commandOutput.Combined);
     }
 
     [Timeout(OneChildTimeoutMilliseconds)]
@@ -114,22 +117,22 @@ namespace Mtp_
     public static async Task TreeNodeFilter_Should_MatchTheExpectedTable()
     {
       ExpectedNode[] expected = [new("passed", "PassingTest")];
-      CommandOutput output = await RunValidationAsync(detailed: true, "--", "--treenode-filter", PassingPath);
-      AssertExit(output, 0);
-      AssertSameNodes(ParseRun(output.Combined), expected, output.Combined);
+      CommandOutput commandOutput = await RunValidationAsync(detailed: true, "--", "--treenode-filter", PassingPath);
+      AssertExit(commandOutput, 0);
+      AssertSameNodes(ParseRun(commandOutput.Combined), expected, commandOutput.Combined);
     }
 
     [Timeout(TwoChildTimeoutMilliseconds)]
     [KnownTautology("child-process test")]
     public static async Task ListTests_Should_MatchTheExpectedTable()
     {
-      CommandOutput basic = await RunValidationAsync(detailed: false, "--list-tests", "--", "--filter-class", "Basic");
-      AssertExit(basic, 0);
+      CommandOutput basicCommandOutput = await RunValidationAsync(detailed: false, "--list-tests", "--", "--filter-class", "Basic");
+      AssertExit(basicCommandOutput, 0);
       string[] expectedNames = [.. BasicNodes.Select(node => node.Name)];
-      ListedNames(basic.Combined).ShouldBe(expectedNames, basic.Combined);
-      DiscoveredCount(basic.Combined).ShouldBe(BasicNodes.Length);
+      ListedNames(basicCommandOutput.Combined).ShouldBe(expectedNames, basicCommandOutput.Combined);
+      DiscoveredCount(basicCommandOutput.Combined).ShouldBe(BasicNodes.Length);
 
-      CommandOutput tagged = await RunValidationAsync(
+      CommandOutput taggedCommandOutput = await RunValidationAsync(
         detailed: false,
         "--list-tests",
         "--",
@@ -137,14 +140,14 @@ namespace Mtp_
         "InputIdentity",
         "--filter-tag",
         "EdgeCases");
-      AssertExit(tagged, 0);
-      ListedNames(tagged.Combined).ShouldBe(["FailThenPass"], tagged.Combined);
-      DiscoveredCount(tagged.Combined).ShouldBe(1);
+      AssertExit(taggedCommandOutput, 0);
+      ListedNames(taggedCommandOutput.Combined).ShouldBe(["FailThenPass"], taggedCommandOutput.Combined);
+      DiscoveredCount(taggedCommandOutput.Combined).ShouldBe(1);
     }
 
-    private static void AssertExit(CommandOutput output, int exitCode)
+    private static void AssertExit(CommandOutput commandOutput, int exitCode)
     {
-      output.ExitCode.ShouldBe(exitCode, Normalize(output.Combined));
+      commandOutput.ExitCode.ShouldBe(exitCode, Normalize(commandOutput.Combined));
     }
 
     private static void AssertSameNodes(
@@ -168,10 +171,10 @@ namespace Mtp_
       actualText.ShouldBe(expectedText, Normalize(output));
     }
 
-    private static bool IsHostSignatureWarning(ReportedNode node)
+    private static bool IsHostSignatureWarning(ReportedNode reportedNode)
     {
-      return node.Name.Contains("Near-miss", StringComparison.Ordinal) ||
-        node.Name.Contains("ReturnsTaskOfInt", StringComparison.Ordinal);
+      return reportedNode.Name.Contains("Near-miss", StringComparison.Ordinal) ||
+        reportedNode.Name.Contains("ReturnsTaskOfInt", StringComparison.Ordinal);
     }
 
     private static List<ReportedNode> ParseRun(string output)
@@ -227,8 +230,6 @@ namespace Mtp_
         "tests",
         "timewarp-jaribu-mtp-validation",
         "timewarp-jaribu-mtp-validation.csproj");
-      // --output Detailed is the MTP console option, not dotnet test's --output path,
-      // so it goes through WithArguments and not WithOutput.
       List<string> extensionArguments = ["--no-ansi"];
       if (detailed)
       {
@@ -237,7 +238,7 @@ namespace Mtp_
       }
 
       extensionArguments.AddRange(arguments);
-      CommandOutput output = await DotNet.Test()
+      CommandOutput commandOutput = await DotNet.Test()
         .WithProject(project)
         .WithNoLogo()
         .WithArguments([.. extensionArguments])
@@ -247,28 +248,28 @@ namespace Mtp_
         .WithTimeout(ChildDeadline)
         .CaptureAsync();
 
-      if (output.ExitCode == CommandResult.TimeoutExitCode)
+      if (commandOutput.ExitCode == CommandResult.TimeoutExitCode)
       {
         throw new TimeoutException
         (
-          $"dotnet test exceeded {ChildDeadline}: {string.Join(' ', arguments)}{Environment.NewLine}{Normalize(output.Combined)}"
+          $"dotnet test exceeded {ChildDeadline}: {string.Join(' ', arguments)}{Environment.NewLine}{Normalize(commandOutput.Combined)}"
         );
       }
 
-      return output;
+      return commandOutput;
     }
 
     private static string FindRepoRoot()
     {
-      DirectoryInfo? directory = new(Directory.GetCurrentDirectory());
-      while (directory is not null)
+      DirectoryInfo? directoryInfo = new(Directory.GetCurrentDirectory());
+      while (directoryInfo is not null)
       {
-        if (File.Exists(Path.Combine(directory.FullName, "timewarp-jaribu.slnx")))
+        if (File.Exists(Path.Combine(directoryInfo.FullName, "timewarp-jaribu.slnx")))
         {
-          return directory.FullName;
+          return directoryInfo.FullName;
         }
 
-        directory = directory.Parent;
+        directoryInfo = directoryInfo.Parent;
       }
 
       throw new InvalidOperationException(

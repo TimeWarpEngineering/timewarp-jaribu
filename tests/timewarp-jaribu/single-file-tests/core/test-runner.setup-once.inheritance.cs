@@ -2,6 +2,10 @@
 // Base and derived once-hook fixtures used by the inheritance meta-tests.
 #endregion
 
+#region Design
+// Two methods named SetupOnce on the same type — fail-fast resolution error.
+#endregion
+
 namespace TestRunner_;
 
 public class OnceHookBase
@@ -87,7 +91,6 @@ public class OverloadOnceFixture
     BodyCount = 0;
   }
 
-  // Two methods named SetupOnce on the same type — fail-fast resolution error.
   public static async Task SetupOnce()
   {
     await Task.CompletedTask;

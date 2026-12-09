@@ -11,6 +11,9 @@ namespace TimeWarp.Jaribu;
 // Sources match the git root or the deterministic /_/ prefix CI writes into
 // the PDB. A dependency that uses the same prefix stays out because its
 // assembly is not one of those projects. A report with no classes is a miss.
+
+// macOS temp roots sit behind symlinks (/var -> /private/var), so a compiler can record
+// either spelling. Accept both or the product source is filtered out of the report.
 #endregion
 
 internal static partial class RunfileCoverage
@@ -63,23 +66,21 @@ internal static partial class RunfileCoverage
       return null;
     }
 
-    DirectoryInfo? directory = new(Path.GetFullPath(startDirectory));
-    while (directory is not null)
+    DirectoryInfo? directoryInfo = new(Path.GetFullPath(startDirectory));
+    while (directoryInfo is not null)
     {
-      string gitPath = Path.Combine(directory.FullName, ".git");
+      string gitPath = Path.Combine(directoryInfo.FullName, ".git");
       if (Directory.Exists(gitPath) || File.Exists(gitPath))
       {
-        return directory.FullName;
+        return directoryInfo.FullName;
       }
 
-      directory = directory.Parent;
+      directoryInfo = directoryInfo.Parent;
     }
 
     return null;
   }
 
-  // macOS temp roots sit behind symlinks (/var -> /private/var), so a compiler can record
-  // either spelling. Accept both or the product source is filtered out of the report.
   private static List<string> SourceRootPatterns(string root)
   {
     List<string> patterns = [SourceRootPattern(root)];
@@ -120,13 +121,13 @@ internal static partial class RunfileCoverage
       new XElement(
         "Exclude",
         excludes.Select(pattern => new XElement("ModulePath", pattern))));
-    XElement sources = new(
+    XElement xElement = new(
       "Sources",
       new XElement(
         "Include",
         SourceRootPatterns(sourceRoot).Select(pattern => new XElement("Source", pattern)),
         new XElement("Source", DeterministicSourcePattern)));
-    XDocument document = new(
+    XDocument xDocument = new(
       new XDeclaration("1.0", "utf-8", "yes"),
       new XElement(
         "Configuration",
@@ -140,8 +141,8 @@ internal static partial class RunfileCoverage
             ? new XElement("EnableStaticManagedInstrumentation", "True")
             : null,
           new XElement("ModulePaths", moduleChildren),
-          sources)));
-    document.Save(settingsPath);
+          xElement)));
+    xDocument.Save(settingsPath);
   }
 
   private static List<string> IncludedAssemblyNames(string sourceRoot, string? entryPointFile)
@@ -220,8 +221,8 @@ internal static partial class RunfileCoverage
   {
     try
     {
-      FileAttributes attributes = File.GetAttributes(path);
-      if ((attributes & FileAttributes.ReparsePoint) != 0)
+      FileAttributes fileAttributes = File.GetAttributes(path);
+      if ((fileAttributes & FileAttributes.ReparsePoint) != 0)
       {
         return true;
       }
@@ -252,15 +253,15 @@ internal static partial class RunfileCoverage
     string fallback = Path.GetFileNameWithoutExtension(projectPath);
     try
     {
-      XDocument document = XDocument.Load(projectPath);
-      foreach (XElement element in document.Descendants("AssemblyName"))
+      XDocument xDocument = XDocument.Load(projectPath);
+      foreach (XElement xElement in xDocument.Descendants("AssemblyName"))
       {
-        if (element.Attribute("Condition") is not null)
+        if (xElement.Attribute("Condition") is not null)
         {
           continue;
         }
 
-        string value = element.Value.Trim();
+        string value = xElement.Value.Trim();
         if (value.Length > 0 && !value.Contains("$(", StringComparison.Ordinal))
         {
           return value;
@@ -332,10 +333,10 @@ internal static partial class RunfileCoverage
 
     try
     {
-      XDocument document = XDocument.Load(outputPath);
-      foreach (XElement element in document.Descendants())
+      XDocument xDocument = XDocument.Load(outputPath);
+      foreach (XElement xElement in xDocument.Descendants())
       {
-        if (string.Equals(element.Name.LocalName, "class", StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(xElement.Name.LocalName, "class", StringComparison.OrdinalIgnoreCase))
         {
           return true;
         }

@@ -96,9 +96,9 @@ public class Discarded_Given_
     {
       _ = TautologySubject.Add(2, 3);
     }
-    catch (ProbeBrokenException broken)
+    catch (ProbeBrokenException probeBrokenException)
     {
-      _ = broken.Token;
+      _ = probeBrokenException.Token;
     }
 
     true.ShouldBeTrue();
@@ -194,9 +194,9 @@ public class Rank_Given_
     {
       _ = TautologySubject.Add(2, 3);
     }
-    catch (ProbeBrokenException broken)
+    catch (ProbeBrokenException probeBrokenException)
     {
-      _ = broken.Token;
+      _ = probeBrokenException.Token;
     }
 
     true.ShouldBeTrue();

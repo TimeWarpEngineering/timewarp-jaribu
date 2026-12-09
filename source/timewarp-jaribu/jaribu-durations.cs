@@ -18,30 +18,27 @@ namespace TimeWarp.Jaribu;
 // working directory. A write failure is traced and does not fail the run.
 #endregion
 
-/// <summary>
-/// Per-run durations file. The runner writes it when the outermost run returns.
-/// </summary>
 internal static class JaribuDurations
 {
   internal const string OptOutVariable = "JARIBU_DURATIONS";
   internal const string PathVariable = "JARIBU_DURATIONS_PATH";
   internal const string DirectoryName = "artifacts/jaribu";
 
-  private static readonly AsyncLocal<Session?> Current = new();
-  private static readonly AsyncLocal<int> ClassDepth = new();
+  private static readonly AsyncLocal<Session?> CurrentAsyncLocal = new();
+  private static readonly AsyncLocal<int> ClassDepthAsyncLocal = new();
 
   internal static void BeginOuter()
   {
-    if (Current.Value is null)
+    if (CurrentAsyncLocal.Value is null)
     {
-      Current.Value = new Session();
+      CurrentAsyncLocal.Value = new Session();
     }
   }
 
   internal static void EndOuter()
   {
-    Session? session = Current.Value;
-    Current.Value = null;
+    Session? session = CurrentAsyncLocal.Value;
+    CurrentAsyncLocal.Value = null;
     if (session is null || OptOut())
     {
       return;
@@ -62,29 +59,29 @@ internal static class JaribuDurations
     {
       Write(records);
     }
-    catch (ArgumentException exception)
+    catch (ArgumentException argumentException)
     {
-      TraceWrite(exception);
+      TraceWrite(argumentException);
     }
-    catch (IOException exception)
+    catch (IOException iOException)
     {
-      TraceWrite(exception);
+      TraceWrite(iOException);
     }
-    catch (NotSupportedException exception)
+    catch (NotSupportedException notSupportedException)
     {
-      TraceWrite(exception);
+      TraceWrite(notSupportedException);
     }
-    catch (UnauthorizedAccessException exception)
+    catch (UnauthorizedAccessException unauthorizedAccessException)
     {
-      TraceWrite(exception);
+      TraceWrite(unauthorizedAccessException);
     }
   }
 
   internal static void EnterClass()
   {
-    Session session = Current.Value ?? new Session();
-    Current.Value = session;
-    ClassDepth.Value++;
+    Session session = CurrentAsyncLocal.Value ?? new Session();
+    CurrentAsyncLocal.Value = session;
+    ClassDepthAsyncLocal.Value++;
     lock (session.Gate)
     {
       session.SawClass = true;
@@ -93,39 +90,39 @@ internal static class JaribuDurations
 
   internal static void ExitClass()
   {
-    if (ClassDepth.Value == 0)
+    if (ClassDepthAsyncLocal.Value == 0)
     {
       return;
     }
 
-    ClassDepth.Value--;
+    ClassDepthAsyncLocal.Value--;
   }
 
   internal static void Record(
-    Type testClass,
-    MethodInfo method,
+    Type type,
+    MethodInfo methodInfo,
     int? caseIndex,
     IReadOnlyList<object?>? parameters,
-    TestNodeState state,
+    TestNodeState testNodeState,
     TimeSpan? duration)
   {
-    ArgumentNullException.ThrowIfNull(testClass);
-    ArgumentNullException.ThrowIfNull(method);
-    Session? session = Current.Value;
-    if (session is null || ClassDepth.Value != 1)
+    ArgumentNullException.ThrowIfNull(type);
+    ArgumentNullException.ThrowIfNull(methodInfo);
+    Session? session = CurrentAsyncLocal.Value;
+    if (session is null || ClassDepthAsyncLocal.Value != 1)
     {
       return;
     }
 
-    bool skipped = state == TestNodeState.Skipped;
+    bool skipped = testNodeState == TestNodeState.Skipped;
     Row row = new(
-      testClass.FullName ?? testClass.Name,
-      method.Name,
+      type.FullName ?? type.Name,
+      methodInfo.Name,
       caseIndex,
       JaribuTelemetry.FormatCaseArguments(parameters),
-      JaribuTelemetry.OutcomeFor(state),
+      JaribuTelemetry.OutcomeFor(testNodeState),
       skipped ? null : duration?.TotalMilliseconds,
-      Tags(testClass, method));
+      Tags(type, methodInfo));
     lock (session.Gate)
     {
       session.Records.Add(row);
@@ -133,17 +130,17 @@ internal static class JaribuDurations
   }
 
   internal static void Record(
-    Type testClass,
-    ReportedTestCase testCase,
-    TestNodeState state,
+    Type type,
+    ReportedTestCase reportedTestCase,
+    TestNodeState testNodeState,
     TimeSpan? duration)
   {
     Record(
-      testClass,
-      testCase.Method,
-      testCase.InputOrdinal,
-      testCase.Parameters,
-      state,
+      type,
+      reportedTestCase.Method,
+      reportedTestCase.InputOrdinal,
+      reportedTestCase.Parameters,
+      testNodeState,
       duration);
   }
 
@@ -162,63 +159,63 @@ internal static class JaribuDurations
       Directory.CreateDirectory(directory);
     }
 
-    JsonWriterOptions options = new()
+    JsonWriterOptions jsonWriterOptions = new()
     {
       Indented = true
     };
-    using MemoryStream stream = new();
-    using (Utf8JsonWriter writer = new(stream, options))
+    using MemoryStream memoryStream = new();
+    using (Utf8JsonWriter utf8JsonWriter = new(memoryStream, jsonWriterOptions))
     {
-      writer.WriteStartObject();
-      writer.WriteStartArray("records");
+      utf8JsonWriter.WriteStartObject();
+      utf8JsonWriter.WriteStartArray("records");
       foreach (Row row in rows)
       {
-        writer.WriteStartObject();
-        writer.WriteString("class", row.ClassName);
-        writer.WriteString("method", row.Method);
+        utf8JsonWriter.WriteStartObject();
+        utf8JsonWriter.WriteString("class", row.ClassName);
+        utf8JsonWriter.WriteString("method", row.Method);
         if (row.CaseIndex is int caseIndex)
         {
-          writer.WriteNumber("caseIndex", caseIndex);
+          utf8JsonWriter.WriteNumber("caseIndex", caseIndex);
         }
         else
         {
-          writer.WriteNull("caseIndex");
+          utf8JsonWriter.WriteNull("caseIndex");
         }
 
         if (row.Arguments is null)
         {
-          writer.WriteNull("arguments");
+          utf8JsonWriter.WriteNull("arguments");
         }
         else
         {
-          writer.WriteString("arguments", row.Arguments);
+          utf8JsonWriter.WriteString("arguments", row.Arguments);
         }
 
-        writer.WriteString("outcome", row.Outcome);
+        utf8JsonWriter.WriteString("outcome", row.Outcome);
         if (row.DurationMilliseconds is double milliseconds)
         {
-          writer.WriteNumber("durationMilliseconds", milliseconds);
+          utf8JsonWriter.WriteNumber("durationMilliseconds", milliseconds);
         }
         else
         {
-          writer.WriteNull("durationMilliseconds");
+          utf8JsonWriter.WriteNull("durationMilliseconds");
         }
 
-        writer.WriteStartArray("tags");
+        utf8JsonWriter.WriteStartArray("tags");
         foreach (string tag in row.Tags)
         {
-          writer.WriteStringValue(tag);
+          utf8JsonWriter.WriteStringValue(tag);
         }
 
-        writer.WriteEndArray();
-        writer.WriteEndObject();
+        utf8JsonWriter.WriteEndArray();
+        utf8JsonWriter.WriteEndObject();
       }
 
-      writer.WriteEndArray();
-      writer.WriteEndObject();
+      utf8JsonWriter.WriteEndArray();
+      utf8JsonWriter.WriteEndObject();
     }
 
-    File.WriteAllBytes(path, stream.ToArray());
+    File.WriteAllBytes(path, memoryStream.ToArray());
   }
 
   private static string ResolvePath()
@@ -264,11 +261,11 @@ internal static class JaribuDurations
     return path;
   }
 
-  private static string[] Tags(Type testClass, MethodInfo method)
+  private static string[] Tags(Type type, MethodInfo methodInfo)
   {
     List<string> tags = [];
-    Add(tags, SafeClassTags(testClass));
-    Add(tags, SafeMethodTags(method));
+    Add(tags, SafeClassTags(type));
+    Add(tags, SafeMethodTags(methodInfo));
     return tags.Count == 0 ? [] : [.. tags];
   }
 
@@ -293,26 +290,26 @@ internal static class JaribuDurations
     }
   }
 
-  private static string[] SafeClassTags(Type testClass)
+  private static string[] SafeClassTags(Type type)
   {
-    TestRunner.ClassMetadata metadata = TestRunner.GetClassMetadata(testClass);
-    if (metadata.TryReject(out _))
+    TestRunner.ClassMetadata classMetadata = TestRunner.GetClassMetadata(type);
+    if (classMetadata.TryReject(out _))
     {
       return [];
     }
 
-    return metadata.Tags();
+    return classMetadata.Tags();
   }
 
-  private static string[] SafeMethodTags(MethodInfo method)
+  private static string[] SafeMethodTags(MethodInfo methodInfo)
   {
-    TestRunner.MethodMetadata metadata = TestRunner.GetMethodMetadata(method);
-    if (metadata.TryReject(out _))
+    TestRunner.MethodMetadata methodMetadata = TestRunner.GetMethodMetadata(methodInfo);
+    if (methodMetadata.TryReject(out _))
     {
       return [];
     }
 
-    return metadata.Tags();
+    return methodMetadata.Tags();
   }
 
   private static void TraceWrite(Exception exception)

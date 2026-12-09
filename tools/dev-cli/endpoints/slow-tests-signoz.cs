@@ -94,36 +94,36 @@ internal static class SignozSlowTests
     }
 
     string failures = filter + " AND jaribu.test.outcome IN ('failed', 'timed_out', 'error', 'cancelled')";
-    using MemoryStream stream = new();
-    JsonWriterOptions options = new()
+    using MemoryStream memoryStream = new();
+    JsonWriterOptions jsonWriterOptions = new()
     {
       Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
     };
-    using (Utf8JsonWriter writer = new(stream, options))
+    using (Utf8JsonWriter utf8JsonWriter = new(memoryStream, jsonWriterOptions))
     {
-      writer.WriteStartObject();
-      writer.WriteNumber("start", startMs);
-      writer.WriteNumber("end", endMs);
-      writer.WriteString("requestType", "scalar");
-      writer.WriteStartObject("variables");
-      writer.WriteEndObject();
-      writer.WriteStartObject("compositeQuery");
-      writer.WriteStartArray("queries");
-      WriteQuery(writer, "A", durations, true);
-      WriteQuery(writer, "B", failures, false);
-      writer.WriteEndArray();
-      writer.WriteEndObject();
-      writer.WriteEndObject();
+      utf8JsonWriter.WriteStartObject();
+      utf8JsonWriter.WriteNumber("start", startMs);
+      utf8JsonWriter.WriteNumber("end", endMs);
+      utf8JsonWriter.WriteString("requestType", "scalar");
+      utf8JsonWriter.WriteStartObject("variables");
+      utf8JsonWriter.WriteEndObject();
+      utf8JsonWriter.WriteStartObject("compositeQuery");
+      utf8JsonWriter.WriteStartArray("queries");
+      WriteQuery(utf8JsonWriter, "A", durations, true);
+      WriteQuery(utf8JsonWriter, "B", failures, false);
+      utf8JsonWriter.WriteEndArray();
+      utf8JsonWriter.WriteEndObject();
+      utf8JsonWriter.WriteEndObject();
     }
 
-    return Encoding.UTF8.GetString(stream.ToArray());
+    return Encoding.UTF8.GetString(memoryStream.ToArray());
   }
 
   internal static IReadOnlyList<SignozGroup> ParseResponse(string json)
   {
     ArgumentException.ThrowIfNullOrEmpty(json);
-    using JsonDocument document = JsonDocument.Parse(json);
-    JsonElement results = FindResults(document.RootElement);
+    using JsonDocument jsonDocument = JsonDocument.Parse(json);
+    JsonElement results = FindResults(jsonDocument.RootElement);
     Dictionary<string, MutableGroup> groups = [];
     foreach (JsonElement result in results.EnumerateArray())
     {
@@ -158,23 +158,23 @@ internal static class SignozSlowTests
     }
 
     List<SignozGroup> ranked = [];
-    foreach (MutableGroup group in groups.Values)
+    foreach (MutableGroup mutableGroup in groups.Values)
     {
-      if (group.Count <= 0)
+      if (mutableGroup.Count <= 0)
       {
         continue;
       }
 
-      double rate = group.Failures / (double)group.Count;
+      double rate = mutableGroup.Failures / (double)mutableGroup.Count;
       ranked.Add(
         new SignozGroup(
-          group.ClassName,
-          group.Method,
-          group.CaseIndex,
-          group.Count,
-          group.P50Milliseconds,
-          group.P95Milliseconds,
-          group.MaxMilliseconds,
+          mutableGroup.ClassName,
+          mutableGroup.Method,
+          mutableGroup.CaseIndex,
+          mutableGroup.Count,
+          mutableGroup.P50Milliseconds,
+          mutableGroup.P95Milliseconds,
+          mutableGroup.MaxMilliseconds,
           rate));
     }
 
@@ -215,9 +215,9 @@ internal static class SignozSlowTests
     ArgumentOutOfRangeException.ThrowIfLessThan(top, 1);
 
     int shown = Math.Min(top, groups.Count);
-    StringBuilder builder = new();
-    builder.Append("Source: SigNoz ").Append(ServiceName).Append(" jaribu.test since ").AppendLine(window);
-    builder
+    StringBuilder stringBuilder = new();
+    stringBuilder.Append("Source: SigNoz ").Append(ServiceName).Append(" jaribu.test since ").AppendLine(window);
+    stringBuilder
       .Append("Showing ")
       .Append(shown.ToString(CultureInfo.InvariantCulture))
       .Append(" of ")
@@ -225,130 +225,130 @@ internal static class SignozSlowTests
       .AppendLine(" groups by p50.");
     if (!showFailureRate)
     {
-      builder.AppendLine("Failure rate is blank because --outcome filters the group count.");
+      stringBuilder.AppendLine("Failure rate is blank because --outcome filters the group count.");
     }
 
     if (markdown)
     {
-      builder.AppendLine("| Class | Method | Case | Count | p50 ms | p95 ms | Max ms | Failure rate |");
-      builder.AppendLine("| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |");
+      stringBuilder.AppendLine("| Class | Method | Case | Count | p50 ms | p95 ms | Max ms | Failure rate |");
+      stringBuilder.AppendLine("| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |");
     }
     else
     {
-      builder.AppendLine("Class  Method  Case  Count  p50 ms  p95 ms  Max ms  Failure rate");
+      stringBuilder.AppendLine("Class  Method  Case  Count  p50 ms  p95 ms  Max ms  Failure rate");
     }
 
     for (int index = 0; index < shown; index++)
     {
-      SignozGroup group = groups[index];
+      SignozGroup signozGroup = groups[index];
       string rate = showFailureRate
-        ? (group.FailureRate * 100).ToString("0.0", CultureInfo.InvariantCulture) + "%" : string.Empty;
-      string caseText = group.CaseIndex is int caseIndex
+        ? (signozGroup.FailureRate * 100).ToString("0.0", CultureInfo.InvariantCulture) + "%" : string.Empty;
+      string caseText = signozGroup.CaseIndex is int caseIndex
         ? caseIndex.ToString(CultureInfo.InvariantCulture)
         : string.Empty;
       if (markdown)
       {
-        builder
+        stringBuilder
           .Append("| ")
-          .Append(group.ClassName)
+          .Append(signozGroup.ClassName)
           .Append(" | ")
-          .Append(group.Method)
+          .Append(signozGroup.Method)
           .Append(" | ")
           .Append(caseText)
           .Append(" | ")
-          .Append(group.Count.ToString(CultureInfo.InvariantCulture))
+          .Append(signozGroup.Count.ToString(CultureInfo.InvariantCulture))
           .Append(" | ")
-          .Append(group.P50Milliseconds.ToString("0.0", CultureInfo.InvariantCulture))
+          .Append(signozGroup.P50Milliseconds.ToString("0.0", CultureInfo.InvariantCulture))
           .Append(" | ")
-          .Append(group.P95Milliseconds.ToString("0.0", CultureInfo.InvariantCulture))
+          .Append(signozGroup.P95Milliseconds.ToString("0.0", CultureInfo.InvariantCulture))
           .Append(" | ")
-          .Append(group.MaxMilliseconds.ToString("0.0", CultureInfo.InvariantCulture))
+          .Append(signozGroup.MaxMilliseconds.ToString("0.0", CultureInfo.InvariantCulture))
           .Append(" | ")
           .Append(rate)
           .AppendLine(" |");
       }
       else
       {
-        builder
-          .Append(group.ClassName)
+        stringBuilder
+          .Append(signozGroup.ClassName)
           .Append("  ")
-          .Append(group.Method)
+          .Append(signozGroup.Method)
           .Append("  ")
           .Append(caseText)
           .Append("  ")
-          .Append(group.Count.ToString(CultureInfo.InvariantCulture))
+          .Append(signozGroup.Count.ToString(CultureInfo.InvariantCulture))
           .Append("  ")
-          .Append(group.P50Milliseconds.ToString("0.0", CultureInfo.InvariantCulture))
+          .Append(signozGroup.P50Milliseconds.ToString("0.0", CultureInfo.InvariantCulture))
           .Append("  ")
-          .Append(group.P95Milliseconds.ToString("0.0", CultureInfo.InvariantCulture))
+          .Append(signozGroup.P95Milliseconds.ToString("0.0", CultureInfo.InvariantCulture))
           .Append("  ")
-          .Append(group.MaxMilliseconds.ToString("0.0", CultureInfo.InvariantCulture))
+          .Append(signozGroup.MaxMilliseconds.ToString("0.0", CultureInfo.InvariantCulture))
           .Append("  ")
           .AppendLine(rate);
       }
     }
 
-    return builder.ToString();
+    return stringBuilder.ToString();
   }
 
-  private static void WriteQuery(Utf8JsonWriter writer, string name, string filter, bool durations)
+  private static void WriteQuery(Utf8JsonWriter utf8JsonWriter, string name, string filter, bool durations)
   {
-    writer.WriteStartObject();
-    writer.WriteString("type", "builder_query");
-    writer.WriteStartObject("spec");
-    writer.WriteString("name", name);
-    writer.WriteString("signal", "traces");
-    writer.WriteBoolean("disabled", false);
-    writer.WriteStartArray("aggregations");
+    utf8JsonWriter.WriteStartObject();
+    utf8JsonWriter.WriteString("type", "builder_query");
+    utf8JsonWriter.WriteStartObject("spec");
+    utf8JsonWriter.WriteString("name", name);
+    utf8JsonWriter.WriteString("signal", "traces");
+    utf8JsonWriter.WriteBoolean("disabled", false);
+    utf8JsonWriter.WriteStartArray("aggregations");
     if (durations)
     {
-      WriteAggregation(writer, "count()", "count");
-      WriteAggregation(writer, "p50(durationNano)", "p50");
-      WriteAggregation(writer, "p95(durationNano)", "p95");
-      WriteAggregation(writer, "max(durationNano)", "max");
+      WriteAggregation(utf8JsonWriter, "count()", "count");
+      WriteAggregation(utf8JsonWriter, "p50(durationNano)", "p50");
+      WriteAggregation(utf8JsonWriter, "p95(durationNano)", "p95");
+      WriteAggregation(utf8JsonWriter, "max(durationNano)", "max");
     }
     else
     {
-      WriteAggregation(writer, "count()", "failures");
+      WriteAggregation(utf8JsonWriter, "count()", "failures");
     }
 
-    writer.WriteEndArray();
-    writer.WriteStartObject("filter");
-    writer.WriteString("expression", filter);
-    writer.WriteEndObject();
-    writer.WriteStartArray("groupBy");
-    WriteGroup(writer, "jaribu.test.class", "string");
-    WriteGroup(writer, "jaribu.test.method", "string");
-    WriteGroup(writer, "jaribu.test.case.index", "int64");
-    writer.WriteEndArray();
-    writer.WriteStartArray("order");
-    writer.WriteStartObject();
-    writer.WriteStartObject("key");
-    writer.WriteString("name", durations ? "p50" : "failures");
-    writer.WriteEndObject();
-    writer.WriteString("direction", "desc");
-    writer.WriteEndObject();
-    writer.WriteEndArray();
-    writer.WriteNumber("limit", QueryLimit);
-    writer.WriteEndObject();
-    writer.WriteEndObject();
+    utf8JsonWriter.WriteEndArray();
+    utf8JsonWriter.WriteStartObject("filter");
+    utf8JsonWriter.WriteString("expression", filter);
+    utf8JsonWriter.WriteEndObject();
+    utf8JsonWriter.WriteStartArray("groupBy");
+    WriteGroup(utf8JsonWriter, "jaribu.test.class", "string");
+    WriteGroup(utf8JsonWriter, "jaribu.test.method", "string");
+    WriteGroup(utf8JsonWriter, "jaribu.test.case.index", "int64");
+    utf8JsonWriter.WriteEndArray();
+    utf8JsonWriter.WriteStartArray("order");
+    utf8JsonWriter.WriteStartObject();
+    utf8JsonWriter.WriteStartObject("key");
+    utf8JsonWriter.WriteString("name", durations ? "p50" : "failures");
+    utf8JsonWriter.WriteEndObject();
+    utf8JsonWriter.WriteString("direction", "desc");
+    utf8JsonWriter.WriteEndObject();
+    utf8JsonWriter.WriteEndArray();
+    utf8JsonWriter.WriteNumber("limit", QueryLimit);
+    utf8JsonWriter.WriteEndObject();
+    utf8JsonWriter.WriteEndObject();
   }
 
-  private static void WriteAggregation(Utf8JsonWriter writer, string expression, string alias)
+  private static void WriteAggregation(Utf8JsonWriter utf8JsonWriter, string expression, string alias)
   {
-    writer.WriteStartObject();
-    writer.WriteString("expression", expression);
-    writer.WriteString("alias", alias);
-    writer.WriteEndObject();
+    utf8JsonWriter.WriteStartObject();
+    utf8JsonWriter.WriteString("expression", expression);
+    utf8JsonWriter.WriteString("alias", alias);
+    utf8JsonWriter.WriteEndObject();
   }
 
-  private static void WriteGroup(Utf8JsonWriter writer, string name, string dataType)
+  private static void WriteGroup(Utf8JsonWriter utf8JsonWriter, string name, string dataType)
   {
-    writer.WriteStartObject();
-    writer.WriteString("name", name);
-    writer.WriteString("fieldContext", "attribute");
-    writer.WriteString("fieldDataType", dataType);
-    writer.WriteEndObject();
+    utf8JsonWriter.WriteStartObject();
+    utf8JsonWriter.WriteString("name", name);
+    utf8JsonWriter.WriteString("fieldContext", "attribute");
+    utf8JsonWriter.WriteString("fieldDataType", dataType);
+    utf8JsonWriter.WriteEndObject();
   }
 
   private static JsonElement FindResults(JsonElement root)
@@ -381,22 +381,22 @@ internal static class SignozSlowTests
     string method = Cell(row, headers, "jaribu.test.method");
     int? caseIndex = CaseIndex(row, headers);
     string key = className + "\n" + method + "\n" + (caseIndex?.ToString(CultureInfo.InvariantCulture) ?? string.Empty);
-    if (!groups.TryGetValue(key, out MutableGroup? group))
+    if (!groups.TryGetValue(key, out MutableGroup? mutableGroup))
     {
-      group = new MutableGroup(className, method, caseIndex);
-      groups.Add(key, group);
+      mutableGroup = new MutableGroup(className, method, caseIndex);
+      groups.Add(key, mutableGroup);
     }
 
     if (query == "B")
     {
-      group.Failures = Number(row, headers, "failures", "count()");
+      mutableGroup.Failures = Number(row, headers, "failures", "count()");
       return;
     }
 
-    group.Count = (long)Number(row, headers, "count", "count()");
-    group.P50Milliseconds = NanosToMilliseconds(Number(row, headers, "p50", "p50(durationNano)"));
-    group.P95Milliseconds = NanosToMilliseconds(Number(row, headers, "p95", "p95(durationNano)"));
-    group.MaxMilliseconds = NanosToMilliseconds(Number(row, headers, "max", "max(durationNano)"));
+    mutableGroup.Count = (long)Number(row, headers, "count", "count()");
+    mutableGroup.P50Milliseconds = NanosToMilliseconds(Number(row, headers, "p50", "p50(durationNano)"));
+    mutableGroup.P95Milliseconds = NanosToMilliseconds(Number(row, headers, "p95", "p95(durationNano)"));
+    mutableGroup.MaxMilliseconds = NanosToMilliseconds(Number(row, headers, "max", "max(durationNano)"));
   }
 
   private static string Cell(JsonElement row, List<string> headers, string name)

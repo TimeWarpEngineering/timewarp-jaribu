@@ -19,30 +19,18 @@ namespace TimeWarp.Jaribu.TestingPlatform;
 // does not bridge VSTest.
 #endregion
 
-/// <summary>
-/// Capabilities Jaribu advertises to Microsoft.Testing.Platform.
-/// Tree-node filtering is supported. Graceful stop, banner ownership, and the
-/// VSTest provider are omitted; see the Design region for each reason.
-/// </summary>
 internal sealed class JaribuCapabilities : ITestFrameworkCapabilities
 {
   private static readonly ITestFrameworkCapability[] Declared =
   [
-    TreeNodeFilterCapability.Instance
+    TreeNodeFilterCapability.InstanceTreeNodeFilterCapability
   ];
 
-  /// <summary>
-  /// Gets the supported capabilities. The single entry is tree-node filtering.
-  /// </summary>
   public IReadOnlyCollection<ITestFrameworkCapability> Capabilities => Declared;
 
-  /// <summary>
-  /// Marks that Jaribu honors <c>--treenode-filter</c>.
-  /// </summary>
   internal sealed class TreeNodeFilterCapability : ITestFrameworkCapability
   {
-    /// <summary>Shared instance placed on <see cref="JaribuCapabilities"/>.</summary>
-    public static readonly TreeNodeFilterCapability Instance = new();
+    public static readonly TreeNodeFilterCapability InstanceTreeNodeFilterCapability = new();
 
     private TreeNodeFilterCapability()
     {

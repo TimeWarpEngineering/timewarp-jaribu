@@ -2,9 +2,11 @@
 // Session-fixture doubles and the nested classes that drive them.
 #endregion
 
-namespace TestRunner_;
+#region Design
+// Wrong: void, not Task<T> — name must stay CreateAsync for registration scan.
+#endregion
 
-// --- Session fixture types (not test classes) ---
+namespace TestRunner_;
 
 public sealed class CountingSessionFixture : IAsyncDisposable
 {
@@ -58,21 +60,21 @@ public sealed class OtherSessionFixture : IAsyncDisposable
 
 public sealed class BlockedCreateSessionFixture : IAsyncDisposable
 {
-  public static TaskCompletionSource CreateStarted = new();
-  public static TaskCompletionSource ReleaseCreate = new();
+  public static TaskCompletionSource CreateStartedTaskCompletionSource = new();
+  public static TaskCompletionSource ReleaseCreateTaskCompletionSource = new();
   public static int DisposeCount;
 
   public static void Reset()
   {
-    CreateStarted = new TaskCompletionSource();
-    ReleaseCreate = new TaskCompletionSource();
+    CreateStartedTaskCompletionSource = new TaskCompletionSource();
+    ReleaseCreateTaskCompletionSource = new TaskCompletionSource();
     DisposeCount = 0;
   }
 
   public static async Task<BlockedCreateSessionFixture> CreateAsync()
   {
-    CreateStarted.SetResult();
-    await ReleaseCreate.Task;
+    CreateStartedTaskCompletionSource.SetResult();
+    await ReleaseCreateTaskCompletionSource.Task;
     return new BlockedCreateSessionFixture();
   }
 
@@ -90,7 +92,6 @@ public sealed class MissingCreateAsyncFixture : IAsyncDisposable
 
 public sealed class BadCreateAsyncSignatureFixture : IAsyncDisposable
 {
-  // Wrong: void, not Task<T> — name must stay CreateAsync for registration scan.
 #pragma warning disable RCS1047 // Intentional non-async CreateAsync for negative registration test
   public static void CreateAsync()
   {
@@ -142,33 +143,31 @@ public sealed class FailingDisposeSessionFixture : IAsyncDisposable
   }
 }
 
-// --- Nested test classes (not ModuleInitializer-registered) ---
-
 public class UsesSessionFixtureA
 {
-  private static CountingSessionFixture? Shared;
+  private static CountingSessionFixture? CountingSessionFixture;
 
   public static async Task SetupOnce()
   {
-    Shared = await SessionFixture.GetAsync<CountingSessionFixture>();
+    CountingSessionFixture = await SessionFixture.GetAsync<CountingSessionFixture>();
   }
 
   public static async Task CleanUpOnce()
   {
-    Shared = null;
+    CountingSessionFixture = null;
     await Task.CompletedTask;
   }
 
   public static async Task TestOne()
   {
-    Shared.ShouldNotBeNull();
+    CountingSessionFixture.ShouldNotBeNull();
     CountingSessionFixture.BodyUses++;
     await Task.CompletedTask;
   }
 
   public static async Task TestTwo()
   {
-    Shared.ShouldNotBeNull();
+    CountingSessionFixture.ShouldNotBeNull();
     CountingSessionFixture.BodyUses++;
     await Task.CompletedTask;
   }
@@ -176,22 +175,22 @@ public class UsesSessionFixtureA
 
 public class UsesSessionFixtureB
 {
-  private static CountingSessionFixture? Shared;
+  private static CountingSessionFixture? CountingSessionFixture;
 
   public static async Task SetupOnce()
   {
-    Shared = await SessionFixture.GetAsync<CountingSessionFixture>();
+    CountingSessionFixture = await SessionFixture.GetAsync<CountingSessionFixture>();
   }
 
   public static async Task CleanUpOnce()
   {
-    Shared = null;
+    CountingSessionFixture = null;
     await Task.CompletedTask;
   }
 
   public static async Task OnlyTest()
   {
-    Shared.ShouldNotBeNull();
+    CountingSessionFixture.ShouldNotBeNull();
     CountingSessionFixture.BodyUses++;
     await Task.CompletedTask;
   }
@@ -264,22 +263,22 @@ public class UsesFailingCreateFixtureB
 
 public class UsesFailingDisposeFixture
 {
-  private static FailingDisposeSessionFixture? Shared;
+  private static FailingDisposeSessionFixture? FailingDisposeSessionFixture;
 
   public static async Task SetupOnce()
   {
-    Shared = await SessionFixture.GetAsync<FailingDisposeSessionFixture>();
+    FailingDisposeSessionFixture = await SessionFixture.GetAsync<FailingDisposeSessionFixture>();
   }
 
   public static async Task CleanUpOnce()
   {
-    Shared = null;
+    FailingDisposeSessionFixture = null;
     await Task.CompletedTask;
   }
 
   public static async Task OnlyTest()
   {
-    Shared.ShouldNotBeNull();
+    FailingDisposeSessionFixture.ShouldNotBeNull();
     await Task.CompletedTask;
   }
 }
@@ -300,22 +299,22 @@ public class UsesTwoSessionFixtures
 
 public class UsesFailingDisposeAndFailingBody
 {
-  private static FailingDisposeSessionFixture? Shared;
+  private static FailingDisposeSessionFixture? FailingDisposeSessionFixture;
 
   public static async Task SetupOnce()
   {
-    Shared = await SessionFixture.GetAsync<FailingDisposeSessionFixture>();
+    FailingDisposeSessionFixture = await SessionFixture.GetAsync<FailingDisposeSessionFixture>();
   }
 
   public static async Task CleanUpOnce()
   {
-    Shared = null;
+    FailingDisposeSessionFixture = null;
     await Task.CompletedTask;
   }
 
   public static async Task OnlyTest()
   {
-    Shared.ShouldNotBeNull();
+    FailingDisposeSessionFixture.ShouldNotBeNull();
     throw new ArgumentException("body boom");
   }
 }

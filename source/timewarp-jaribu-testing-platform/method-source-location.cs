@@ -18,90 +18,87 @@ namespace TimeWarp.Jaribu.TestingPlatform;
 // The move-next map key includes the module MVID, so a rebuilt assembly does not
 // reuse a map read from an older PDB at the same path. Clear drops both caches.
 // The MTP adapter calls it when the outermost test session closes.
+
+// Async and iterator sequence points live on the generated MoveNext.
+// FromPortablePdbStream owns the stream after it returns. A throw before that
+// still owns the stream here, so the finally disposes only that failure path.
 #endregion
 
-/// <summary>
-/// Resolves <see cref="TestFileLocationProperty"/> from a method's portable PDB when one is present.
-/// </summary>
 internal static class MethodSourceLocation
 {
   private static readonly ConcurrentDictionary<MethodInfo, LocationCacheEntry> LocationCache = new();
   private static readonly ConcurrentDictionary<string, IReadOnlyDictionary<int, int>> MoveNextTokenByKickoffToken = new();
 
-  public static TestFileLocationProperty? TryCreate(MethodInfo method)
+  public static TestFileLocationProperty? TryCreate(MethodInfo currentMethodInfo)
   {
-    ArgumentNullException.ThrowIfNull(method);
+    ArgumentNullException.ThrowIfNull(currentMethodInfo);
     LocationCacheEntry locationCacheEntry = LocationCache.GetOrAdd(
-      method,
+      currentMethodInfo,
       static methodInfo => new LocationCacheEntry(Read(methodInfo)));
-    return locationCacheEntry.Location;
+    return locationCacheEntry.TestFileLocationProperty;
   }
 
-  /// <summary>
-  /// Drops cached spans and move-next maps. The next lookup reads the PDB again.
-  /// </summary>
   public static void Clear()
   {
     LocationCache.Clear();
     MoveNextTokenByKickoffToken.Clear();
   }
 
-  private readonly record struct PdbSource(MetadataReaderProvider Provider, string CacheKey);
+  private readonly record struct PdbSource(MetadataReaderProvider MetadataReaderProvider, string CacheKey);
 
-  private static TestFileLocationProperty? Read(MethodInfo method)
+  private static TestFileLocationProperty? Read(MethodInfo methodInfo)
   {
     try
     {
-      string? assemblyPath = method.Module.Assembly.Location;
+      string? assemblyPath = methodInfo.Module.Assembly.Location;
       if (string.IsNullOrEmpty(assemblyPath))
       {
-        return Miss(method, "assembly location is empty");
+        return Miss(methodInfo, "assembly location is empty");
       }
 
-      PdbSource? source = OpenPdb(assemblyPath);
-      if (source is null)
+      PdbSource? pdbSource = OpenPdb(assemblyPath);
+      if (pdbSource is null)
       {
-        return Miss(method, "no side-by-side or embedded portable PDB");
+        return Miss(methodInfo, "no side-by-side or embedded portable PDB");
       }
 
-      using MetadataReaderProvider provider = source.Value.Provider;
-      MetadataReader reader = provider.GetMetadataReader();
-      MethodDefinitionHandle handle = MetadataTokens.MethodDefinitionHandle(method.MetadataToken);
-      TestFileLocationProperty? location = TryReadSpan(reader, handle);
-      if (location is not null)
+      using MetadataReaderProvider metadataReaderProvider = pdbSource.Value.MetadataReaderProvider;
+      MetadataReader currentMetadataReader = metadataReaderProvider.GetMetadataReader();
+      MethodDefinitionHandle methodDefinitionHandle = MetadataTokens.MethodDefinitionHandle(methodInfo.MetadataToken);
+      TestFileLocationProperty? locationTestFileLocationProperty = TryReadSpan(currentMetadataReader, methodDefinitionHandle);
+      if (locationTestFileLocationProperty is not null)
       {
-        return location;
+        return locationTestFileLocationProperty;
       }
 
-      // Async and iterator sequence points live on the generated MoveNext.
       IReadOnlyDictionary<int, int> moveNextTokenByKickoffToken = MoveNextTokenByKickoffToken.GetOrAdd(
-        MoveNextCacheKey(source.Value.CacheKey, method),
+        MoveNextCacheKey(pdbSource.Value.CacheKey, methodInfo),
         static (_, metadataReader) => BuildMoveNextMap(metadataReader),
-        reader);
-      if (!moveNextTokenByKickoffToken.TryGetValue(method.MetadataToken, out int moveNextToken))
+        currentMetadataReader);
+      if (!moveNextTokenByKickoffToken.TryGetValue(methodInfo.MetadataToken, out int moveNextToken))
       {
-        return Miss(method, "no sequence points for the method");
+        return Miss(methodInfo, "no sequence points for the method");
       }
 
-      TestFileLocationProperty? moveNext = TryReadSpan(
-        reader,
+      TestFileLocationProperty? moveNextTestFileLocationProperty = TryReadSpan(
+        currentMetadataReader,
         MetadataTokens.MethodDefinitionHandle(moveNextToken));
-      return moveNext ?? Miss(method, "state-machine MoveNext has no sequence points");
+      return moveNextTestFileLocationProperty ?? Miss(methodInfo, "state-machine MoveNext has no sequence points");
     }
-    catch (Exception ex) when (ex is BadImageFormatException
+    catch (Exception exception) when (exception is BadImageFormatException
       or IOException
       or InvalidOperationException
       or UnauthorizedAccessException
       or ArgumentException
       or NotSupportedException)
     {
-      return Miss(method, ex.GetType().Name);
+      return Miss(methodInfo, exception.GetType().Name);
     }
   }
 
-  private static string MoveNextCacheKey(string pdbKey, MethodInfo method)
+  private static string MoveNextCacheKey(string pdbKey, MethodInfo methodInfo)
   {
-    return $"{pdbKey}\n{method.Module.ModuleVersionId:N}";
+    return $"{pdbKey}\n{methodInfo.Module.ModuleVersionId:N}";
   }
 
   private static PdbSource? OpenPdb(string assemblyPath)
@@ -109,113 +106,111 @@ internal static class MethodSourceLocation
     string pdbPath = Path.ChangeExtension(assemblyPath, ".pdb");
     if (File.Exists(pdbPath))
     {
-      // FromPortablePdbStream owns the stream after it returns. A throw before that
-      // still owns the stream here, so the finally disposes only that failure path.
-      FileStream? pdbStream = File.OpenRead(pdbPath);
+      FileStream? fileStream = File.OpenRead(pdbPath);
       try
       {
-        MetadataReaderProvider provider = MetadataReaderProvider.FromPortablePdbStream(pdbStream);
-        pdbStream = null;
-        return new PdbSource(provider, pdbPath);
+        MetadataReaderProvider currentMetadataReaderProvider = MetadataReaderProvider.FromPortablePdbStream(fileStream);
+        fileStream = null;
+        return new PdbSource(currentMetadataReaderProvider, pdbPath);
       }
       finally
       {
-        pdbStream?.Dispose();
+        fileStream?.Dispose();
       }
     }
 
-    MetadataReaderProvider? embedded = TryOpenEmbedded(assemblyPath);
-    if (embedded is null)
+    MetadataReaderProvider? metadataReaderProvider = TryOpenEmbedded(assemblyPath);
+    if (metadataReaderProvider is null)
     {
       return null;
     }
 
-    return new PdbSource(embedded, assemblyPath + "#embedded");
+    return new PdbSource(metadataReaderProvider, assemblyPath + "#embedded");
   }
 
   private static MetadataReaderProvider? TryOpenEmbedded(string assemblyPath)
   {
-    using FileStream peStream = File.OpenRead(assemblyPath);
-    using PEReader peReader = new(peStream, PEStreamOptions.LeaveOpen);
-    foreach (DebugDirectoryEntry entry in peReader.ReadDebugDirectory())
+    using FileStream fileStream = File.OpenRead(assemblyPath);
+    using PEReader peReader = new(fileStream, PEStreamOptions.LeaveOpen);
+    foreach (DebugDirectoryEntry debugDirectoryEntry in peReader.ReadDebugDirectory())
     {
-      if (entry.Type != DebugDirectoryEntryType.EmbeddedPortablePdb)
+      if (debugDirectoryEntry.Type != DebugDirectoryEntryType.EmbeddedPortablePdb)
       {
         continue;
       }
 
-      return peReader.ReadEmbeddedPortablePdbDebugDirectoryData(entry);
+      return peReader.ReadEmbeddedPortablePdbDebugDirectoryData(debugDirectoryEntry);
     }
 
     return null;
   }
 
-  private static TestFileLocationProperty? Miss(MethodInfo method, string reason)
+  private static TestFileLocationProperty? Miss(MethodInfo methodInfo, string reason)
   {
     Trace.WriteLine(
-      $"Jaribu PDB lookup miss for {method.DeclaringType?.FullName}.{method.Name}: {reason}",
+      $"Jaribu PDB lookup miss for {methodInfo.DeclaringType?.FullName}.{methodInfo.Name}: {reason}",
       "Jaribu.Pdb");
     return null;
   }
 
-  private static Dictionary<int, int> BuildMoveNextMap(MetadataReader reader)
+  private static Dictionary<int, int> BuildMoveNextMap(MetadataReader metadataReader)
   {
     Dictionary<int, int> map = [];
-    foreach (MethodDebugInformationHandle infoHandle in reader.MethodDebugInformation)
+    foreach (MethodDebugInformationHandle methodDebugInformationHandle in metadataReader.MethodDebugInformation)
     {
-      MethodDebugInformation info = reader.GetMethodDebugInformation(infoHandle);
-      MethodDefinitionHandle kickoff = info.GetStateMachineKickoffMethod();
-      if (kickoff.IsNil)
+      MethodDebugInformation methodDebugInformation = metadataReader.GetMethodDebugInformation(methodDebugInformationHandle);
+      MethodDefinitionHandle methodDefinitionHandle = methodDebugInformation.GetStateMachineKickoffMethod();
+      if (methodDefinitionHandle.IsNil)
       {
         continue;
       }
 
-      map[MetadataTokens.GetToken(kickoff)] = MetadataTokens.GetToken(infoHandle.ToDefinitionHandle());
+      map[MetadataTokens.GetToken(methodDefinitionHandle)] = MetadataTokens.GetToken(methodDebugInformationHandle.ToDefinitionHandle());
     }
 
     return map;
   }
 
-  private static TestFileLocationProperty? TryReadSpan(MetadataReader reader, MethodDefinitionHandle handle)
+  private static TestFileLocationProperty? TryReadSpan(MetadataReader metadataReader, MethodDefinitionHandle methodDefinitionHandle)
   {
-    MethodDebugInformation info = reader.GetMethodDebugInformation(handle);
-    SequencePointCollection points = info.GetSequencePoints();
-    DocumentHandle document = default;
+    MethodDebugInformation methodDebugInformation = metadataReader.GetMethodDebugInformation(methodDefinitionHandle);
+    SequencePointCollection sequencePointCollection = methodDebugInformation.GetSequencePoints();
+    DocumentHandle documentHandle = default;
     int startLine = int.MaxValue;
     int startColumn = 0;
     int endLine = 0;
     int endColumn = 0;
-    foreach (SequencePoint point in points)
+    foreach (SequencePoint sequencePoint in sequencePointCollection)
     {
-      if (point.IsHidden || point.StartLine <= 0)
+      if (sequencePoint.IsHidden || sequencePoint.StartLine <= 0)
       {
         continue;
       }
 
-      if (document.IsNil && !point.Document.IsNil)
+      if (documentHandle.IsNil && !sequencePoint.Document.IsNil)
       {
-        document = point.Document;
+        documentHandle = sequencePoint.Document;
       }
 
-      if (point.StartLine < startLine)
+      if (sequencePoint.StartLine < startLine)
       {
-        startLine = point.StartLine;
-        startColumn = point.StartColumn;
+        startLine = sequencePoint.StartLine;
+        startColumn = sequencePoint.StartColumn;
       }
 
-      if (point.EndLine > endLine)
+      if (sequencePoint.EndLine > endLine)
       {
-        endLine = point.EndLine;
-        endColumn = point.EndColumn;
+        endLine = sequencePoint.EndLine;
+        endColumn = sequencePoint.EndColumn;
       }
     }
 
-    if (document.IsNil || startLine == int.MaxValue)
+    if (documentHandle.IsNil || startLine == int.MaxValue)
     {
       return null;
     }
 
-    string path = reader.GetString(reader.GetDocument(document).Name);
+    string path = metadataReader.GetString(metadataReader.GetDocument(documentHandle).Name);
     if (string.IsNullOrEmpty(path))
     {
       return null;
@@ -232,5 +227,5 @@ internal static class MethodSourceLocation
         new LinePosition(endLineZero, endColumnZero)));
   }
 
-  private sealed record LocationCacheEntry(TestFileLocationProperty? Location);
+  private sealed record LocationCacheEntry(TestFileLocationProperty? TestFileLocationProperty);
 }

@@ -18,9 +18,9 @@ foreach (Summary summary in summaries)
     failed++;
   }
 
-  foreach (BenchmarkReport report in summary.Reports)
+  foreach (BenchmarkReport benchmarkReport in summary.Reports)
   {
-    if (!report.Success)
+    if (!benchmarkReport.Success)
     {
       failed++;
     }

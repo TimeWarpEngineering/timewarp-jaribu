@@ -13,43 +13,29 @@
 
 namespace TimeWarp.Jaribu;
 
-/// <summary>
-/// Reads Jaribu attributes and names a constructor rejection.
-/// </summary>
 internal static class JaribuAttributeRead
 {
-  /// <summary>One attribute whose constructor rejected the member.</summary>
   internal readonly record struct Rejection(string AttributeName, string Target, Exception Exception)
   {
-    /// <summary>Node message. It names the attribute.</summary>
     public string Message =>
       $"{AttributeName} rejected {Target}: {Exception.GetType().Name}: {Exception.Message}";
   }
 
-  /// <summary>
-  /// Returns true when a method Skip, TestTag, Input, Timeout, Proves, or KnownTautology constructor throws.
-  /// </summary>
-  internal static bool TryRejectMethod(MethodInfo method, out Rejection rejection)
+  internal static bool TryRejectMethod(MethodInfo methodInfo, out Rejection rejection)
   {
-    ArgumentNullException.ThrowIfNull(method);
-    return TestRunner.GetMethodMetadata(method).TryReject(out rejection);
+    ArgumentNullException.ThrowIfNull(methodInfo);
+    return TestRunner.GetMethodMetadata(methodInfo).TryReject(out rejection);
   }
 
-  /// <summary>
-  /// Returns true when a class Timeout or TestTag constructor throws.
-  /// </summary>
-  internal static bool TryRejectClass(Type testClass, out Rejection rejection)
+  internal static bool TryRejectClass(Type type, out Rejection rejection)
   {
-    ArgumentNullException.ThrowIfNull(testClass);
-    return TestRunner.GetClassMetadata(testClass).TryReject(out rejection);
+    ArgumentNullException.ThrowIfNull(type);
+    return TestRunner.GetClassMetadata(type).TryReject(out rejection);
   }
 
-  /// <summary>
-  /// A null predicate keeps the case. A predicate that itself fails to read an attribute keeps it too.
-  /// </summary>
   internal static bool PredicateKeeps(
     Func<ReportedTestCase, bool>? casePredicate,
-    ReportedTestCase testCase)
+    ReportedTestCase reportedTestCase)
   {
     if (casePredicate is null)
     {
@@ -58,7 +44,7 @@ internal static class JaribuAttributeRead
 
     try
     {
-      return casePredicate(testCase);
+      return casePredicate(reportedTestCase);
     }
     catch (Exception exception) when (exception is ArgumentException or CustomAttributeFormatException)
     {

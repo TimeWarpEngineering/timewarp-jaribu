@@ -4,43 +4,42 @@ namespace TimeWarp.Jaribu.Analyzers;
 // Compile-time tautology checks: empty body, no assertion, self-comparison, assigned literal.
 #endregion
 
-/// <summary>
-/// Flags test methods that cannot fail: empty, no assertion, self-comparison, or a literal just assigned.
-/// </summary>
+#region Design
+// Names that are assertions only on Assert. Anywhere else they hide a test with no assertion.
+// A literal inside if, foreach, or a lambda did not necessarily run.
+// Only the statement's own assignment is remembered. Nested writes forget.
+#endregion
+
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class TautologyAnalyzer : DiagnosticAnalyzer
 {
-  /// <summary>Empty test body.</summary>
   public const string EmptyId = "JARIBU1001";
 
-  /// <summary>No assertion can run.</summary>
   public const string NoAssertionId = "JARIBU1002";
 
-  /// <summary>A value is compared with itself.</summary>
   public const string SelfComparisonId = "JARIBU1003";
 
-  /// <summary>An assertion repeats a literal that was just assigned.</summary>
   public const string AssignedLiteralId = "JARIBU1004";
 
   private const string HelpLink =
     "https://github.com/TimeWarpEngineering/timewarp-jaribu/blob/master/documentation/tautology.md";
 
-  private static readonly DiagnosticDescriptor EmptyRule = Rule(
+  private static readonly DiagnosticDescriptor EmptyRuleDiagnosticDescriptor = Rule(
     EmptyId,
     "Test body is empty",
     "Test '{0}' has an empty body");
 
-  private static readonly DiagnosticDescriptor NoAssertionRule = Rule(
+  private static readonly DiagnosticDescriptor NoAssertionRuleDiagnosticDescriptor = Rule(
     NoAssertionId,
     "Test reaches no assertion",
     "Test '{0}' reaches no assertion");
 
-  private static readonly DiagnosticDescriptor SelfComparisonRule = Rule(
+  private static readonly DiagnosticDescriptor SelfComparisonRuleDiagnosticDescriptor = Rule(
     SelfComparisonId,
     "Test compares a value with itself",
     "Test compares '{0}' with itself");
 
-  private static readonly DiagnosticDescriptor AssignedLiteralRule = Rule(
+  private static readonly DiagnosticDescriptor AssignedLiteralRuleDiagnosticDescriptor = Rule(
     AssignedLiteralId,
     "Test asserts a literal it just assigned",
     "Test asserts {0}, which was just assigned");
@@ -58,7 +57,6 @@ public sealed class TautologyAnalyzer : DiagnosticAnalyzer
     "GetResult",
     "ConfigureAwait");
 
-  // Names that are assertions only on Assert. Anywhere else they hide a test with no assertion.
   private static readonly ImmutableHashSet<string> NotProof = ImmutableHashSet.Create(
     StringComparer.Ordinal,
     "Contains",
@@ -67,11 +65,9 @@ public sealed class TautologyAnalyzer : DiagnosticAnalyzer
     "True",
     "Null");
 
-  /// <inheritdoc />
   public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
-    [EmptyRule, NoAssertionRule, SelfComparisonRule, AssignedLiteralRule];
+    [EmptyRuleDiagnosticDescriptor, NoAssertionRuleDiagnosticDescriptor, SelfComparisonRuleDiagnosticDescriptor, AssignedLiteralRuleDiagnosticDescriptor];
 
-  /// <inheritdoc />
   public override void Initialize(AnalysisContext context)
   {
     if (context is null)
@@ -84,127 +80,125 @@ public sealed class TautologyAnalyzer : DiagnosticAnalyzer
     context.RegisterSyntaxNodeAction(AnalyzeMethod, SyntaxKind.MethodDeclaration);
   }
 
-  private static void AnalyzeMethod(SyntaxNodeAnalysisContext context)
+  private static void AnalyzeMethod(SyntaxNodeAnalysisContext syntaxNodeAnalysisContext)
   {
-    if (context.Node is not MethodDeclarationSyntax method || !IsTest(context, method))
+    if (syntaxNodeAnalysisContext.Node is not MethodDeclarationSyntax methodDeclarationSyntax || !IsTest(syntaxNodeAnalysisContext, methodDeclarationSyntax))
     {
       return;
     }
 
-    AssertionApi assertions = new(context.SemanticModel, context.CancellationToken);
+    AssertionApi assertionApi = new(syntaxNodeAnalysisContext.SemanticModel, syntaxNodeAnalysisContext.CancellationToken);
 
-    if (method.Body is null)
+    if (methodDeclarationSyntax.Body is null)
     {
-      if (method.ExpressionBody is not null &&
-          !HasAssertion(method.ExpressionBody, assertions) &&
-          !HasProductionCall(method.ExpressionBody, assertions) &&
-          !HasObjectCreation(method.ExpressionBody))
+      if (methodDeclarationSyntax.ExpressionBody is not null &&
+          !HasAssertion(methodDeclarationSyntax.ExpressionBody, assertionApi) &&
+          !HasProductionCall(methodDeclarationSyntax.ExpressionBody, assertionApi) &&
+          !HasObjectCreation(methodDeclarationSyntax.ExpressionBody))
       {
-        context.ReportDiagnostic(Diagnostic.Create(
-          NoAssertionRule,
-          method.Identifier.GetLocation(),
-          method.Identifier.Text));
+        syntaxNodeAnalysisContext.ReportDiagnostic(Diagnostic.Create(
+          NoAssertionRuleDiagnosticDescriptor,
+          methodDeclarationSyntax.Identifier.GetLocation(),
+          methodDeclarationSyntax.Identifier.Text));
       }
 
       return;
     }
 
-    if (IsEmpty(method.Body))
+    if (IsEmpty(methodDeclarationSyntax.Body))
     {
-      context.ReportDiagnostic(Diagnostic.Create(EmptyRule, method.Identifier.GetLocation(), method.Identifier.Text));
+      syntaxNodeAnalysisContext.ReportDiagnostic(Diagnostic.Create(EmptyRuleDiagnosticDescriptor, methodDeclarationSyntax.Identifier.GetLocation(), methodDeclarationSyntax.Identifier.Text));
       return;
     }
 
-    if (!HasAssertion(method.Body, assertions) &&
-        !HasProductionCall(method.Body, assertions) &&
-        !HasObjectCreation(method.Body))
+    if (!HasAssertion(methodDeclarationSyntax.Body, assertionApi) &&
+        !HasProductionCall(methodDeclarationSyntax.Body, assertionApi) &&
+        !HasObjectCreation(methodDeclarationSyntax.Body))
     {
-      context.ReportDiagnostic(Diagnostic.Create(NoAssertionRule, method.Identifier.GetLocation(), method.Identifier.Text));
+      syntaxNodeAnalysisContext.ReportDiagnostic(Diagnostic.Create(NoAssertionRuleDiagnosticDescriptor, methodDeclarationSyntax.Identifier.GetLocation(), methodDeclarationSyntax.Identifier.Text));
     }
 
-    foreach (InvocationExpressionSyntax invocation in method.Body.DescendantNodes().OfType<InvocationExpressionSyntax>())
+    foreach (InvocationExpressionSyntax invocationExpressionSyntax in methodDeclarationSyntax.Body.DescendantNodes().OfType<InvocationExpressionSyntax>())
     {
-      if (TrySelfComparison(invocation, assertions, out string symbol))
+      if (TrySelfComparison(invocationExpressionSyntax, assertionApi, out string symbol))
       {
-        context.ReportDiagnostic(Diagnostic.Create(SelfComparisonRule, invocation.GetLocation(), symbol));
+        syntaxNodeAnalysisContext.ReportDiagnostic(Diagnostic.Create(SelfComparisonRuleDiagnosticDescriptor, invocationExpressionSyntax.GetLocation(), symbol));
       }
     }
 
-    ReportAssignedLiterals(context, method, assertions);
+    ReportAssignedLiterals(syntaxNodeAnalysisContext, methodDeclarationSyntax, assertionApi);
   }
 
   private static void ReportAssignedLiterals(
-    SyntaxNodeAnalysisContext context,
-    MethodDeclarationSyntax method,
-    AssertionApi assertions)
+    SyntaxNodeAnalysisContext syntaxNodeAnalysisContext,
+    MethodDeclarationSyntax methodDeclarationSyntax,
+    AssertionApi assertionApi)
   {
-    if (method.Body is null)
+    if (methodDeclarationSyntax.Body is null)
     {
       return;
     }
 
     List<AssignedLiteral> assigned = [];
-    foreach (StatementSyntax statement in method.Body.Statements)
+    foreach (StatementSyntax statementSyntax in methodDeclarationSyntax.Body.Statements)
     {
-      if (ClearsLiterals(statement, assertions))
+      if (ClearsLiterals(statementSyntax, assertionApi))
       {
         assigned.Clear();
         continue;
       }
 
-      foreach (InvocationExpressionSyntax invocation in statement.DescendantNodesAndSelf().OfType<InvocationExpressionSyntax>())
+      foreach (InvocationExpressionSyntax invocationExpressionSyntax in statementSyntax.DescendantNodesAndSelf().OfType<InvocationExpressionSyntax>())
       {
-        if (TryAssignedLiteral(invocation, assigned, assertions, out string literal))
+        if (TryAssignedLiteral(invocationExpressionSyntax, assigned, assertionApi, out string literal))
         {
-          context.ReportDiagnostic(Diagnostic.Create(AssignedLiteralRule, invocation.GetLocation(), literal));
+          syntaxNodeAnalysisContext.ReportDiagnostic(Diagnostic.Create(AssignedLiteralRuleDiagnosticDescriptor, invocationExpressionSyntax.GetLocation(), literal));
         }
       }
 
-      RememberLiterals(statement, assigned);
+      RememberLiterals(statementSyntax, assigned);
     }
   }
 
-  private static void RememberLiterals(StatementSyntax statement, List<AssignedLiteral> assigned)
+  private static void RememberLiterals(StatementSyntax statementSyntax, List<AssignedLiteral> assigned)
   {
-    if (statement is LocalDeclarationStatementSyntax local)
+    if (statementSyntax is LocalDeclarationStatementSyntax localDeclarationStatementSyntax)
     {
-      foreach (VariableDeclaratorSyntax declarator in local.Declaration.Variables)
+      foreach (VariableDeclaratorSyntax variableDeclaratorSyntax in localDeclarationStatementSyntax.Declaration.Variables)
       {
-        string name = declarator.Identifier.ValueText;
+        string name = variableDeclaratorSyntax.Identifier.ValueText;
         Forget(assigned, name);
-        if (declarator.Initializer?.Value is LiteralExpressionSyntax literal)
+        if (variableDeclaratorSyntax.Initializer?.Value is LiteralExpressionSyntax literalExpressionSyntax)
         {
-          assigned.Add(new AssignedLiteral(name, literal.Token.Text));
+          assigned.Add(new AssignedLiteral(name, literalExpressionSyntax.Token.Text));
         }
       }
     }
 
-    foreach (SyntaxNode node in statement.DescendantNodesAndSelf())
+    foreach (SyntaxNode syntaxNode in statementSyntax.DescendantNodesAndSelf())
     {
-      if (node is AssignmentExpressionSyntax assignment && assignment.Left is IdentifierNameSyntax target)
+      if (syntaxNode is AssignmentExpressionSyntax assignmentExpressionSyntax && assignmentExpressionSyntax.Left is IdentifierNameSyntax targetIdentifierNameSyntax)
       {
-        string name = target.Identifier.ValueText;
+        string name = targetIdentifierNameSyntax.Identifier.ValueText;
         Forget(assigned, name);
-        // A literal inside if, foreach, or a lambda did not necessarily run.
-        // Only the statement's own assignment is remembered. Nested writes forget.
-        if (assignment.Parent == statement &&
-            assignment.Kind() == SyntaxKind.SimpleAssignmentExpression &&
-            assignment.Right is LiteralExpressionSyntax literal)
+        if (assignmentExpressionSyntax.Parent == statementSyntax &&
+            assignmentExpressionSyntax.Kind() == SyntaxKind.SimpleAssignmentExpression &&
+            assignmentExpressionSyntax.Right is LiteralExpressionSyntax literalExpressionSyntax)
         {
-          assigned.Add(new AssignedLiteral(name, literal.Token.Text));
+          assigned.Add(new AssignedLiteral(name, literalExpressionSyntax.Token.Text));
         }
       }
-      else if (node is PrefixUnaryExpressionSyntax prefix &&
-               prefix.Operand is IdentifierNameSyntax prefixTarget &&
-               prefix.Kind() is SyntaxKind.PreIncrementExpression or SyntaxKind.PreDecrementExpression)
+      else if (syntaxNode is PrefixUnaryExpressionSyntax prefixUnaryExpressionSyntax &&
+               prefixUnaryExpressionSyntax.Operand is IdentifierNameSyntax prefixTargetIdentifierNameSyntax &&
+               prefixUnaryExpressionSyntax.Kind() is SyntaxKind.PreIncrementExpression or SyntaxKind.PreDecrementExpression)
       {
-        Forget(assigned, prefixTarget.Identifier.ValueText);
+        Forget(assigned, prefixTargetIdentifierNameSyntax.Identifier.ValueText);
       }
-      else if (node is PostfixUnaryExpressionSyntax postfix &&
-               postfix.Operand is IdentifierNameSyntax postfixTarget &&
-               postfix.Kind() is SyntaxKind.PostIncrementExpression or SyntaxKind.PostDecrementExpression)
+      else if (syntaxNode is PostfixUnaryExpressionSyntax postfixUnaryExpressionSyntax &&
+               postfixUnaryExpressionSyntax.Operand is IdentifierNameSyntax postfixTargetIdentifierNameSyntax &&
+               postfixUnaryExpressionSyntax.Kind() is SyntaxKind.PostIncrementExpression or SyntaxKind.PostDecrementExpression)
       {
-        Forget(assigned, postfixTarget.Identifier.ValueText);
+        Forget(assigned, postfixTargetIdentifierNameSyntax.Identifier.ValueText);
       }
     }
   }
@@ -214,21 +208,21 @@ public sealed class TautologyAnalyzer : DiagnosticAnalyzer
     assigned.RemoveAll(entry => entry.Name == name);
   }
 
-  private static bool ClearsLiterals(StatementSyntax statement, AssertionApi assertions)
+  private static bool ClearsLiterals(StatementSyntax statementSyntax, AssertionApi assertionApi)
   {
-    if (HasProductionCall(statement, assertions) || HasObjectCreation(statement))
+    if (HasProductionCall(statementSyntax, assertionApi) || HasObjectCreation(statementSyntax))
     {
       return true;
     }
 
-    foreach (MemberAccessExpressionSyntax access in statement.DescendantNodesAndSelf().OfType<MemberAccessExpressionSyntax>())
+    foreach (MemberAccessExpressionSyntax memberAccessExpressionSyntax in statementSyntax.DescendantNodesAndSelf().OfType<MemberAccessExpressionSyntax>())
     {
-      if (access.Parent is InvocationExpressionSyntax invocation && assertions.IsAssertion(invocation))
+      if (memberAccessExpressionSyntax.Parent is InvocationExpressionSyntax invocationExpressionSyntax && assertionApi.IsAssertion(invocationExpressionSyntax))
       {
         continue;
       }
 
-      if (NonAssertions.Contains(access.Name.Identifier.ValueText))
+      if (NonAssertions.Contains(memberAccessExpressionSyntax.Name.Identifier.ValueText))
       {
         continue;
       }
@@ -240,27 +234,27 @@ public sealed class TautologyAnalyzer : DiagnosticAnalyzer
   }
 
   private static bool TryAssignedLiteral(
-    InvocationExpressionSyntax invocation,
+    InvocationExpressionSyntax invocationExpressionSyntax,
     List<AssignedLiteral> assigned,
-    AssertionApi assertions,
+    AssertionApi assertionApi,
     out string literalText)
   {
     literalText = string.Empty;
-    if (!assertions.IsAssertion(invocation) ||
-        invocation.Expression is not MemberAccessExpressionSyntax member ||
-        member.Expression is not IdentifierNameSyntax receiver ||
-        invocation.ArgumentList.Arguments.Count == 0 ||
-        invocation.ArgumentList.Arguments[0].Expression is not LiteralExpressionSyntax literal)
+    if (!assertionApi.IsAssertion(invocationExpressionSyntax) ||
+        invocationExpressionSyntax.Expression is not MemberAccessExpressionSyntax memberAccessExpressionSyntax ||
+        memberAccessExpressionSyntax.Expression is not IdentifierNameSyntax identifierNameSyntax ||
+        invocationExpressionSyntax.ArgumentList.Arguments.Count == 0 ||
+        invocationExpressionSyntax.ArgumentList.Arguments[0].Expression is not LiteralExpressionSyntax literalExpressionSyntax)
     {
       return false;
     }
 
-    string name = receiver.Identifier.ValueText;
-    foreach (AssignedLiteral entry in assigned)
+    string name = identifierNameSyntax.Identifier.ValueText;
+    foreach (AssignedLiteral assignedLiteral in assigned)
     {
-      if (entry.Name == name && entry.Literal == literal.Token.Text)
+      if (assignedLiteral.Name == name && assignedLiteral.Literal == literalExpressionSyntax.Token.Text)
       {
-        literalText = literal.Token.Text;
+        literalText = literalExpressionSyntax.Token.Text;
         return true;
       }
     }
@@ -282,86 +276,86 @@ public sealed class TautologyAnalyzer : DiagnosticAnalyzer
   }
 
   private static bool TrySelfComparison(
-    InvocationExpressionSyntax invocation,
-    AssertionApi assertions,
+    InvocationExpressionSyntax invocationExpressionSyntax,
+    AssertionApi assertionApi,
     out string symbol)
   {
     symbol = string.Empty;
-    if (!assertions.IsAssertion(invocation) || invocation.Expression is not MemberAccessExpressionSyntax member)
+    if (!assertionApi.IsAssertion(invocationExpressionSyntax) || invocationExpressionSyntax.Expression is not MemberAccessExpressionSyntax memberAccessExpressionSyntax)
     {
       return false;
     }
 
-    if (member.Expression is IdentifierNameSyntax receiver &&
-        invocation.ArgumentList.Arguments.Count > 0 &&
-        invocation.ArgumentList.Arguments[0].Expression is IdentifierNameSyntax argument &&
-        receiver.Identifier.ValueText == argument.Identifier.ValueText)
+    if (memberAccessExpressionSyntax.Expression is IdentifierNameSyntax receiverIdentifierNameSyntax &&
+        invocationExpressionSyntax.ArgumentList.Arguments.Count > 0 &&
+        invocationExpressionSyntax.ArgumentList.Arguments[0].Expression is IdentifierNameSyntax argumentIdentifierNameSyntax &&
+        receiverIdentifierNameSyntax.Identifier.ValueText == argumentIdentifierNameSyntax.Identifier.ValueText)
     {
-      symbol = receiver.Identifier.ValueText;
+      symbol = receiverIdentifierNameSyntax.Identifier.ValueText;
       return true;
     }
 
-    if (invocation.ArgumentList.Arguments.Count >= 2 &&
-        invocation.ArgumentList.Arguments[0].Expression is IdentifierNameSyntax left &&
-        invocation.ArgumentList.Arguments[1].Expression is IdentifierNameSyntax right &&
-        left.Identifier.ValueText == right.Identifier.ValueText)
+    if (invocationExpressionSyntax.ArgumentList.Arguments.Count >= 2 &&
+        invocationExpressionSyntax.ArgumentList.Arguments[0].Expression is IdentifierNameSyntax leftIdentifierNameSyntax &&
+        invocationExpressionSyntax.ArgumentList.Arguments[1].Expression is IdentifierNameSyntax rightIdentifierNameSyntax &&
+        leftIdentifierNameSyntax.Identifier.ValueText == rightIdentifierNameSyntax.Identifier.ValueText)
     {
-      symbol = left.Identifier.ValueText;
+      symbol = leftIdentifierNameSyntax.Identifier.ValueText;
       return true;
     }
 
     return false;
   }
 
-  private static bool IsTest(SyntaxNodeAnalysisContext context, MethodDeclarationSyntax method)
+  private static bool IsTest(SyntaxNodeAnalysisContext syntaxNodeAnalysisContext, MethodDeclarationSyntax methodDeclarationSyntax)
   {
-    if (method.Body is null && method.ExpressionBody is null)
+    if (methodDeclarationSyntax.Body is null && methodDeclarationSyntax.ExpressionBody is null)
     {
       return false;
     }
 
-    if (context.SemanticModel.GetDeclaredSymbol(method) is not IMethodSymbol symbol)
+    if (syntaxNodeAnalysisContext.SemanticModel.GetDeclaredSymbol(methodDeclarationSyntax) is not IMethodSymbol methodSymbol)
     {
       return false;
     }
 
-    if (symbol.DeclaredAccessibility != Accessibility.Public || !symbol.IsStatic || symbol.IsGenericMethod)
+    if (methodSymbol.DeclaredAccessibility != Accessibility.Public || !methodSymbol.IsStatic || methodSymbol.IsGenericMethod)
     {
       return false;
     }
 
-    if (symbol.ReturnType is not INamedTypeSymbol returnType || returnType.IsGenericType)
+    if (methodSymbol.ReturnType is not INamedTypeSymbol namedTypeSymbol || namedTypeSymbol.IsGenericType)
     {
       return false;
     }
 
-    if (returnType.Name != "Task" ||
-        returnType.ContainingNamespace.ToDisplayString() != "System.Threading.Tasks")
+    if (namedTypeSymbol.Name != "Task" ||
+        namedTypeSymbol.ContainingNamespace.ToDisplayString() != "System.Threading.Tasks")
     {
       return false;
     }
 
-    if (symbol.Name is "Setup" or "CleanUp" or "SetupOnce" or "CleanUpOnce")
+    if (methodSymbol.Name is "Setup" or "CleanUp" or "SetupOnce" or "CleanUpOnce")
     {
       return false;
     }
 
-    return !HasKnownTautology(context, method);
+    return !HasKnownTautology(syntaxNodeAnalysisContext, methodDeclarationSyntax);
   }
 
-  private static bool HasKnownTautology(SyntaxNodeAnalysisContext context, MethodDeclarationSyntax method)
+  private static bool HasKnownTautology(SyntaxNodeAnalysisContext syntaxNodeAnalysisContext, MethodDeclarationSyntax methodDeclarationSyntax)
   {
-    foreach (AttributeListSyntax list in method.AttributeLists)
+    foreach (AttributeListSyntax attributeListSyntax in methodDeclarationSyntax.AttributeLists)
     {
-      foreach (AttributeSyntax attribute in list.Attributes)
+      foreach (AttributeSyntax attributeSyntax in attributeListSyntax.Attributes)
       {
-        if (context.SemanticModel.GetSymbolInfo(attribute).Symbol is not IMethodSymbol constructor)
+        if (syntaxNodeAnalysisContext.SemanticModel.GetSymbolInfo(attributeSyntax).Symbol is not IMethodSymbol methodSymbol)
         {
           continue;
         }
 
-        if (constructor.ContainingType is { Name: "KnownTautologyAttribute" } type &&
-            type.ContainingNamespace.ToDisplayString() == "TimeWarp.Jaribu")
+        if (methodSymbol.ContainingType is { Name: "KnownTautologyAttribute" } namedTypeSymbol &&
+            namedTypeSymbol.ContainingNamespace.ToDisplayString() == "TimeWarp.Jaribu")
         {
           return true;
         }
@@ -371,11 +365,11 @@ public sealed class TautologyAnalyzer : DiagnosticAnalyzer
     return false;
   }
 
-  private static bool IsEmpty(BlockSyntax body)
+  private static bool IsEmpty(BlockSyntax blockSyntax)
   {
-    foreach (StatementSyntax statement in body.Statements)
+    foreach (StatementSyntax statementSyntax in blockSyntax.Statements)
     {
-      if (statement is not EmptyStatementSyntax)
+      if (statementSyntax is not EmptyStatementSyntax)
       {
         return false;
       }
@@ -384,17 +378,17 @@ public sealed class TautologyAnalyzer : DiagnosticAnalyzer
     return true;
   }
 
-  private static bool HasAssertion(SyntaxNode node, AssertionApi assertions)
+  private static bool HasAssertion(SyntaxNode syntaxNode, AssertionApi assertionApi)
   {
-    if (node.DescendantNodesAndSelf().OfType<ThrowStatementSyntax>().Any() ||
-        node.DescendantNodesAndSelf().OfType<ThrowExpressionSyntax>().Any())
+    if (syntaxNode.DescendantNodesAndSelf().OfType<ThrowStatementSyntax>().Any() ||
+        syntaxNode.DescendantNodesAndSelf().OfType<ThrowExpressionSyntax>().Any())
     {
       return true;
     }
 
-    foreach (InvocationExpressionSyntax invocation in node.DescendantNodesAndSelf().OfType<InvocationExpressionSyntax>())
+    foreach (InvocationExpressionSyntax invocationExpressionSyntax in syntaxNode.DescendantNodesAndSelf().OfType<InvocationExpressionSyntax>())
     {
-      if (assertions.IsAssertion(invocation))
+      if (assertionApi.IsAssertion(invocationExpressionSyntax))
       {
         return true;
       }
@@ -403,23 +397,23 @@ public sealed class TautologyAnalyzer : DiagnosticAnalyzer
     return false;
   }
 
-  private static bool HasObjectCreation(SyntaxNode node)
+  private static bool HasObjectCreation(SyntaxNode syntaxNode)
   {
-    return node.DescendantNodesAndSelf().OfType<ObjectCreationExpressionSyntax>().Any() ||
-      node.DescendantNodesAndSelf().OfType<ImplicitObjectCreationExpressionSyntax>().Any();
+    return syntaxNode.DescendantNodesAndSelf().OfType<ObjectCreationExpressionSyntax>().Any() ||
+      syntaxNode.DescendantNodesAndSelf().OfType<ImplicitObjectCreationExpressionSyntax>().Any();
   }
 
-  private static bool HasProductionCall(SyntaxNode node, AssertionApi assertions)
+  private static bool HasProductionCall(SyntaxNode syntaxNode, AssertionApi assertionApi)
   {
-    foreach (InvocationExpressionSyntax invocation in node.DescendantNodesAndSelf().OfType<InvocationExpressionSyntax>())
+    foreach (InvocationExpressionSyntax invocationExpressionSyntax in syntaxNode.DescendantNodesAndSelf().OfType<InvocationExpressionSyntax>())
     {
-      string? name = InvocationName(invocation);
+      string? name = InvocationName(invocationExpressionSyntax);
       if (name is null)
       {
         return true;
       }
 
-      if (!assertions.IsAssertion(invocation) && !NonAssertions.Contains(name) && !NotProof.Contains(name))
+      if (!assertionApi.IsAssertion(invocationExpressionSyntax) && !NonAssertions.Contains(name) && !NotProof.Contains(name))
       {
         return true;
       }
@@ -428,12 +422,12 @@ public sealed class TautologyAnalyzer : DiagnosticAnalyzer
     return false;
   }
 
-  private static string? InvocationName(InvocationExpressionSyntax invocation)
+  private static string? InvocationName(InvocationExpressionSyntax invocationExpressionSyntax)
   {
-    return invocation.Expression switch
+    return invocationExpressionSyntax.Expression switch
     {
-      IdentifierNameSyntax identifier => identifier.Identifier.ValueText,
-      MemberAccessExpressionSyntax member => member.Name.Identifier.ValueText,
+      IdentifierNameSyntax identifierNameSyntax => identifierNameSyntax.Identifier.ValueText,
+      MemberAccessExpressionSyntax memberAccessExpressionSyntax => memberAccessExpressionSyntax.Name.Identifier.ValueText,
       _ => null
     };
   }

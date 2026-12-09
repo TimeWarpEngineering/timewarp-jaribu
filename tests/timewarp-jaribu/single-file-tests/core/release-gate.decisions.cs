@@ -9,6 +9,8 @@
 #region Design
 // The helper is the same file the dev CLI compiles. A single-file run includes it.
 // The MTP project lists that file itself because a normal project ignores #:include.
+
+// IL3000: a single-file host reports an empty Location. This reads the library the process loaded.
 #endregion
 
 #if !JARIBU_MULTI
@@ -110,7 +112,6 @@ namespace ReleaseGate_
 
     public static Task PackedAssembly_Should_AcceptALibDllThatGrantsNoInternals()
     {
-      // IL3000: a single-file host reports an empty Location. This reads the library the process loaded.
 #pragma warning disable IL3000
       string clean = typeof(TestRunner).Assembly.Location;
 #pragma warning restore IL3000
@@ -122,27 +123,27 @@ namespace ReleaseGate_
       try
       {
         string packagePath = Path.Combine(root, "TimeWarp.Jaribu.0.0.0.nupkg");
-        using (FileStream stream = File.Create(packagePath))
-        using (ZipArchive zip = new(stream, ZipArchiveMode.Create))
+        using (FileStream currentFileStream = File.Create(packagePath))
+        using (ZipArchive currentZipArchive = new(currentFileStream, ZipArchiveMode.Create))
         {
-          ZipArchiveEntry entry = zip.CreateEntry($"lib/{TargetFrameworkMoniker()}/TimeWarp.Jaribu.dll");
-          using Stream entryStream = entry.Open();
-          using FileStream assembly = File.OpenRead(clean);
-          assembly.CopyTo(entryStream);
+          ZipArchiveEntry zipArchiveEntry = currentZipArchive.CreateEntry($"lib/{TargetFrameworkMoniker()}/TimeWarp.Jaribu.dll");
+          using Stream entryStream = zipArchiveEntry.Open();
+          using FileStream fileStream = File.OpenRead(clean);
+          fileStream.CopyTo(entryStream);
         }
 
         ReleaseGate.RequirePackageGrantsNoInternals(packagePath);
 
         string empty = Path.Combine(root, "Empty.0.0.0.nupkg");
-        using (FileStream stream = File.Create(empty))
-        using (ZipArchive zip = new(stream, ZipArchiveMode.Create))
+        using (FileStream current2FileStream = File.Create(empty))
+        using (ZipArchive current2ZipArchive = new(current2FileStream, ZipArchiveMode.Create))
         {
-          zip.CreateEntry("README.md");
+          current2ZipArchive.CreateEntry("README.md");
         }
 
-        InvalidOperationException missing = Should.Throw<InvalidOperationException>(
+        InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>(
           () => ReleaseGate.RequirePackageGrantsNoInternals(empty));
-        missing.Message.ShouldContain("no lib assembly");
+        invalidOperationException.Message.ShouldContain("no lib assembly");
       }
       finally
       {
@@ -154,19 +155,19 @@ namespace ReleaseGate_
 
     private static string TargetFrameworkMoniker()
     {
-      TargetFrameworkAttribute attribute =
+      TargetFrameworkAttribute targetFrameworkAttribute =
         Assembly.GetExecutingAssembly().GetCustomAttribute<TargetFrameworkAttribute>()
         ?? throw new InvalidOperationException("The test assembly declares no target framework.");
 
       const string VersionMarker = ",Version=v";
-      int marker = attribute.FrameworkName.IndexOf(VersionMarker, StringComparison.Ordinal);
-      if (marker < 0 || marker + VersionMarker.Length >= attribute.FrameworkName.Length)
+      int marker = targetFrameworkAttribute.FrameworkName.IndexOf(VersionMarker, StringComparison.Ordinal);
+      if (marker < 0 || marker + VersionMarker.Length >= targetFrameworkAttribute.FrameworkName.Length)
       {
         throw new InvalidOperationException(
-          $"Cannot read a TFM from '{attribute.FrameworkName}'.");
+          $"Cannot read a TFM from '{targetFrameworkAttribute.FrameworkName}'.");
       }
 
-      return "net" + attribute.FrameworkName[(marker + VersionMarker.Length)..];
+      return "net" + targetFrameworkAttribute.FrameworkName[(marker + VersionMarker.Length)..];
     }
   }
 }

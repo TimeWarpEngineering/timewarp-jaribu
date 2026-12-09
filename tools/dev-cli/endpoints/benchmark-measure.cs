@@ -10,6 +10,9 @@
 // BENCH first signal fails the launch. The runfile host passes -c Release on
 // the cache fill and on every timed launch, the same configuration as the
 // project hosts. BENCH runtime is the test process FrameworkDescription.
+
+// No --nologo here. TimeWarp.Fixie treats extra arguments as tag filters.
+// Stop immediately so a failed launch does not leave the sampler running.
 #endregion
 
 namespace DevCli.Commands;
@@ -20,11 +23,11 @@ internal static class BenchmarkMeasure
 
   internal static async Task<double> BuildProjectAsync(
     string repo,
-    BenchHost host,
+    BenchHost benchHost,
     string workload,
     CancellationToken cancellationToken)
   {
-    string project = Path.Combine(repo, host.ProjectRelative);
+    string project = Path.Combine(repo, benchHost.ProjectRelative);
     string[] arguments =
     [
       "build",
@@ -35,7 +38,7 @@ internal static class BenchmarkMeasure
       "--nologo"
     ];
     Stopwatch stopwatch = Stopwatch.StartNew();
-    CommandOutput output = await RunAsync(
+    CommandOutput commandOutput = await RunAsync(
       repo,
       arguments,
       token: null,
@@ -44,9 +47,9 @@ internal static class BenchmarkMeasure
       LaunchLimit,
       cancellationToken);
     stopwatch.Stop();
-    if (!output.Success)
+    if (!commandOutput.Success)
     {
-      throw new InvalidOperationException(Failure(host.Id, workload, "build", output));
+      throw new InvalidOperationException(Failure(benchHost.Id, workload, "build", commandOutput));
     }
 
     return stopwatch.Elapsed.TotalMilliseconds;
@@ -58,7 +61,7 @@ internal static class BenchmarkMeasure
     CancellationToken cancellationToken)
   {
     Stopwatch stopwatch = Stopwatch.StartNew();
-    CommandOutput output = await RunAsync(
+    CommandOutput commandOutput = await RunAsync(
       repo,
       RunfileArguments(repo, workload),
       token: null,
@@ -67,9 +70,9 @@ internal static class BenchmarkMeasure
       LaunchLimit,
       cancellationToken);
     stopwatch.Stop();
-    if (!output.Success || !SawFirst(output, signal: null))
+    if (!commandOutput.Success || !SawFirst(commandOutput, signal: null))
     {
-      throw new InvalidOperationException(Failure("jaribu-runfile", workload, "cache", output));
+      throw new InvalidOperationException(Failure("jaribu-runfile", workload, "cache", commandOutput));
     }
 
     return stopwatch.Elapsed.TotalMilliseconds;
@@ -77,31 +80,30 @@ internal static class BenchmarkMeasure
 
   internal static async Task<TimedSample> LaunchAsync(
     string repo,
-    BenchHost host,
+    BenchHost benchHost,
     string workload,
     CancellationToken cancellationToken)
   {
     string token = "jaribu-bench-" + Guid.NewGuid().ToString("N");
     string signal = Path.Combine(Path.GetTempPath(), token + ".first");
     string allocation = Path.Combine(Path.GetTempPath(), token + ".alloc");
-    string[] arguments = host.Kind switch
+    string[] arguments = benchHost.BenchHostKind switch
     {
       BenchHostKind.Runfile => RunfileArguments(repo, workload),
       BenchHostKind.DotnetTest =>
       [
         "test",
-        Path.Combine(repo, host.ProjectRelative),
+        Path.Combine(repo, benchHost.ProjectRelative),
         "-c", "Release",
         "--no-build",
         "--no-restore",
         "-p:BenchWorkload=" + workload,
         "--nologo"
       ],
-      // No --nologo here. TimeWarp.Fixie treats extra arguments as tag filters.
       _ =>
       [
         "run",
-        "--project", Path.Combine(repo, host.ProjectRelative),
+        "--project", Path.Combine(repo, benchHost.ProjectRelative),
         "-c", "Release",
         "--no-build",
         "--no-restore",
@@ -109,36 +111,35 @@ internal static class BenchmarkMeasure
       ]
     };
 
-    using WorkingSetSampler sampler = new(token);
-    sampler.Start();
-    CommandOutput output;
+    using WorkingSetSampler workingSetSampler = new(token);
+    workingSetSampler.Start();
+    CommandOutput commandOutput;
     long peak;
     try
     {
-      output = await RunAsync(repo, arguments, token, signal, allocation, LaunchLimit, cancellationToken);
+      commandOutput = await RunAsync(repo, arguments, token, signal, allocation, LaunchLimit, cancellationToken);
     }
     finally
     {
-      // Stop immediately so a failed launch does not leave the sampler running.
-      peak = await sampler.StopAsync();
+      peak = await workingSetSampler.StopAsync();
     }
 
-    if (!output.Success || !SawFirst(output, signal))
+    if (!commandOutput.Success || !SawFirst(commandOutput, signal))
     {
       TryDelete(signal);
       TryDelete(allocation);
-      throw new InvalidOperationException(Failure(host.Id, workload, "launch", output));
+      throw new InvalidOperationException(Failure(benchHost.Id, workload, "launch", commandOutput));
     }
 
-    DateTimeOffset started = DateTimeOffset.UtcNow - output.RunTime;
+    DateTimeOffset started = DateTimeOffset.UtcNow - commandOutput.RunTime;
     double? lineTtft = null;
     long? allocated = null;
     string? runtime = null;
-    foreach (OutputLine line in output.OutputLines)
+    foreach (OutputLine outputLine in commandOutput.OutputLines)
     {
-      if (line.Text.Contains("BENCH first", StringComparison.Ordinal))
+      if (outputLine.Text.Contains("BENCH first", StringComparison.Ordinal))
       {
-        double ms = (line.Timestamp - started).TotalMilliseconds;
+        double ms = (outputLine.Timestamp - started).TotalMilliseconds;
         if (ms < 0)
         {
           ms = 0;
@@ -150,7 +151,7 @@ internal static class BenchmarkMeasure
         }
       }
 
-      ReadProbeMarkers(line.Text, ref allocated, ref runtime);
+      ReadProbeMarkers(outputLine.Text, ref allocated, ref runtime);
     }
 
     double? fileTtft = null;
@@ -173,7 +174,7 @@ internal static class BenchmarkMeasure
 
     return new TimedSample
     {
-      WallMs = output.RunTime.TotalMilliseconds,
+      WallMs = commandOutput.RunTime.TotalMilliseconds,
       TtftMs = Earlier(lineTtft, fileTtft),
       AllocatedBytes = allocated,
       PeakBytes = peak,
@@ -244,16 +245,16 @@ internal static class BenchmarkMeasure
     }
   }
 
-  private static bool SawFirst(CommandOutput output, string? signal)
+  private static bool SawFirst(CommandOutput commandOutput, string? signal)
   {
     if (signal is not null && File.Exists(signal))
     {
       return true;
     }
 
-    foreach (OutputLine line in output.OutputLines)
+    foreach (OutputLine outputLine in commandOutput.OutputLines)
     {
-      if (line.Text.Contains("BENCH first", StringComparison.Ordinal))
+      if (outputLine.Text.Contains("BENCH first", StringComparison.Ordinal))
       {
         return true;
       }
@@ -271,7 +272,7 @@ internal static class BenchmarkMeasure
     TimeSpan limit,
     CancellationToken cancellationToken)
   {
-    DotNetBuilder builder = DotNet.Builder()
+    DotNetBuilder dotNetBuilder = DotNet.Builder()
       .WithArguments([.. arguments])
       .WithWorkingDirectory(repo)
       .WithNoValidation()
@@ -280,40 +281,40 @@ internal static class BenchmarkMeasure
       .WithEnvironmentVariable("DOTNET_CLI_TELEMETRY_OPTOUT", "1");
     if (token is not null)
     {
-      builder = builder.WithEnvironmentVariable("JARIBU_BENCH_TOKEN", token);
+      dotNetBuilder = dotNetBuilder.WithEnvironmentVariable("JARIBU_BENCH_TOKEN", token);
     }
 
     if (signal is not null)
     {
-      builder = builder.WithEnvironmentVariable("JARIBU_BENCH_SIGNAL", signal);
+      dotNetBuilder = dotNetBuilder.WithEnvironmentVariable("JARIBU_BENCH_SIGNAL", signal);
     }
 
     if (allocation is not null)
     {
-      builder = builder.WithEnvironmentVariable("JARIBU_BENCH_ALLOC", allocation);
+      dotNetBuilder = dotNetBuilder.WithEnvironmentVariable("JARIBU_BENCH_ALLOC", allocation);
     }
 
-    return builder.CaptureAsync(cancellationToken);
+    return dotNetBuilder.CaptureAsync(cancellationToken);
   }
 
-  private static string Failure(string host, string workload, string phase, CommandOutput output)
+  private static string Failure(string host, string workload, string phase, CommandOutput commandOutput)
   {
-    string[] lines = output.GetLines();
+    string[] lines = commandOutput.GetLines();
     int start = Math.Max(0, lines.Length - 40);
-    StringBuilder builder = new();
-    builder.Append(host);
-    builder.Append(' ');
-    builder.Append(workload);
-    builder.Append(' ');
-    builder.Append(phase);
-    builder.Append(" failed (exit ");
-    builder.Append(output.ExitCode);
-    builder.AppendLine(").");
+    StringBuilder stringBuilder = new();
+    stringBuilder.Append(host);
+    stringBuilder.Append(' ');
+    stringBuilder.Append(workload);
+    stringBuilder.Append(' ');
+    stringBuilder.Append(phase);
+    stringBuilder.Append(" failed (exit ");
+    stringBuilder.Append(commandOutput.ExitCode);
+    stringBuilder.AppendLine(").");
     for (int index = start; index < lines.Length; index++)
     {
-      builder.AppendLine(lines[index]);
+      stringBuilder.AppendLine(lines[index]);
     }
 
-    return builder.ToString();
+    return stringBuilder.ToString();
   }
 }

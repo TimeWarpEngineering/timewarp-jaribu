@@ -5,6 +5,8 @@
 #region Design
 // The recording provider stores timers instead of waiting on the system clock.
 // The meta-test fires them. A class or DefaultHookTimeout is what creates a hook timer.
+
+// The wait already observed the stored fault and disposed the source.
 #endregion
 
 namespace TestRunner_;
@@ -30,37 +32,37 @@ sealed class TimeoutPolicyCollectingSink : ITestResultSink
 
 sealed class ClockScope : IDisposable
 {
-  private readonly TimeProvider PreviousProvider;
+  private readonly TimeProvider TimeProvider;
   private readonly TimeSpan? PreviousTimeout;
 
   public ClockScope(TimeSpan? hookTimeout = null)
   {
-    PreviousProvider = TestRunner.TimeProvider;
+    TimeProvider = TestRunner.TimeProvider;
     PreviousTimeout = TestRunner.DefaultHookTimeout;
-    Provider = new RecordingTimeProvider();
-    TestRunner.TimeProvider = Provider;
+    RecordingTimeProvider = new RecordingTimeProvider();
+    TestRunner.TimeProvider = RecordingTimeProvider;
     TestRunner.DefaultHookTimeout = hookTimeout;
   }
 
-  public RecordingTimeProvider Provider { get; }
+  public RecordingTimeProvider RecordingTimeProvider { get; }
 
   public void Dispose()
   {
-    TestRunner.TimeProvider = PreviousProvider;
+    TestRunner.TimeProvider = TimeProvider;
     TestRunner.DefaultHookTimeout = PreviousTimeout;
   }
 }
 
 sealed class RecordingTimeProvider : TimeProvider
 {
-  private readonly Lock Gate = new();
+  private readonly Lock Lock = new();
   private readonly List<RecordingTimer> StoredTimers = [];
 
   public int TimerCount
   {
     get
     {
-      lock (Gate)
+      lock (Lock)
       {
         return StoredTimers.Count;
       }
@@ -69,7 +71,7 @@ sealed class RecordingTimeProvider : TimeProvider
 
   public RecordingTimer TimerAt(int index)
   {
-    lock (Gate)
+    lock (Lock)
     {
       return StoredTimers[index];
     }
@@ -77,7 +79,7 @@ sealed class RecordingTimeProvider : TimeProvider
 
   public bool HasLiveTimer()
   {
-    lock (Gate)
+    lock (Lock)
     {
       return StoredTimers.Exists(static timer => !timer.Disposed);
     }
@@ -85,53 +87,50 @@ sealed class RecordingTimeProvider : TimeProvider
 
   public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
   {
-    RecordingTimer timer = new(callback, state);
-    lock (Gate)
+    RecordingTimer recordingTimer = new(callback, state);
+    lock (Lock)
     {
-      StoredTimers.Add(timer);
+      StoredTimers.Add(recordingTimer);
     }
 
-    return timer;
+    return recordingTimer;
   }
 
   public void FireAll()
   {
     RecordingTimer[] snapshot;
-    lock (Gate)
+    lock (Lock)
     {
       snapshot = [.. StoredTimers];
     }
 
-    foreach (RecordingTimer timer in snapshot)
+    foreach (RecordingTimer recordingTimer in snapshot)
     {
-      timer.Fire();
+      recordingTimer.Fire();
     }
   }
 }
 
 sealed class RecordingTimer : ITimer
 {
-  private readonly Lock Gate = new();
-  private readonly TimerCallback Callback;
+  private readonly Lock Lock = new();
+  private readonly TimerCallback TimerCallback;
   private readonly object? State;
   private bool IsDisposed;
 
-  public RecordingTimer(TimerCallback callback, object? state)
+  public RecordingTimer(TimerCallback timerCallback, object? state)
   {
-    Callback = callback;
+    TimerCallback = timerCallback;
     State = state;
   }
 
-  /// <summary>
-  /// Runs before the timer callback, so a fault stored here is visible when the timeout is signaled.
-  /// </summary>
   public Action? BeforeFire { get; set; }
 
   public bool Disposed
   {
     get
     {
-      lock (Gate)
+      lock (Lock)
       {
         return IsDisposed;
       }
@@ -140,7 +139,7 @@ sealed class RecordingTimer : ITimer
 
   public void Fire()
   {
-    lock (Gate)
+    lock (Lock)
     {
       if (IsDisposed)
       {
@@ -151,11 +150,10 @@ sealed class RecordingTimer : ITimer
     BeforeFire?.Invoke();
     try
     {
-      Callback(State);
+      TimerCallback(State);
     }
     catch (ObjectDisposedException)
     {
-      // The wait already observed the stored fault and disposed the source.
     }
   }
 
@@ -163,7 +161,7 @@ sealed class RecordingTimer : ITimer
 
   public void Dispose()
   {
-    lock (Gate)
+    lock (Lock)
     {
       IsDisposed = true;
     }
@@ -178,14 +176,14 @@ sealed class RecordingTimer : ITimer
 
 sealed class LineListener : TraceListener
 {
-  private readonly Lock Gate = new();
+  private readonly Lock Lock = new();
   private string Buffer = "";
 
   public string Text
   {
     get
     {
-      lock (Gate)
+      lock (Lock)
       {
         return Buffer;
       }
@@ -194,7 +192,7 @@ sealed class LineListener : TraceListener
 
   public override void Write(string? message)
   {
-    lock (Gate)
+    lock (Lock)
     {
       Buffer += message;
     }
@@ -202,7 +200,7 @@ sealed class LineListener : TraceListener
 
   public override void WriteLine(string? message)
   {
-    lock (Gate)
+    lock (Lock)
     {
       Buffer += message;
     }
@@ -232,14 +230,14 @@ public class ThrowsTimeoutFixture
 
 public class LateFaultFixture
 {
-  public static TaskCompletionSource Gate = Gates.New();
+  public static TaskCompletionSource TaskCompletionSource = Gates.New();
 
-  public static void Reset() => Gate = Gates.New();
+  public static void Reset() => TaskCompletionSource = Gates.New();
 
   [Timeout(60_000)]
   public static async Task Only()
   {
-    await Gate.Task;
+    await TaskCompletionSource.Task;
     throw new InvalidOperationException("late boom");
   }
 }
@@ -247,18 +245,18 @@ public class LateFaultFixture
 [Timeout(60_000)]
 public class SetupHangFixture
 {
-  public static TaskCompletionSource Gate = Gates.New();
+  public static TaskCompletionSource TaskCompletionSource = Gates.New();
   public static int Body;
   public static int CleanUpCount;
 
   public static void Reset()
   {
-    Gate = Gates.New();
+    TaskCompletionSource = Gates.New();
     Body = 0;
     CleanUpCount = 0;
   }
 
-  public static async Task Setup() => await Gate.Task;
+  public static async Task Setup() => await TaskCompletionSource.Task;
 
   public static async Task CleanUp()
   {
@@ -275,16 +273,16 @@ public class SetupHangFixture
 
 public class CleanUpHangFixture
 {
-  public static TaskCompletionSource Gate = Gates.New();
+  public static TaskCompletionSource TaskCompletionSource = Gates.New();
   public static int Body;
 
   public static void Reset()
   {
-    Gate = Gates.New();
+    TaskCompletionSource = Gates.New();
     Body = 0;
   }
 
-  public static async Task CleanUp() => await Gate.Task;
+  public static async Task CleanUp() => await TaskCompletionSource.Task;
 
   public static async Task Only()
   {
@@ -296,16 +294,16 @@ public class CleanUpHangFixture
 [Timeout(60_000)]
 public class SetupOnceHangFixture
 {
-  public static TaskCompletionSource Gate = Gates.New();
+  public static TaskCompletionSource TaskCompletionSource = Gates.New();
   public static int Body;
 
   public static void Reset()
   {
-    Gate = Gates.New();
+    TaskCompletionSource = Gates.New();
     Body = 0;
   }
 
-  public static async Task SetupOnce() => await Gate.Task;
+  public static async Task SetupOnce() => await TaskCompletionSource.Task;
 
   public static async Task One()
   {
@@ -323,13 +321,13 @@ public class SetupOnceHangFixture
 [Timeout(60_000)]
 public class CleanUpOnceHangFixture
 {
-  public static TaskCompletionSource Gate = Gates.New();
+  public static TaskCompletionSource TaskCompletionSource = Gates.New();
 
   public static int Entered;
 
   public static void Reset()
   {
-    Gate = Gates.New();
+    TaskCompletionSource = Gates.New();
     Entered = 0;
   }
 
@@ -338,7 +336,7 @@ public class CleanUpOnceHangFixture
   public static async Task CleanUpOnce()
   {
     Entered++;
-    await Gate.Task;
+    await TaskCompletionSource.Task;
   }
 
   public static async Task Only() => await Task.CompletedTask;
@@ -346,27 +344,27 @@ public class CleanUpOnceHangFixture
 
 public sealed class CreateHangFixture : IAsyncDisposable
 {
-  public static TaskCompletionSource Gate = Gates.New();
-  public static TaskCompletionSource Disposed = Gates.New();
+  public static TaskCompletionSource GateTaskCompletionSource = Gates.New();
+  public static TaskCompletionSource DisposedTaskCompletionSource = Gates.New();
   public static int Started;
 
   public static void Reset()
   {
-    Gate = Gates.New();
-    Disposed = Gates.New();
+    GateTaskCompletionSource = Gates.New();
+    DisposedTaskCompletionSource = Gates.New();
     Started = 0;
   }
 
   public static async Task<CreateHangFixture> CreateAsync()
   {
     Started++;
-    await Gate.Task;
+    await GateTaskCompletionSource.Task;
     return new CreateHangFixture();
   }
 
   public ValueTask DisposeAsync()
   {
-    Disposed.TrySetResult();
+    DisposedTaskCompletionSource.TrySetResult();
     return ValueTask.CompletedTask;
   }
 }
@@ -382,22 +380,22 @@ public class UsesCreateHangFixture
 
 public class FaultAtFireFixture
 {
-  public static TaskCompletionSource Gate = new();
+  public static TaskCompletionSource TaskCompletionSource = new();
 
-  public static void Reset() => Gate = new();
+  public static void Reset() => TaskCompletionSource = new();
 
   [Timeout(60_000)]
-  public static async Task Only() => await Gate.Task;
+  public static async Task Only() => await TaskCompletionSource.Task;
 }
 
 public sealed class RetryAfterTimeoutFixture : IAsyncDisposable
 {
-  public static TaskCompletionSource Gate = Gates.New();
+  public static TaskCompletionSource TaskCompletionSource = Gates.New();
   public static int Started;
 
   public static void Reset()
   {
-    Gate = Gates.New();
+    TaskCompletionSource = Gates.New();
     Started = 0;
   }
 
@@ -406,7 +404,7 @@ public sealed class RetryAfterTimeoutFixture : IAsyncDisposable
     int attempt = Interlocked.Increment(ref Started);
     if (attempt == 1)
     {
-      await Gate.Task;
+      await TaskCompletionSource.Task;
     }
 
     return new RetryAfterTimeoutFixture();
@@ -428,8 +426,8 @@ public class RetriesCreateFixture
 {
   public static async Task Second()
   {
-    RetryAfterTimeoutFixture fixture = await SessionFixture.GetAsync<RetryAfterTimeoutFixture>();
-    fixture.ShouldNotBeNull();
+    RetryAfterTimeoutFixture retryAfterTimeoutFixture = await SessionFixture.GetAsync<RetryAfterTimeoutFixture>();
+    retryAfterTimeoutFixture.ShouldNotBeNull();
   }
 }
 

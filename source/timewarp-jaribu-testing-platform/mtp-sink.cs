@@ -21,12 +21,13 @@ namespace TimeWarp.Jaribu.TestingPlatform;
 // Failed, Timeout, and Error with a null exception use one message that says
 // the core supplied no exception. That message is the exception text.
 // A resolved PDB path is also written onto the current Jaribu span.
+
+// Always publish InProgress on start so skip/fail short-circuits are not
+// double-counted as terminal states (start + complete both Skipped → #22).
+// MTP0001 marks this property obsolete and prefers a thrown OperationCanceledException.
+// The 2.3.3 host still reads the property for the summary and the exit code.
 #endregion
 
-/// <summary>
-/// Sink implementation that publishes test results to Microsoft.Testing.Platform's IMessageBus.
-/// Translates TestNodeInfo lifecycle events into TestNodeUpdateMessage publications.
-/// </summary>
 internal sealed class MtpSink : ITestResultSink
 {
   private readonly IDataProducer DataProducer;
@@ -47,51 +48,37 @@ internal sealed class MtpSink : ITestResultSink
     SessionUid = sessionUid;
   }
 
-  /// <inheritdoc />
-  /// <exception cref="ArgumentNullException"><paramref name="node"/> is null.</exception>
   public Task OnTestDiscoveredAsync(TestNodeInfo node)
   {
     ArgumentNullException.ThrowIfNull(node);
     return PublishNodeAsync(node);
   }
 
-  /// <inheritdoc />
-  /// <exception cref="ArgumentNullException"><paramref name="node"/> is null.</exception>
   public Task OnTestStartedAsync(TestNodeInfo node)
   {
     ArgumentNullException.ThrowIfNull(node);
-    // Always publish InProgress on start so skip/fail short-circuits are not
-    // double-counted as terminal states (start + complete both Skipped → #22).
-    TestNodeInfo inProgress = node with
+    TestNodeInfo testNodeInfo = node with
     {
       State = TestNodeState.InProgress,
       Duration = null,
       Exception = null,
       Message = null
     };
-    return PublishNodeAsync(inProgress);
+    return PublishNodeAsync(testNodeInfo);
   }
 
-  /// <inheritdoc />
-  /// <exception cref="ArgumentNullException"><paramref name="node"/> is null.</exception>
   public Task OnTestCompletedAsync(TestNodeInfo node)
   {
     ArgumentNullException.ThrowIfNull(node);
     return PublishNodeAsync(node);
   }
 
-  /// <inheritdoc />
-  /// <exception cref="ArgumentNullException"><paramref name="className"/> is null.</exception>
   public Task OnRunStartedAsync(string className, string? filterTag = null)
   {
     ArgumentNullException.ThrowIfNull(className);
     return Task.CompletedTask;
   }
 
-  /// <inheritdoc />
-  /// <exception cref="ArgumentNullException">
-  /// <paramref name="stats"/> or <paramref name="results"/> is null.
-  /// </exception>
   public Task OnRunCompletedAsync(TestRunStats stats, IReadOnlyList<TestNodeInfo> results)
   {
     ArgumentNullException.ThrowIfNull(stats);
@@ -99,42 +86,42 @@ internal sealed class MtpSink : ITestResultSink
     return Task.CompletedTask;
   }
 
-  private async Task PublishNodeAsync(TestNodeInfo node)
+  private async Task PublishNodeAsync(TestNodeInfo testNodeInfo)
   {
-    TestNodeStateProperty stateProperty = MapStateToProperty(node);
-    PropertyBag properties = new(stateProperty);
+    TestNodeStateProperty testNodeStateProperty = MapStateToProperty(testNodeInfo);
+    PropertyBag propertyBag = new(testNodeStateProperty);
 
-    if (node.StartTime is DateTimeOffset startTime &&
-        node.EndTime is DateTimeOffset endTime &&
-        node.Duration is TimeSpan duration)
+    if (testNodeInfo.StartTime is DateTimeOffset startTime &&
+        testNodeInfo.EndTime is DateTimeOffset endTime &&
+        testNodeInfo.Duration is TimeSpan duration)
     {
-      properties.Add(new TimingProperty(new TimingInfo(startTime, endTime, duration)));
+      propertyBag.Add(new TimingProperty(new TimingInfo(startTime, endTime, duration)));
     }
 
-    if (node.Method is MethodInfo method)
+    if (testNodeInfo.Method is MethodInfo methodInfo)
     {
-      properties.Add(CreateMethodIdentifier(method));
-      TestFileLocationProperty? location = MethodSourceLocation.TryCreate(method);
-      if (location is not null)
+      propertyBag.Add(CreateMethodIdentifier(methodInfo));
+      TestFileLocationProperty? testFileLocationProperty = MethodSourceLocation.TryCreate(methodInfo);
+      if (testFileLocationProperty is not null)
       {
-        properties.Add(location);
-        JaribuTelemetry.SetSourceFile(location.FilePath);
+        propertyBag.Add(testFileLocationProperty);
+        JaribuTelemetry.SetSourceFile(testFileLocationProperty.FilePath);
       }
     }
 
-    if (node.Tautology is TautologyFinding tautology)
+    if (testNodeInfo.Tautology is TautologyFinding tautologyFinding)
     {
-      AddTautology(properties, tautology);
+      AddTautology(propertyBag, tautologyFinding);
     }
 
-    if (node.Parameters is { Count: > 0 } parameters)
+    if (testNodeInfo.Parameters is { Count: > 0 } parameters)
     {
       for (int index = 0; index < parameters.Count; index++)
       {
         string key = string.Concat(
           MtpTreeFilter.ParameterKeyPrefix,
           index.ToString(CultureInfo.InvariantCulture));
-        properties.Add(new TestMetadataProperty(key, MtpNodeMetadata.FormatParameter(parameters[index])));
+        propertyBag.Add(new TestMetadataProperty(key, MtpNodeMetadata.FormatParameter(parameters[index])));
       }
     }
 
@@ -146,87 +133,85 @@ internal sealed class MtpSink : ITestResultSink
         sessionUid: SessionUid,
         testNode: new TestNode
         {
-          Uid = new TestNodeUid(node.Uid),
-          DisplayName = node.DisplayName,
-          Properties = properties
+          Uid = new TestNodeUid(testNodeInfo.Uid),
+          DisplayName = testNodeInfo.DisplayName,
+          Properties = propertyBag
         }
       )
     ).ConfigureAwait(false);
   }
 
-  private static void AddTautology(PropertyBag properties, TautologyFinding tautology)
+  private static void AddTautology(PropertyBag propertyBag, TautologyFinding tautologyFinding)
   {
-    properties.Add(new TestMetadataProperty("jaribu.tautology.covered", tautology.Covered.ToString(CultureInfo.InvariantCulture)));
-    properties.Add(new TestMetadataProperty("jaribu.tautology.proven", tautology.Proven.ToString(CultureInfo.InvariantCulture)));
-    properties.Add(new TestMetadataProperty(
+    propertyBag.Add(new TestMetadataProperty("jaribu.tautology.covered", tautologyFinding.Covered.ToString(CultureInfo.InvariantCulture)));
+    propertyBag.Add(new TestMetadataProperty("jaribu.tautology.proven", tautologyFinding.Proven.ToString(CultureInfo.InvariantCulture)));
+    propertyBag.Add(new TestMetadataProperty(
       "jaribu.tautology.seconds",
-      tautology.Seconds.ToString("F3", CultureInfo.InvariantCulture)));
-    properties.Add(new TestMetadataProperty(
+      tautologyFinding.Seconds.ToString("F3", CultureInfo.InvariantCulture)));
+    propertyBag.Add(new TestMetadataProperty(
       "jaribu.tautology.killsPerSecond",
-      tautology.KillsPerSecond.ToString("F2", CultureInfo.InvariantCulture)));
-    properties.Add(new TestMetadataProperty("jaribu.tautology.rule", tautology.Rule));
-    properties.Add(new TestMetadataProperty("jaribu.tautology.reason", tautology.Reason));
-    properties.Add(new TestMetadataProperty("jaribu.tautology.location", tautology.Location));
+      tautologyFinding.KillsPerSecond.ToString("F2", CultureInfo.InvariantCulture)));
+    propertyBag.Add(new TestMetadataProperty("jaribu.tautology.rule", tautologyFinding.Rule));
+    propertyBag.Add(new TestMetadataProperty("jaribu.tautology.reason", tautologyFinding.Reason));
+    propertyBag.Add(new TestMetadataProperty("jaribu.tautology.location", tautologyFinding.Location));
   }
 
-  private static TestNodeStateProperty MapStateToProperty(TestNodeInfo node)
-    => node.State switch
+  private static TestNodeStateProperty MapStateToProperty(TestNodeInfo testNodeInfo)
+    => testNodeInfo.State switch
     {
       TestNodeState.Discovered => DiscoveredTestNodeStateProperty.CachedInstance,
       TestNodeState.InProgress => InProgressTestNodeStateProperty.CachedInstance,
       TestNodeState.Passed => PassedTestNodeStateProperty.CachedInstance,
-      TestNodeState.Skipped => new SkippedTestNodeStateProperty(node.Message),
+      TestNodeState.Skipped => new SkippedTestNodeStateProperty(testNodeInfo.Message),
       TestNodeState.Failed => new FailedTestNodeStateProperty
       (
-        node.Exception ?? MissingFailureException(node),
-        node.Message
+        testNodeInfo.Exception ?? MissingFailureException(testNodeInfo),
+        testNodeInfo.Message
       ),
       TestNodeState.Timeout => new TimeoutTestNodeStateProperty
       (
-        node.Exception ?? MissingFailureException(node),
-        node.Message
+        testNodeInfo.Exception ?? MissingFailureException(testNodeInfo),
+        testNodeInfo.Message
       ),
       TestNodeState.Error => new ErrorTestNodeStateProperty
       (
-        node.Exception ?? MissingFailureException(node),
-        node.Message
+        testNodeInfo.Exception ?? MissingFailureException(testNodeInfo),
+        testNodeInfo.Message
       ),
-      TestNodeState.Cancelled => CancelledProperty(node),
+      TestNodeState.Cancelled => CancelledProperty(testNodeInfo),
       _ => new ErrorTestNodeStateProperty
       (
-        new InvalidOperationException($"Unknown test state: {node.State}")
+        new InvalidOperationException($"Unknown test state: {testNodeInfo.State}")
       )
     };
 
-  // MTP0001 marks this property obsolete and prefers a thrown OperationCanceledException.
-  // The 2.3.3 host still reads the property for the summary and the exit code.
 #pragma warning disable MTP0001 // Publishing Cancelled is the report. A throw would add a second Error node.
-  private static InvalidOperationException MissingFailureException(TestNodeInfo node)
+  private static InvalidOperationException MissingFailureException(TestNodeInfo testNodeInfo)
   {
-    string detail = string.IsNullOrWhiteSpace(node.Message)
-      ? $"Jaribu reported {node.State} for '{node.Uid}' and supplied no exception."
-      : $"Jaribu reported {node.State} for '{node.Uid}' and supplied no exception. {node.Message}";
+    string detail = string.IsNullOrWhiteSpace(testNodeInfo.Message)
+      ? $"Jaribu reported {testNodeInfo.State} for '{testNodeInfo.Uid}' and supplied no exception."
+      : $"Jaribu reported {testNodeInfo.State} for '{testNodeInfo.Uid}' and supplied no exception. {testNodeInfo.Message}";
     return new InvalidOperationException(detail);
   }
 
-  private static CancelledTestNodeStateProperty CancelledProperty(TestNodeInfo node)
+  private static CancelledTestNodeStateProperty CancelledProperty(TestNodeInfo testNodeInfo)
   {
     return new CancelledTestNodeStateProperty(
-      node.Exception ?? new OperationCanceledException(
-        node.Message ?? $"Jaribu reported Cancelled for '{node.Uid}' and supplied no exception."),
-      node.Message);
+      testNodeInfo.Exception ?? new OperationCanceledException(
+        testNodeInfo.Message ?? $"Jaribu reported Cancelled for '{testNodeInfo.Uid}' and supplied no exception."),
+      testNodeInfo.Message);
   }
 #pragma warning restore MTP0001
 
-  private static TestMethodIdentifierProperty CreateMethodIdentifier(MethodInfo method)
+  private static TestMethodIdentifierProperty CreateMethodIdentifier(MethodInfo methodInfo)
   {
-    Type? declaringType = method.DeclaringType;
+    Type? declaringType = methodInfo.DeclaringType;
     string assemblyFullName = declaringType?.Assembly.FullName
-      ?? method.Module.Assembly.FullName
+      ?? methodInfo.Module.Assembly.FullName
       ?? string.Empty;
     string namespaceName = declaringType?.Namespace ?? string.Empty;
     string typeName = declaringType is null ? string.Empty : MtpNodeMetadata.MetadataTypeName(declaringType);
-    ParameterInfo[] parameters = method.GetParameters();
+    ParameterInfo[] parameters = methodInfo.GetParameters();
     string[] parameterTypeFullNames = new string[parameters.Length];
     for (int index = 0; index < parameters.Length; index++)
     {
@@ -234,13 +219,13 @@ internal sealed class MtpSink : ITestResultSink
       parameterTypeFullNames[index] = parameterType.FullName ?? parameterType.Name;
     }
 
-    string returnTypeFullName = method.ReturnType.FullName ?? method.ReturnType.Name;
+    string returnTypeFullName = methodInfo.ReturnType.FullName ?? methodInfo.ReturnType.Name;
     return new TestMethodIdentifierProperty(
       assemblyFullName,
       namespaceName,
       typeName,
-      method.Name,
-      method.GetGenericArguments().Length,
+      methodInfo.Name,
+      methodInfo.GetGenericArguments().Length,
       parameterTypeFullNames,
       returnTypeFullName);
   }

@@ -12,7 +12,6 @@ namespace TestRunner_;
 using System.Net;
 using System.Net.Sockets;
 
-  /// <summary>Pass, fail, skip, timeout, and two input rows.</summary>
   public class TelemetrySpanFixture
   {
     public static Task SetupOnce() => Task.CompletedTask;
@@ -54,7 +53,6 @@ using System.Net.Sockets;
     }
   }
 
-  /// <summary>Async SetupOnce that faults after it yields.</summary>
   public class TelemetryFaultingSetupOnceFixture
   {
     public static async Task SetupOnce()
@@ -69,7 +67,6 @@ using System.Net.Sockets;
     }
   }
 
-  /// <summary>One passing test used to read the parent trace.</summary>
   public class TelemetryParentFixture
   {
     public static async Task Should_Pass()
@@ -78,23 +75,22 @@ using System.Net.Sockets;
     }
   }
 
-  /// <summary>Blocks until the meta-test cancels the run.</summary>
   public class TelemetryCancelFixture
   {
-    public static TaskCompletionSource<bool> Entered { get; private set; } = NewSource();
+    public static TaskCompletionSource<bool> EnteredTaskCompletionSource { get; private set; } = NewSource();
 
-    public static TaskCompletionSource<bool> Release { get; private set; } = NewSource();
+    public static TaskCompletionSource<bool> ReleaseTaskCompletionSource { get; private set; } = NewSource();
 
     public static void Reset()
     {
-      Entered = NewSource();
-      Release = NewSource();
+      EnteredTaskCompletionSource = NewSource();
+      ReleaseTaskCompletionSource = NewSource();
     }
 
     public static async Task Should_Wait()
     {
-      Entered.TrySetResult(true);
-      await Release.Task;
+      EnteredTaskCompletionSource.TrySetResult(true);
+      await ReleaseTaskCompletionSource.Task;
     }
 
     private static TaskCompletionSource<bool> NewSource()
@@ -105,24 +101,24 @@ using System.Net.Sockets;
 
   internal sealed class TelemetryCapture : IDisposable
   {
-    private readonly ActivityListener Listener;
+    private readonly ActivityListener ActivityListener;
     private readonly object Gate = new();
 
     public TelemetryCapture()
     {
-      Listener = new ActivityListener
+      ActivityListener = new ActivityListener
       {
         ShouldListenTo = static source => source.Name == JaribuTelemetry.ActivitySourceName,
         Sample = static (ref ActivityCreationOptions<ActivityContext> _) =>
           ActivitySamplingResult.AllDataAndRecorded,
         ActivityStopped = OnStopped
       };
-      ActivitySource.AddActivityListener(Listener);
+      ActivitySource.AddActivityListener(ActivityListener);
     }
 
     public List<CapturedSpan> Spans { get; } = [];
 
-    public void Dispose() => Listener.Dispose();
+    public void Dispose() => ActivityListener.Dispose();
 
     public List<CapturedSpan> ForClass(string className)
     {
@@ -156,15 +152,15 @@ using System.Net.Sockets;
     private void OnStopped(Activity activity)
     {
       Dictionary<string, string> tags = [];
-      foreach (KeyValuePair<string, object?> tag in activity.TagObjects)
+      foreach (KeyValuePair<string, object?> keyValuePair in activity.TagObjects)
       {
-        if (tag.Value is not null)
+        if (keyValuePair.Value is not null)
         {
-          tags[tag.Key] = Convert.ToString(tag.Value, CultureInfo.InvariantCulture) ?? string.Empty;
+          tags[keyValuePair.Key] = Convert.ToString(keyValuePair.Value, CultureInfo.InvariantCulture) ?? string.Empty;
         }
       }
 
-      CapturedSpan span = new(
+      CapturedSpan capturedSpan = new(
         activity.DisplayName,
         activity.SpanId.ToHexString(),
         activity.ParentSpanId.ToHexString(),
@@ -173,7 +169,7 @@ using System.Net.Sockets;
         tags);
       lock (Gate)
       {
-        Spans.Add(span);
+        Spans.Add(capturedSpan);
       }
     }
   }
@@ -183,18 +179,18 @@ using System.Net.Sockets;
     string SpanId,
     string ParentSpanId,
     string TraceId,
-    ActivityStatusCode Status,
+    ActivityStatusCode activityStatusCode,
     Dictionary<string, string> Tags);
 
   internal sealed class TelemetryListener : IDisposable
   {
-    private readonly HttpListener Listener;
+    private readonly HttpListener HttpListener;
     private readonly List<byte> Body = [];
     private readonly object Gate = new();
 
-    private TelemetryListener(HttpListener listener, int port)
+    private TelemetryListener(HttpListener httpListener, int port)
     {
-      Listener = listener;
+      HttpListener = httpListener;
       Endpoint = $"http://127.0.0.1:{port.ToString(CultureInfo.InvariantCulture)}";
       _ = AcceptAsync();
     }
@@ -203,22 +199,22 @@ using System.Net.Sockets;
 
     public static TelemetryListener Start()
     {
-      using TcpListener tcp = new(IPAddress.Loopback, 0);
-      tcp.Start();
-      int port = ((IPEndPoint)tcp.LocalEndpoint).Port;
-      tcp.Stop();
-      HttpListener? listener = new();
+      using TcpListener tcpListener = new(IPAddress.Loopback, 0);
+      tcpListener.Start();
+      int port = ((IPEndPoint)tcpListener.LocalEndpoint).Port;
+      tcpListener.Stop();
+      HttpListener? httpListener = new();
       try
       {
-        listener.Prefixes.Add($"http://127.0.0.1:{port.ToString(CultureInfo.InvariantCulture)}/");
-        listener.Start();
-        TelemetryListener started = new(listener, port);
-        listener = null;
-        return started;
+        httpListener.Prefixes.Add($"http://127.0.0.1:{port.ToString(CultureInfo.InvariantCulture)}/");
+        httpListener.Start();
+        TelemetryListener telemetryListener = new(httpListener, port);
+        httpListener = null;
+        return telemetryListener;
       }
       finally
       {
-        listener?.Close();
+        httpListener?.Close();
       }
     }
 
@@ -232,21 +228,21 @@ using System.Net.Sockets;
 
     private async Task AcceptAsync()
     {
-      while (Listener.IsListening)
+      while (HttpListener.IsListening)
       {
         try
         {
-          HttpListenerContext context = await Listener.GetContextAsync();
-          using MemoryStream copy = new();
-          await context.Request.InputStream.CopyToAsync(copy);
-          context.Response.StatusCode = 200;
-          context.Response.Close();
+          HttpListenerContext httpListenerContext = await HttpListener.GetContextAsync();
+          using MemoryStream memoryStream = new();
+          await httpListenerContext.Request.InputStream.CopyToAsync(memoryStream);
+          httpListenerContext.Response.StatusCode = 200;
+          httpListenerContext.Response.Close();
           lock (Gate)
           {
-            Body.AddRange(copy.ToArray());
+            Body.AddRange(memoryStream.ToArray());
           }
         }
-        catch (Exception) when (!Listener.IsListening)
+        catch (Exception) when (!HttpListener.IsListening)
         {
           break;
         }
@@ -255,7 +251,7 @@ using System.Net.Sockets;
 
     public void Dispose()
     {
-      Listener.Stop();
-      Listener.Close();
+      HttpListener.Stop();
+      HttpListener.Close();
     }
   }

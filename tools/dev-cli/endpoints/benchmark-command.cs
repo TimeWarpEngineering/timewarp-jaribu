@@ -57,9 +57,9 @@ internal sealed class BenchmarkCommand : ICommand<Unit>
           command.SkipInProcess,
           ct);
       }
-      catch (InvalidOperationException ex)
+      catch (InvalidOperationException invalidOperationException)
       {
-        Terminal.WriteErrorLine(ex.Message);
+        Terminal.WriteErrorLine(invalidOperationException.Message);
         Environment.ExitCode = 1;
       }
 

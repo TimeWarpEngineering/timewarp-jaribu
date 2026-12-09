@@ -15,48 +15,38 @@ namespace TimeWarp.Jaribu;
 // A broken prefix matches every overload of the claimed member.
 // The probe types themselves are not instrumented, so Enter cannot recurse.
 // Seen and the entry list are guarded because a test may enter from several tasks.
+
+// The runner awaits the test through one helper. That frame and everything
+// it calls sit on the runner flow, so they must not become the claim.
+// The test's continuations captured IgnoredDepth 0 before the push.
+// An unrelated loaded assembly can fail reflection. It is not the probe signal.
 #endregion
 
-/// <summary>
-/// In-process hook the instrumented build calls on method entry.
-/// </summary>
 public static class TautologyProbe
 {
-  private static readonly AsyncLocal<Scope?> Ambient = new();
-  private static readonly AsyncLocal<int> FlowDepth = new();
-  private static readonly AsyncLocal<int> IgnoredDepth = new();
+  private static readonly AsyncLocal<Scope?> AmbientAsyncLocal = new();
+  private static readonly AsyncLocal<int> FlowDepthAsyncLocal = new();
+  private static readonly AsyncLocal<int> IgnoredDepthAsyncLocal = new();
   private static bool InstrumentedSeen;
 
-  /// <summary>One recorded entry and how deep it sat under the test.</summary>
   internal readonly record struct Hit(string Token, int Depth);
 
-  /// <summary>
-  /// Records <paramref name="token"/> and throws <see cref="ProbeBrokenException"/> when that member is broken.
-  /// A null scope returns without touching the token. Depth still advances while a scope is active
-  /// so <see cref="Leave"/> stays paired when recording is paused.
-  /// </summary>
-  /// <param name="token">
-  /// <c>Assembly|Namespace.Type.Method(parameter types)</c> written by the instrumenter.
-  /// </param>
   public static void Enter(string token)
   {
-    Scope? scope = Ambient.Value;
+    Scope? scope = AmbientAsyncLocal.Value;
     if (scope is null)
     {
       return;
     }
 
-    int depth = FlowDepth.Value + 1;
-    FlowDepth.Value = depth;
+    int depth = FlowDepthAsyncLocal.Value + 1;
+    FlowDepthAsyncLocal.Value = depth;
     if (token is null)
     {
       return;
     }
 
-    // The runner awaits the test through one helper. That frame and everything
-    // it calls sit on the runner flow, so they must not become the claim.
-    // The test's continuations captured IgnoredDepth 0 before the push.
-    int ignored = IgnoredDepth.Value;
+    int ignored = IgnoredDepthAsyncLocal.Value;
     if (ignored != 0 && depth >= ignored)
     {
       return;
@@ -78,33 +68,27 @@ public static class TautologyProbe
     }
   }
 
-  /// <summary>
-  /// Drops one frame of depth after an instrumented method returns or throws.
-  /// A null scope does nothing, matching an <see cref="Enter"/> that returned immediately.
-  /// </summary>
   public static void Leave()
   {
-    if (Ambient.Value is null)
+    if (AmbientAsyncLocal.Value is null)
     {
       return;
     }
 
-    int depth = FlowDepth.Value;
+    int depth = FlowDepthAsyncLocal.Value;
     if (depth > 0)
     {
-      FlowDepth.Value = depth - 1;
+      FlowDepthAsyncLocal.Value = depth - 1;
     }
   }
 
-  /// <summary>True when this async flow has a coverage or prove scope.</summary>
-  internal static bool IsActive => Ambient.Value is not null;
+  internal static bool IsActive => AmbientAsyncLocal.Value is not null;
 
-  /// <summary>True when the active scope is recording the test body.</summary>
   internal static bool IsRecording
   {
     get
     {
-      if (Ambient.Value is not Scope scope)
+      if (AmbientAsyncLocal.Value is not Scope scope)
       {
         return false;
       }
@@ -116,24 +100,18 @@ public static class TautologyProbe
     }
   }
 
-  /// <summary>
-  /// Ignores the next instrumented frame on this flow. Returns the previous depth so the caller can restore it.
-  /// Zero means no frame is ignored.
-  /// </summary>
   internal static int PushIgnoredFrame()
   {
-    int previous = IgnoredDepth.Value;
-    IgnoredDepth.Value = FlowDepth.Value + 1;
+    int previous = IgnoredDepthAsyncLocal.Value;
+    IgnoredDepthAsyncLocal.Value = FlowDepthAsyncLocal.Value + 1;
     return previous;
   }
 
-  /// <summary>Restores the ignored frame from <see cref="PushIgnoredFrame"/>.</summary>
-  internal static void PopIgnoredFrame(int previous) => IgnoredDepth.Value = previous;
+  internal static void PopIgnoredFrame(int previous) => IgnoredDepthAsyncLocal.Value = previous;
 
-  /// <summary>Turns body recording on or off. Setup and cleanup stay off.</summary>
   internal static void SetRecording(bool recording)
   {
-    if (Ambient.Value is Scope scope)
+    if (AmbientAsyncLocal.Value is Scope scope)
     {
       lock (scope.Gate)
       {
@@ -142,29 +120,23 @@ public static class TautologyProbe
     }
   }
 
-  /// <summary>Pushes a scope for one test attempt. The caller pops it.</summary>
   internal static Scope Push(IReadOnlyList<string>? brokenPrefixes)
   {
     Scope scope = new()
     {
-      Previous = Ambient.Value,
+      PreviousScope = AmbientAsyncLocal.Value,
       BrokenPrefixes = brokenPrefixes
     };
-    Ambient.Value = scope;
+    AmbientAsyncLocal.Value = scope;
     return scope;
   }
 
-  /// <summary>Restores the scope that was active before <paramref name="scope"/>.</summary>
   internal static void Pop(Scope scope)
   {
     ArgumentNullException.ThrowIfNull(scope);
-    Ambient.Value = scope.Previous;
+    AmbientAsyncLocal.Value = scope.PreviousScope;
   }
 
-  /// <summary>
-  /// True when a loaded assembly carries <see cref="InstrumentedAssemblyAttribute"/>.
-  /// A true result is remembered. A false result is checked again after more assemblies load.
-  /// </summary>
   internal static bool AnyInstrumented()
   {
     if (InstrumentedSeen)
@@ -188,17 +160,15 @@ public static class TautologyProbe
         or ReflectionTypeLoadException
         or BadImageFormatException)
       {
-        // An unrelated loaded assembly can fail reflection. It is not the probe signal.
       }
     }
 
     return false;
   }
 
-  /// <summary>One test attempt's hits and break prefixes.</summary>
   internal sealed class Scope
   {
-    public Scope? Previous { get; init; }
+    public Scope? PreviousScope { get; init; }
 
     public bool Recording { get; set; }
 

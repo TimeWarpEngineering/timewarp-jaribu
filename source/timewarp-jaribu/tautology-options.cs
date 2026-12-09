@@ -13,41 +13,25 @@ namespace TimeWarp.Jaribu;
 // explicitly, and a null argument inside a run stays off.
 #endregion
 
-/// <summary>
-/// Coverage, prove mode, and strict-failure switches for one run.
-/// </summary>
-/// <param name="CollectCoverage">Record production methods each test enters.</param>
-/// <param name="Prove">Break each claim and require the test to fail, then pass again.</param>
-/// <param name="Strict">Turn unproven and zero-coverage tests into failures.</param>
-/// <param name="RequireClaims">Fail or warn when a test has no <see cref="ProvesAttribute"/>.</param>
 public sealed record TautologyOptions(
   bool CollectCoverage = false,
   bool Prove = false,
   bool Strict = false,
   bool RequireClaims = false)
 {
-  /// <summary>Environment variable that turns on per-test coverage.</summary>
   public const string CoverageVariableName = "JARIBU_PER_TEST_COVERAGE";
 
-  /// <summary>Environment variable that turns on prove mode.</summary>
   public const string ProveVariableName = "JARIBU_PROVE";
 
-  /// <summary>Environment variable that turns warnings into failures.</summary>
   public const string StrictVariableName = "JARIBU_STRICT_TAUTOLOGY";
 
-  /// <summary>Environment variable that requires a <see cref="ProvesAttribute"/> on every test.</summary>
   public const string RequireClaimsVariableName = "JARIBU_REQUIRE_CLAIMS";
 
-  /// <summary>All switches off.</summary>
+  [global::TimeWarp.Jaribu.TypeStemIdentifier("Shipped name")]
   public static TautologyOptions Off { get; } = new();
 
-  /// <summary>True when the run should score tautology at all.</summary>
   public bool Enabled => CollectCoverage || Prove || Strict || RequireClaims;
 
-  /// <summary>
-  /// Turns coverage on when prove or strict mode needs it.
-  /// </summary>
-  /// <returns>Options a run can execute.</returns>
   public TautologyOptions Normalize()
   {
     if (!Enabled)
@@ -58,10 +42,6 @@ public sealed record TautologyOptions(
     return this with { CollectCoverage = true };
   }
 
-  /// <summary>
-  /// Reads environment variables and assembly markers. An unset variable and a missing marker stay off.
-  /// </summary>
-  /// <returns>Normalized options for the outer run.</returns>
   public static TautologyOptions Resolve()
   {
     bool coverage = Flag(CoverageVariableName) || HasAttribute<PerTestCoverageAttribute>();
@@ -71,15 +51,11 @@ public sealed record TautologyOptions(
     return new TautologyOptions(coverage, prove, strict, require).Normalize();
   }
 
-  /// <summary>
-  /// Returns <paramref name="requested"/> when the caller passed it.
-  /// The outer run resolves the environment. A nested run with a null argument stays off.
-  /// </summary>
-  internal static TautologyOptions ForRun(TautologyOptions? requested, int depth)
+  internal static TautologyOptions ForRun(TautologyOptions? tautologyOptions, int depth)
   {
-    if (requested is not null)
+    if (tautologyOptions is not null)
     {
-      return requested.Normalize();
+      return tautologyOptions.Normalize();
     }
 
     if (depth > 0)
@@ -98,15 +74,15 @@ public sealed record TautologyOptions(
 
   private static bool HasAttribute<T>() where T : Attribute
   {
-    Assembly? entry = Assembly.GetEntryAssembly();
-    if (entry is null)
+    Assembly? assembly = Assembly.GetEntryAssembly();
+    if (assembly is null)
     {
       return false;
     }
 
     try
     {
-      return entry.GetCustomAttributes(typeof(T), inherit: false).Length > 0;
+      return assembly.GetCustomAttributes(typeof(T), inherit: false).Length > 0;
     }
     catch (Exception exception) when (exception is FileNotFoundException
       or FileLoadException

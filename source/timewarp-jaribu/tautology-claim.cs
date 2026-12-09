@@ -4,56 +4,42 @@ namespace TimeWarp.Jaribu;
 // Turns a [Proves] pair, or a covered token, into the prefixes Enter matches.
 #endregion
 
-/// <summary>
-/// One member claim. Each prefix matches every overload the instrumenter emitted for that member.
-/// </summary>
-/// <param name="Display">Type and member, without the parameter list.</param>
-/// <param name="Prefixes"><c>Assembly|Namespace.Type.Member(</c> for each accessor or the method.</param>
 internal readonly record struct TautologyClaim(string Display, IReadOnlyList<string> Prefixes)
 {
-  private const BindingFlags Flags =
+  private const BindingFlags BindingFlags =
     BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static;
 
-  /// <summary>
-  /// Builds the prefixes <see cref="ProvesAttribute"/> names.
-  /// A property or event expands to its accessors. A closed generic type uses the generic type definition.
-  /// </summary>
-  /// <returns>False when <paramref name="methodName"/> matches no method, property, or event.</returns>
-  public static bool TryFrom(Type type, string methodName, out TautologyClaim claim, out string error)
+  public static bool TryFrom(Type type, string methodName, out TautologyClaim tautologyClaim, out string error)
   {
     ArgumentNullException.ThrowIfNull(type);
     ArgumentException.ThrowIfNullOrWhiteSpace(methodName);
-    Type declared = OpenType(type);
+    Type declaredType = OpenType(type);
     List<string> prefixes = [];
-    AddMethods(declared, methodName, prefixes);
+    AddMethods(declaredType, methodName, prefixes);
     if (prefixes.Count == 0)
     {
-      AddProperties(declared, methodName, prefixes);
+      AddProperties(declaredType, methodName, prefixes);
     }
 
     if (prefixes.Count == 0)
     {
-      AddEvents(declared, methodName, prefixes);
+      AddEvents(declaredType, methodName, prefixes);
     }
 
     if (prefixes.Count == 0)
     {
-      claim = default;
-      string typeName = declared.FullName ?? declared.Name;
+      tautologyClaim = default;
+      string typeName = declaredType.FullName ?? declaredType.Name;
       error = "'" + typeName + "." + methodName + "' matches no method, property, or event.";
       return false;
     }
 
-    string displayType = declared.FullName ?? declared.Name;
-    claim = new TautologyClaim(displayType + "." + methodName, prefixes);
+    string displayType = declaredType.FullName ?? declaredType.Name;
+    tautologyClaim = new TautologyClaim(displayType + "." + methodName, prefixes);
     error = string.Empty;
     return true;
   }
 
-  /// <summary>
-  /// Builds a claim from an instrumented token.
-  /// Returns null when the token has no assembly bar or parameter list.
-  /// </summary>
   public static TautologyClaim? FromToken(string token)
   {
     ArgumentNullException.ThrowIfNull(token);
@@ -69,59 +55,59 @@ internal readonly record struct TautologyClaim(string Display, IReadOnlyList<str
 
   private static void AddMethods(Type type, string methodName, List<string> prefixes)
   {
-    foreach (MethodInfo method in type.GetMethods(Flags))
+    foreach (MethodInfo methodInfo in type.GetMethods(BindingFlags))
     {
-      if (method.Name != methodName)
+      if (methodInfo.Name != methodName)
       {
         continue;
       }
 
-      AddPrefix(prefixes, method.DeclaringType ?? type, method.Name);
+      AddPrefix(prefixes, methodInfo.DeclaringType ?? type, methodInfo.Name);
     }
   }
 
   private static void AddProperties(Type type, string methodName, List<string> prefixes)
   {
-    foreach (PropertyInfo property in type.GetProperties(Flags))
+    foreach (PropertyInfo propertyInfo in type.GetProperties(BindingFlags))
     {
-      if (property.Name != methodName)
+      if (propertyInfo.Name != methodName)
       {
         continue;
       }
 
-      MethodInfo? getter = property.GetGetMethod(nonPublic: true);
-      MethodInfo? setter = property.GetSetMethod(nonPublic: true);
-      if (getter is not null)
+      MethodInfo? getterMethodInfo = propertyInfo.GetGetMethod(nonPublic: true);
+      MethodInfo? setterMethodInfo = propertyInfo.GetSetMethod(nonPublic: true);
+      if (getterMethodInfo is not null)
       {
-        AddPrefix(prefixes, getter.DeclaringType ?? type, getter.Name);
+        AddPrefix(prefixes, getterMethodInfo.DeclaringType ?? type, getterMethodInfo.Name);
       }
 
-      if (setter is not null)
+      if (setterMethodInfo is not null)
       {
-        AddPrefix(prefixes, setter.DeclaringType ?? type, setter.Name);
+        AddPrefix(prefixes, setterMethodInfo.DeclaringType ?? type, setterMethodInfo.Name);
       }
     }
   }
 
   private static void AddEvents(Type type, string methodName, List<string> prefixes)
   {
-    foreach (EventInfo eventInfo in type.GetEvents(Flags))
+    foreach (EventInfo eventInfo in type.GetEvents(BindingFlags))
     {
       if (eventInfo.Name != methodName)
       {
         continue;
       }
 
-      MethodInfo? add = eventInfo.GetAddMethod(nonPublic: true);
-      MethodInfo? remove = eventInfo.GetRemoveMethod(nonPublic: true);
-      if (add is not null)
+      MethodInfo? addMethodInfo = eventInfo.GetAddMethod(nonPublic: true);
+      MethodInfo? removeMethodInfo = eventInfo.GetRemoveMethod(nonPublic: true);
+      if (addMethodInfo is not null)
       {
-        AddPrefix(prefixes, add.DeclaringType ?? type, add.Name);
+        AddPrefix(prefixes, addMethodInfo.DeclaringType ?? type, addMethodInfo.Name);
       }
 
-      if (remove is not null)
+      if (removeMethodInfo is not null)
       {
-        AddPrefix(prefixes, remove.DeclaringType ?? type, remove.Name);
+        AddPrefix(prefixes, removeMethodInfo.DeclaringType ?? type, removeMethodInfo.Name);
       }
     }
   }
@@ -137,9 +123,9 @@ internal readonly record struct TautologyClaim(string Display, IReadOnlyList<str
 
   private static string PrefixFor(Type type, string memberName)
   {
-    Type declared = OpenType(type);
-    string assembly = declared.Assembly.GetName().Name ?? string.Empty;
-    string typeName = declared.FullName ?? declared.Name;
+    Type declaredType = OpenType(type);
+    string assembly = declaredType.Assembly.GetName().Name ?? string.Empty;
+    string typeName = declaredType.FullName ?? declaredType.Name;
     return assembly + "|" + typeName + "." + memberName + "(";
   }
 

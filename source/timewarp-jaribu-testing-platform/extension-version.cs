@@ -10,9 +10,6 @@ namespace TimeWarp.Jaribu.TestingPlatform;
 // commit suffix after '+' is stripped.
 #endregion
 
-/// <summary>
-/// Informational version shared by the framework extension and the command-line provider.
-/// </summary>
 internal static class ExtensionVersion
 {
   public static string Current { get; } = Read();

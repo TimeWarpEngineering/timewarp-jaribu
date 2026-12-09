@@ -14,14 +14,14 @@ namespace TimeWarp.Jaribu;
 
 internal static partial class InputRowOrder
 {
-  private static object?[] ReadArguments(ref BlobReader reader, MethodInfo method)
+  private static object?[] ReadArguments(ref BlobReader blobReader, MethodInfo methodInfo)
   {
-    if (reader.ReadUInt16() != 1)
+    if (blobReader.ReadUInt16() != 1)
     {
       throw new InvalidOperationException("Custom attribute prolog is not 1.");
     }
 
-    int length = reader.ReadInt32();
+    int length = blobReader.ReadInt32();
     object?[] values;
     if (length == -1)
     {
@@ -36,11 +36,11 @@ internal static partial class InputRowOrder
       values = new object?[length];
       for (int index = 0; index < length; index++)
       {
-        values[index] = ReadBoxed(ref reader, method);
+        values[index] = ReadBoxed(ref blobReader, methodInfo);
       }
     }
 
-    if (reader.ReadUInt16() != 0 || reader.RemainingBytes != 0)
+    if (blobReader.ReadUInt16() != 0 || blobReader.RemainingBytes != 0)
     {
       throw new InvalidOperationException("Custom attribute has unsupported trailing data.");
     }
@@ -48,80 +48,80 @@ internal static partial class InputRowOrder
     return values;
   }
 
-  private static object? ReadBoxed(ref BlobReader reader, MethodInfo method)
+  private static object? ReadBoxed(ref BlobReader blobReader, MethodInfo methodInfo)
   {
-    byte code = reader.ReadByte();
+    byte code = blobReader.ReadByte();
     if (code == 0xFF)
     {
       return null;
     }
 
-    return ReadTyped(ref reader, code, method);
+    return ReadTyped(ref blobReader, code, methodInfo);
   }
 
-  private static object? ReadTyped(ref BlobReader reader, byte code, MethodInfo method)
+  private static object? ReadTyped(ref BlobReader blobReader, byte code, MethodInfo methodInfo)
   {
     switch (code)
     {
       case 0x02:
-        return reader.ReadByte() != 0;
+        return blobReader.ReadByte() != 0;
       case 0x03:
-        return (char)reader.ReadUInt16();
+        return (char)blobReader.ReadUInt16();
       case 0x04:
-        return reader.ReadSByte();
+        return blobReader.ReadSByte();
       case 0x05:
-        return reader.ReadByte();
+        return blobReader.ReadByte();
       case 0x06:
-        return reader.ReadInt16();
+        return blobReader.ReadInt16();
       case 0x07:
-        return reader.ReadUInt16();
+        return blobReader.ReadUInt16();
       case 0x08:
-        return reader.ReadInt32();
+        return blobReader.ReadInt32();
       case 0x09:
-        return reader.ReadUInt32();
+        return blobReader.ReadUInt32();
       case 0x0A:
-        return reader.ReadInt64();
+        return blobReader.ReadInt64();
       case 0x0B:
-        return reader.ReadUInt64();
+        return blobReader.ReadUInt64();
       case 0x0C:
-        return reader.ReadSingle();
+        return blobReader.ReadSingle();
       case 0x0D:
-        return reader.ReadDouble();
+        return blobReader.ReadDouble();
       case 0x0E:
-        return ReadSerString(ref reader);
+        return ReadSerString(ref blobReader);
       case 0x1D:
-        return ReadSzArray(ref reader, method);
+        return ReadSzArray(ref blobReader, methodInfo);
       case 0x50:
-        string? typeName = ReadSerString(ref reader);
+        string? typeName = ReadSerString(ref blobReader);
         if (typeName is null)
         {
           throw new InvalidOperationException("Attribute type name is null.");
         }
 
-        return ResolveType(typeName, method);
+        return ResolveType(typeName, methodInfo);
       case 0x55:
-        return ReadEnum(ref reader, method);
+        return ReadEnum(ref blobReader, methodInfo);
       default:
         throw new InvalidOperationException($"Unsupported attribute element 0x{code:X2}.");
     }
   }
 
-  private static Array ReadSzArray(ref BlobReader reader, MethodInfo method)
+  private static Array ReadSzArray(ref BlobReader blobReader, MethodInfo methodInfo)
   {
-    byte elementCode = reader.ReadByte();
+    byte elementCode = blobReader.ReadByte();
     Type? enumType = null;
     if (elementCode == 0x55)
     {
-      string? enumName = ReadSerString(ref reader);
+      string? enumName = ReadSerString(ref blobReader);
       if (enumName is null)
       {
         throw new InvalidOperationException("Enum array type name is null.");
       }
 
-      enumType = ResolveType(enumName, method);
+      enumType = ResolveType(enumName, methodInfo);
     }
 
-    int length = reader.ReadInt32();
+    int length = blobReader.ReadInt32();
     if (length < 0)
     {
       throw new InvalidOperationException("Attribute array length is negative.");
@@ -132,90 +132,90 @@ internal static partial class InputRowOrder
     for (int index = 0; index < length; index++)
     {
       object? value = elementCode == 0x1C
-        ? ReadBoxed(ref reader, method)
-        : ReadRawElement(ref reader, elementCode, enumType);
+        ? ReadBoxed(ref blobReader, methodInfo)
+        : ReadRawElement(ref blobReader, elementCode, enumType);
       array.SetValue(value, index);
     }
 
     return array;
   }
 
-  private static object? ReadRawElement(ref BlobReader reader, byte code, Type? enumType)
+  private static object? ReadRawElement(ref BlobReader blobReader, byte code, Type? enumType)
   {
     if (enumType is not null)
     {
-      return ReadEnumValue(ref reader, enumType);
+      return ReadEnumValue(ref blobReader, enumType);
     }
 
     return code switch
     {
-      0x02 => reader.ReadByte() != 0,
-      0x03 => (char)reader.ReadUInt16(),
-      0x04 => reader.ReadSByte(),
-      0x05 => reader.ReadByte(),
-      0x06 => reader.ReadInt16(),
-      0x07 => reader.ReadUInt16(),
-      0x08 => reader.ReadInt32(),
-      0x09 => reader.ReadUInt32(),
-      0x0A => reader.ReadInt64(),
-      0x0B => reader.ReadUInt64(),
-      0x0C => reader.ReadSingle(),
-      0x0D => reader.ReadDouble(),
-      0x0E => ReadSerString(ref reader),
+      0x02 => blobReader.ReadByte() != 0,
+      0x03 => (char)blobReader.ReadUInt16(),
+      0x04 => blobReader.ReadSByte(),
+      0x05 => blobReader.ReadByte(),
+      0x06 => blobReader.ReadInt16(),
+      0x07 => blobReader.ReadUInt16(),
+      0x08 => blobReader.ReadInt32(),
+      0x09 => blobReader.ReadUInt32(),
+      0x0A => blobReader.ReadInt64(),
+      0x0B => blobReader.ReadUInt64(),
+      0x0C => blobReader.ReadSingle(),
+      0x0D => blobReader.ReadDouble(),
+      0x0E => ReadSerString(ref blobReader),
       _ => throw new InvalidOperationException($"Unsupported attribute array element 0x{code:X2}.")
     };
   }
 
-  private static object ReadEnum(ref BlobReader reader, MethodInfo method)
+  private static object ReadEnum(ref BlobReader blobReader, MethodInfo methodInfo)
   {
-    string? name = ReadSerString(ref reader);
+    string? name = ReadSerString(ref blobReader);
     if (name is null)
     {
       throw new InvalidOperationException("Enum type name is null.");
     }
 
-    return ReadEnumValue(ref reader, ResolveType(name, method));
+    return ReadEnumValue(ref blobReader, ResolveType(name, methodInfo));
   }
 
-  private static object ReadEnumValue(ref BlobReader reader, Type enumType)
+  private static object ReadEnumValue(ref BlobReader blobReader, Type enumType)
   {
-    Type underlying = Enum.GetUnderlyingType(enumType);
+    Type type = Enum.GetUnderlyingType(enumType);
     object raw;
-    if (underlying == typeof(byte))
+    if (type == typeof(byte))
     {
-      raw = reader.ReadByte();
+      raw = blobReader.ReadByte();
     }
-    else if (underlying == typeof(sbyte))
+    else if (type == typeof(sbyte))
     {
-      raw = reader.ReadSByte();
+      raw = blobReader.ReadSByte();
     }
-    else if (underlying == typeof(short))
+    else if (type == typeof(short))
     {
-      raw = reader.ReadInt16();
+      raw = blobReader.ReadInt16();
     }
-    else if (underlying == typeof(ushort))
+    else if (type == typeof(ushort))
     {
-      raw = reader.ReadUInt16();
+      raw = blobReader.ReadUInt16();
     }
-    else if (underlying == typeof(int))
+    else if (type == typeof(int))
     {
-      raw = reader.ReadInt32();
+      raw = blobReader.ReadInt32();
     }
-    else if (underlying == typeof(uint))
+    else if (type == typeof(uint))
     {
-      raw = reader.ReadUInt32();
+      raw = blobReader.ReadUInt32();
     }
-    else if (underlying == typeof(long))
+    else if (type == typeof(long))
     {
-      raw = reader.ReadInt64();
+      raw = blobReader.ReadInt64();
     }
-    else if (underlying == typeof(ulong))
+    else if (type == typeof(ulong))
     {
-      raw = reader.ReadUInt64();
+      raw = blobReader.ReadUInt64();
     }
     else
     {
-      throw new InvalidOperationException($"Unsupported enum underlying type '{underlying}'.");
+      throw new InvalidOperationException($"Unsupported enum underlying type '{type}'.");
     }
 
     return Enum.ToObject(enumType, raw);
@@ -243,9 +243,9 @@ internal static partial class InputRowOrder
     };
   }
 
-  private static string? ReadSerString(ref BlobReader reader)
+  private static string? ReadSerString(ref BlobReader blobReader)
   {
-    byte first = reader.ReadByte();
+    byte first = blobReader.ReadByte();
     if (first == 0xFF)
     {
       return null;
@@ -258,48 +258,48 @@ internal static partial class InputRowOrder
     }
     else if ((first & 0xC0) == 0x80)
     {
-      length = ((first & 0x3F) << 8) | reader.ReadByte();
+      length = ((first & 0x3F) << 8) | blobReader.ReadByte();
     }
     else if ((first & 0xE0) == 0xC0)
     {
       length = ((first & 0x1F) << 24) |
-        (reader.ReadByte() << 16) |
-        (reader.ReadByte() << 8) |
-        reader.ReadByte();
+        (blobReader.ReadByte() << 16) |
+        (blobReader.ReadByte() << 8) |
+        blobReader.ReadByte();
     }
     else
     {
       throw new InvalidOperationException("Custom attribute string length is invalid.");
     }
 
-    byte[] bytes = reader.ReadBytes(length);
+    byte[] bytes = blobReader.ReadBytes(length);
     return Encoding.UTF8.GetString(bytes);
   }
 
-  private static Type ResolveType(string name, MethodInfo method)
+  private static Type ResolveType(string name, MethodInfo methodInfo)
   {
-    Type? resolved = Type.GetType(name, throwOnError: false);
-    if (resolved is not null)
+    Type? type = Type.GetType(name, throwOnError: false);
+    if (type is not null)
     {
-      return resolved;
+      return type;
     }
 
-    Assembly assembly = method.Module.Assembly;
-    resolved = assembly.GetType(name, throwOnError: false, ignoreCase: false);
-    if (resolved is not null)
+    Assembly assembly = methodInfo.Module.Assembly;
+    type = assembly.GetType(name, throwOnError: false, ignoreCase: false);
+    if (type is not null)
     {
-      return resolved;
+      return type;
     }
 
     int comma = name.IndexOf(',', StringComparison.Ordinal);
     if (comma > 0)
     {
       string typeName = name[..comma].Trim();
-      resolved = Type.GetType(typeName, throwOnError: false) ??
+      type = Type.GetType(typeName, throwOnError: false) ??
         assembly.GetType(typeName, throwOnError: false, ignoreCase: false);
-      if (resolved is not null)
+      if (type is not null)
       {
-        return resolved;
+        return type;
       }
     }
 

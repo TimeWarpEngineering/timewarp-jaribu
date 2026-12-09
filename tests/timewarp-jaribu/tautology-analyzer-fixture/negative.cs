@@ -4,11 +4,14 @@ namespace TautologyAnalyzerFixture;
 // Methods the static tautology rules must leave alone.
 #endregion
 
+#region Design
+// Production methods whose names look like assertions. They are not assertions.
+#endregion
+
 public static class NegativeSubject
 {
   public static int Compute(int value) => value;
 
-  // Production methods whose names look like assertions. They are not assertions.
   public static bool ShouldRefuse(string cwd, string gitRoot, string? claimPath) =>
     string.Equals(cwd, gitRoot, StringComparison.Ordinal) && claimPath is not null;
 

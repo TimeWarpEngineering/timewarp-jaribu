@@ -59,17 +59,23 @@ namespace TimeWarp.Jaribu.TestingPlatform;
 // When the host drops it, and strict mode did not already publish an Error,
 // the same text is published as a skipped node. That is the line the SDK 10
 // reporter prints. A host that forwards the warning does not get the node.
+
+// Snapshot so RegisterTests / ClearRegisteredTests during a class cannot tear the list.
+// Same helper and the same arguments as the run below, so the listed
+// nodes are the nodes the run will produce.
+// Selection filters omit methods (no Skipped nodes). Tag filter keeps Skipped semantics.
+// MTP uid/tree filters select reported cases, including individual [Input] rows.
+// NopFilter stays null so a full run still fails an empty class.
+// Strict mode already published an Error for this method.
+// The in-flight node is already Cancelled. Do not publish a synthetic Error.
+// GetOutputDevice returns a proxy. The pipe host sits on OriginalOutputDevice.
 #endregion
 
-/// <summary>
-/// Implementation of ITestFramework for Microsoft.Testing.Platform integration.
-/// Bridges Jaribu's test runner with M.T.P. for test discovery and execution.
-/// </summary>
 internal sealed class JaribuTestFramework : ITestFramework, IDataProducer, IOutputDeviceDataProducer
 {
   private readonly IExtension Extension;
   private readonly IServiceProvider ServiceProvider;
-  private readonly Lock SessionEpochGate = new();
+  private readonly Lock Lock = new();
   private readonly Stack<long> SessionClearEpochs = new();
 
   public JaribuTestFramework
@@ -106,7 +112,7 @@ internal sealed class JaribuTestFramework : ITestFramework, IDataProducer, IOutp
     }
 
     long clearEpoch = TestRunner.BeginTestSession();
-    lock (SessionEpochGate)
+    lock (Lock)
     {
       SessionClearEpochs.Push(clearEpoch);
     }
@@ -120,7 +126,7 @@ internal sealed class JaribuTestFramework : ITestFramework, IDataProducer, IOutp
     try
     {
       long? clearEpoch;
-      lock (SessionEpochGate)
+      lock (Lock)
       {
         clearEpoch = SessionClearEpochs.Count == 0
           ? null
@@ -157,13 +163,13 @@ internal sealed class JaribuTestFramework : ITestFramework, IDataProducer, IOutp
       };
     }
 #pragma warning disable CA1031 // Host boundary: any dispose failure must become IsSuccess=false
-    catch (Exception ex)
+    catch (Exception exception)
 #pragma warning restore CA1031
     {
       return new CloseTestSessionResult
       {
         IsSuccess = false,
-        ErrorMessage = $"Session fixture dispose failed: {ex.Message}"
+        ErrorMessage = $"Session fixture dispose failed: {exception.Message}"
       };
     }
     finally
@@ -177,61 +183,60 @@ internal sealed class JaribuTestFramework : ITestFramework, IDataProducer, IOutp
 
   public async Task ExecuteRequestAsync(ExecuteRequestContext context)
   {
-    IDisposable? runScope = null;
+    IDisposable? disposable = null;
     try
     {
       bool isDiscovery;
-      ITestExecutionFilter filter;
+      ITestExecutionFilter testExecutionFilter;
       switch (context.Request)
       {
-        case DiscoverTestExecutionRequest discover:
+        case DiscoverTestExecutionRequest discoverTestExecutionRequest:
           isDiscovery = true;
-          filter = discover.Filter;
+          testExecutionFilter = discoverTestExecutionRequest.Filter;
           break;
-        case RunTestExecutionRequest run:
+        case RunTestExecutionRequest runTestExecutionRequest:
           isDiscovery = false;
-          filter = run.Filter;
+          testExecutionFilter = runTestExecutionRequest.Filter;
           break;
         default:
           throw new NotSupportedException(
             $"Unsupported MTP request type '{context.Request.GetType().FullName}'.");
       }
 
-      MtpSink sink = new(this, context.MessageBus, context.Request.Session.SessionUid);
+      MtpSink mtpSink = new(this, context.MessageBus, context.Request.Session.SessionUid);
 
-      ICommandLineOptions commandLine = ServiceProvider.GetCommandLineOptions();
-      string[]? filterTags = GetOptionArguments(commandLine, JaribuCommandLineOptionsProvider.FilterTagOption);
-      string[]? excludeTags = GetOptionArguments(commandLine, JaribuCommandLineOptionsProvider.ExcludeTagOption);
-      string? filterClass = GetOptionArgument(commandLine, JaribuCommandLineOptionsProvider.FilterClassOption);
-      string? filterMethod = GetOptionArgument(commandLine, JaribuCommandLineOptionsProvider.FilterMethodOption);
-      bool strictSignatures = commandLine.IsOptionSet(JaribuCommandLineOptionsProvider.StrictSignaturesOption);
-      bool allowEmpty = commandLine.IsOptionSet(JaribuCommandLineOptionsProvider.AllowEmptyOption);
-      TautologyOptions resolved = TautologyOptions.Resolve();
-      TautologyOptions tautology = resolved with
+      ICommandLineOptions commandLineOptions = ServiceProvider.GetCommandLineOptions();
+      string[]? filterTags = GetOptionArguments(commandLineOptions, JaribuCommandLineOptionsProvider.FilterTagOption);
+      string[]? excludeTags = GetOptionArguments(commandLineOptions, JaribuCommandLineOptionsProvider.ExcludeTagOption);
+      string? filterClass = GetOptionArgument(commandLineOptions, JaribuCommandLineOptionsProvider.FilterClassOption);
+      string? filterMethod = GetOptionArgument(commandLineOptions, JaribuCommandLineOptionsProvider.FilterMethodOption);
+      bool strictSignatures = commandLineOptions.IsOptionSet(JaribuCommandLineOptionsProvider.StrictSignaturesOption);
+      bool allowEmpty = commandLineOptions.IsOptionSet(JaribuCommandLineOptionsProvider.AllowEmptyOption);
+      TautologyOptions resolvedTautologyOptions = TautologyOptions.Resolve();
+      TautologyOptions currentTautologyOptions = resolvedTautologyOptions with
       {
-        CollectCoverage = resolved.CollectCoverage ||
-          commandLine.IsOptionSet(JaribuCommandLineOptionsProvider.PerTestCoverageOption),
-        Prove = resolved.Prove ||
-          commandLine.IsOptionSet(JaribuCommandLineOptionsProvider.ProveOption),
-        Strict = resolved.Strict ||
-          commandLine.IsOptionSet(JaribuCommandLineOptionsProvider.StrictTautologyOption),
-        RequireClaims = resolved.RequireClaims ||
-          commandLine.IsOptionSet(JaribuCommandLineOptionsProvider.RequireClaimsOption)
+        CollectCoverage = resolvedTautologyOptions.CollectCoverage ||
+          commandLineOptions.IsOptionSet(JaribuCommandLineOptionsProvider.PerTestCoverageOption),
+        Prove = resolvedTautologyOptions.Prove ||
+          commandLineOptions.IsOptionSet(JaribuCommandLineOptionsProvider.ProveOption),
+        Strict = resolvedTautologyOptions.Strict ||
+          commandLineOptions.IsOptionSet(JaribuCommandLineOptionsProvider.StrictTautologyOption),
+        RequireClaims = resolvedTautologyOptions.RequireClaims ||
+          commandLineOptions.IsOptionSet(JaribuCommandLineOptionsProvider.RequireClaimsOption)
       };
-      tautology = tautology.Normalize();
+      currentTautologyOptions = currentTautologyOptions.Normalize();
       List<TautologyFinding> tautologyFindings = [];
       IOutputDevice outputDevice = ServiceProvider.GetOutputDevice();
       bool hostDropsWarnings = HostDropsOutputDeviceWarnings(outputDevice);
 
-      // Snapshot so RegisterTests / ClearRegisteredTests during a class cannot tear the list.
       Type[] registeredClasses = [.. TestRunner.RegisteredTestClasses];
       CancellationToken cancellationToken = context.CancellationToken;
       if (!isDiscovery)
       {
-        runScope = JaribuTelemetry.BeginRun();
+        disposable = JaribuTelemetry.BeginRun();
       }
 
-      foreach (Type testClass in registeredClasses)
+      foreach (Type type in registeredClasses)
       {
         if (cancellationToken.IsCancellationRequested)
         {
@@ -239,20 +244,18 @@ internal sealed class JaribuTestFramework : ITestFramework, IDataProducer, IOutp
         }
 
         if (filterClass is not null &&
-            testClass.FullName?.Contains(filterClass, StringComparison.OrdinalIgnoreCase) != true)
+            type.FullName?.Contains(filterClass, StringComparison.OrdinalIgnoreCase) != true)
         {
           continue;
         }
 
         if (isDiscovery)
         {
-          // Same helper and the same arguments as the run below, so the listed
-          // nodes are the nodes the run will produce.
-          Func<ReportedTestCase, bool>? discoveryPredicate = filter is NopFilter
+          Func<ReportedTestCase, bool>? discoveryPredicate = testExecutionFilter is NopFilter
             ? null
-            : testCase => MtpTreeFilter.Matches(testClass, testCase, filter);
-          foreach (ReportedTestCase testCase in TestRunner.DiscoverTestCases(
-            testClass,
+            : testCase => MtpTreeFilter.Matches(type, testCase, testExecutionFilter);
+          foreach (ReportedTestCase reportedTestCase in TestRunner.DiscoverTestCases(
+            type,
             filterTag: null,
             methodNameContains: filterMethod,
             casePredicate: discoveryPredicate,
@@ -264,56 +267,52 @@ internal sealed class JaribuTestFramework : ITestFramework, IDataProducer, IOutp
               break;
             }
 
-            TestNodeInfo node = new
+            TestNodeInfo testNodeInfo = new
             (
-              Uid: testCase.Uid,
-              DisplayName: testCase.DisplayName,
+              Uid: reportedTestCase.Uid,
+              DisplayName: reportedTestCase.DisplayName,
               State: TestNodeState.Discovered,
-              Parameters: testCase.Parameters,
-              Method: testCase.Method
+              Parameters: reportedTestCase.Parameters,
+              Method: reportedTestCase.Method
             );
-            await sink.OnTestDiscoveredAsync(node).ConfigureAwait(false);
+            await mtpSink.OnTestDiscoveredAsync(testNodeInfo).ConfigureAwait(false);
           }
         }
         else
         {
-          // Selection filters omit methods (no Skipped nodes). Tag filter keeps Skipped semantics.
-          // MTP uid/tree filters select reported cases, including individual [Input] rows.
-          // NopFilter stays null so a full run still fails an empty class.
-          Func<ReportedTestCase, bool>? casePredicate = filter is NopFilter
+          Func<ReportedTestCase, bool>? casePredicate = testExecutionFilter is NopFilter
             ? null
-            : testCase => MtpTreeFilter.Matches(testClass, testCase, filter);
+            : testCase => MtpTreeFilter.Matches(type, testCase, testExecutionFilter);
           bool selectionFilter = casePredicate is not null || filterMethod is not null;
-          TestRunStats stats = await TestRunner.RunTestsAsync(
-            testClass,
-            sink,
+          TestRunStats testRunStats = await TestRunner.RunTestsAsync(
+            type,
+            mtpSink,
             filterTag: null,
             methodNameContains: filterMethod,
             casePredicate: casePredicate,
             strictSignatures: strictSignatures,
             allowEmpty: allowEmpty,
             cancellationToken: cancellationToken,
-            tautology: tautology,
+            tautology: currentTautologyOptions,
             filterTags: filterTags,
             excludeTags: excludeTags
           ).ConfigureAwait(false);
-          tautologyFindings.AddRange(stats.TautologyFindings);
-          if (stats.SignatureWarnings.Count > 0 && (!selectionFilter || stats.TotalTests > 0))
+          tautologyFindings.AddRange(testRunStats.TautologyFindings);
+          if (testRunStats.SignatureWarnings.Count > 0 && (!selectionFilter || testRunStats.TotalTests > 0))
           {
-            for (int index = 0; index < stats.SignatureWarnings.Count; index++)
+            for (int index = 0; index < testRunStats.SignatureWarnings.Count; index++)
             {
-              string warning = stats.SignatureWarnings[index];
+              string warning = testRunStats.SignatureWarnings[index];
               await outputDevice.DisplayAsync(
                 this,
                 new WarningMessageOutputDeviceData(warning),
                 cancellationToken).ConfigureAwait(false);
 
-              // Strict mode already published an Error for this method.
               if (hostDropsWarnings && !strictSignatures)
               {
-                string owner = testClass.FullName ?? testClass.Name;
+                string owner = type.FullName ?? type.Name;
                 string indexText = index.ToString(CultureInfo.InvariantCulture);
-                await sink.OnTestCompletedAsync(new TestNodeInfo(
+                await mtpSink.OnTestCompletedAsync(new TestNodeInfo(
                   Uid: $"{owner}#signature-warning-{indexText}",
                   DisplayName: WarningDisplayName(warning),
                   State: TestNodeState.Skipped,
@@ -326,51 +325,50 @@ internal sealed class JaribuTestFramework : ITestFramework, IDataProducer, IOutp
 
       if (!isDiscovery && tautologyFindings.Count > 0)
       {
-        foreach (TautologyFinding finding in TautologyReport.Rank(tautologyFindings))
+        foreach (TautologyFinding tautologyFinding in TautologyReport.Rank(tautologyFindings))
         {
-          string line = TautologyReport.Format(finding);
-          IOutputDeviceData data = finding.Violation
+          string line = TautologyReport.Format(tautologyFinding);
+          IOutputDeviceData outputDeviceData = tautologyFinding.Violation
             ? new WarningMessageOutputDeviceData(line)
             : new TextOutputDeviceData(line);
-          await outputDevice.DisplayAsync(this, data, cancellationToken).ConfigureAwait(false);
+          await outputDevice.DisplayAsync(this, outputDeviceData, cancellationToken).ConfigureAwait(false);
         }
       }
     }
     catch (OperationCanceledException) when (context.CancellationToken.IsCancellationRequested)
     {
-      // The in-flight node is already Cancelled. Do not publish a synthetic Error.
     }
 #pragma warning disable CA1031 // Host boundary: the Error node is the report for any other failure.
-    catch (Exception ex)
+    catch (Exception exception)
     {
       try
       {
-        await ReportUnhandledExceptionAsync(context, ex).ConfigureAwait(false);
+        await ReportUnhandledExceptionAsync(context, exception).ConfigureAwait(false);
       }
-      catch (Exception publishFailure)
+      catch (Exception publishFailureException)
       {
         throw new AggregateException(
           "Jaribu could not publish the unhandled-exception node.",
-          ex,
-          publishFailure);
+          exception,
+          publishFailureException);
       }
     }
 #pragma warning restore CA1031
     finally
     {
-      runScope?.Dispose();
+      disposable?.Dispose();
       context.Complete();
     }
   }
 
-  private static string? GetOptionArgument(ICommandLineOptions commandLine, string optionName)
+  private static string? GetOptionArgument(ICommandLineOptions commandLineOptions, string optionName)
   {
-    if (!commandLine.IsOptionSet(optionName))
+    if (!commandLineOptions.IsOptionSet(optionName))
     {
       return null;
     }
 
-    if (!commandLine.TryGetOptionArgumentList(optionName, out string[]? args) ||
+    if (!commandLineOptions.TryGetOptionArgumentList(optionName, out string[]? args) ||
         args is null ||
         args.Length == 0)
     {
@@ -381,18 +379,14 @@ internal sealed class JaribuTestFramework : ITestFramework, IDataProducer, IOutp
     return string.IsNullOrWhiteSpace(value) ? null : value;
   }
 
-  /// <summary>
-  /// Every argument of a repeatable tag option, or null when the option is unset.
-  /// Core trims each entry. A set list suppresses that side's environment variable.
-  /// </summary>
-  private static string[]? GetOptionArguments(ICommandLineOptions commandLine, string optionName)
+  private static string[]? GetOptionArguments(ICommandLineOptions commandLineOptions, string optionName)
   {
-    if (!commandLine.IsOptionSet(optionName))
+    if (!commandLineOptions.IsOptionSet(optionName))
     {
       return null;
     }
 
-    if (!commandLine.TryGetOptionArgumentList(optionName, out string[]? args) ||
+    if (!commandLineOptions.TryGetOptionArgumentList(optionName, out string[]? args) ||
         args is null ||
         args.Length == 0)
     {
@@ -425,14 +419,13 @@ internal sealed class JaribuTestFramework : ITestFramework, IDataProducer, IOutp
 
   private bool HostDropsOutputDeviceWarnings(IOutputDevice outputDevice)
   {
-    // GetOutputDevice returns a proxy. The pipe host sits on OriginalOutputDevice.
     object device = outputDevice;
     if (string.Equals(device.GetType().Name, "ProxyOutputDevice", StringComparison.Ordinal))
     {
-      PropertyInfo? original = device.GetType().GetProperty(
+      PropertyInfo? originalPropertyInfo = device.GetType().GetProperty(
         "OriginalOutputDevice",
         BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
-      if (original?.GetValue(device) is object inner)
+      if (originalPropertyInfo?.GetValue(device) is object inner)
       {
         device = inner;
       }
@@ -452,8 +445,8 @@ internal sealed class JaribuTestFramework : ITestFramework, IDataProducer, IOutp
       return true;
     }
 
-    PropertyInfo? supported = protocol.GetType().GetProperty("IsDisplayMessageForwardingSupported");
-    return supported?.GetValue(protocol) is not true;
+    PropertyInfo? propertyInfo = protocol.GetType().GetProperty("IsDisplayMessageForwardingSupported");
+    return propertyInfo?.GetValue(protocol) is not true;
   }
 
   internal static string UnhandledErrorUid(Exception exception)
@@ -464,19 +457,19 @@ internal sealed class JaribuTestFramework : ITestFramework, IDataProducer, IOutp
     return $"Jaribu.Error.{typeName}";
   }
 
-  private async Task ReportUnhandledExceptionAsync(ExecuteRequestContext context, Exception ex)
+  private async Task ReportUnhandledExceptionAsync(ExecuteRequestContext executeRequestContext, Exception exception)
   {
-    await context.MessageBus.PublishAsync
+    await executeRequestContext.MessageBus.PublishAsync
     (
       this,
       new TestNodeUpdateMessage
       (
-        sessionUid: context.Request.Session.SessionUid,
+        sessionUid: executeRequestContext.Request.Session.SessionUid,
         testNode: new TestNode
         {
-          Uid = new TestNodeUid(UnhandledErrorUid(ex)),
-          DisplayName = $"Unhandled: {ex.GetType().Name}",
-          Properties = new PropertyBag(new ErrorTestNodeStateProperty(ex))
+          Uid = new TestNodeUid(UnhandledErrorUid(exception)),
+          DisplayName = $"Unhandled: {exception.GetType().Name}",
+          Properties = new PropertyBag(new ErrorTestNodeStateProperty(exception))
         }
       )
     ).ConfigureAwait(false);

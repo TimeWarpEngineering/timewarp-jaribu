@@ -50,13 +50,14 @@ namespace TimeWarp.Jaribu;
 // MTP: CreateTestSessionAsync → Begin (keeps the epoch); Close → End(epoch).
 // Standalone: RunAllTests wraps begin/end; lone RunTestsAsync takes a run lease
 // when no host session is active. Inner runs under a host do not.
+
+// The session ended (or a new one began) while CreateAsync was in
+// flight; the instance belongs to a dead session — dispose the orphan.
+// Sticky failures are per-session; never record one against a session
+// that ended (or was replaced) while create was in flight.
+// A timeout belongs to the caller class's budget, so a later class retries.
 #endregion
 
-/// <summary>
-/// Access point for session-scoped fixtures registered via
-/// <see cref="TestRunner.RegisterSessionFixture{T}"/>.
-/// Resolve with <see cref="GetAsync{T}"/> from SetupOnce (or tests); the session owns disposal.
-/// </summary>
 public static partial class SessionFixture
 {
   private static readonly Lock RegistryLock = new();
@@ -67,35 +68,19 @@ public static partial class SessionFixture
   private static long ClearEpoch;
   private static int Generation;
 
-  /// <summary>
-  /// Caller holds <see cref="RegistryLock"/>.
-  /// </summary>
   private static bool SessionIsOpen()
   {
     return HostDepth > 0 || RunDepth > 0;
   }
 
-  /// <summary>
-  /// Lazily creates (or returns) the session fixture of type <typeparamref name="T"/>.
-  /// Must be called while a test session is active.
-  /// </summary>
-  /// <typeparam name="T">Fixture type registered via <see cref="TestRunner.RegisterSessionFixture{T}"/>.</typeparam>
-  /// <param name="cancellationToken">
-  /// Stops waiting for creation. When this token cannot be cancelled, the active run's token is used.
-  /// </param>
-  /// <returns>The shared fixture instance for the current session.</returns>
-  /// <exception cref="InvalidOperationException">
-  /// Thrown when no session is active, the type is not registered, or create fails.
-  /// </exception>
-  /// <exception cref="OperationCanceledException">Thrown when <paramref name="cancellationToken"/> fires.</exception>
   public static async Task<T> GetAsync<T>(CancellationToken cancellationToken = default)
     where T : class, IAsyncDisposable
   {
-    CancellationToken effectiveToken = cancellationToken.CanBeCanceled
+    CancellationToken effectiveTokenCancellationToken = cancellationToken.CanBeCanceled
       ? cancellationToken
       : TestRunner.AmbientCancellationToken;
     Type fixtureType = typeof(T);
-    FixtureEntry entry;
+    FixtureEntry fixtureEntry;
     int generation;
 
     lock (RegistryLock)
@@ -108,7 +93,7 @@ public static partial class SessionFixture
           "requires BeginTestSession / RunTestsAsync / RunAllTests / MTP session.");
       }
 
-      if (!Registry.TryGetValue(fixtureType, out FixtureEntry? found))
+      if (!Registry.TryGetValue(fixtureType, out FixtureEntry? foundFixtureEntry))
       {
         throw new InvalidOperationException(
           $"Session fixture '{fixtureType.Name}' is not registered.\n" +
@@ -116,37 +101,37 @@ public static partial class SessionFixture
           "alongside RegisterTests. See Jaribu session fixtures docs.");
       }
 
-      entry = found;
-      if (entry.Instance is T existing)
+      fixtureEntry = foundFixtureEntry;
+      if (fixtureEntry.Instance is T existing)
       {
         return existing;
       }
 
-      if (entry.CreateFailure is not null)
+      if (fixtureEntry.Exception is not null)
       {
-        ExceptionDispatchInfo.Capture(entry.CreateFailure).Throw();
+        ExceptionDispatchInfo.Capture(fixtureEntry.Exception).Throw();
       }
     }
 
-    await entry.CreateGate.WaitAsync(effectiveToken).ConfigureAwait(false);
+    await fixtureEntry.SemaphoreSlim.WaitAsync(effectiveTokenCancellationToken).ConfigureAwait(false);
     try
     {
       lock (RegistryLock)
       {
-        if (entry.Instance is T existing)
+        if (fixtureEntry.Instance is T existing)
         {
           return existing;
         }
 
-        if (entry.CreateFailure is not null)
+        if (fixtureEntry.Exception is not null)
         {
-          ExceptionDispatchInfo.Capture(entry.CreateFailure).Throw();
+          ExceptionDispatchInfo.Capture(fixtureEntry.Exception).Throw();
         }
       }
 
       try
       {
-        T created = await InvokeCreateAsync<T>(entry.Factory, effectiveToken).ConfigureAwait(false);
+        T created = await InvokeCreateAsync<T>(fixtureEntry.MethodInfo, effectiveTokenCancellationToken).ConfigureAwait(false);
 
         bool sessionStillCurrent;
         lock (RegistryLock)
@@ -154,16 +139,14 @@ public static partial class SessionFixture
           sessionStillCurrent = SessionIsOpen() && Generation == generation;
           if (sessionStillCurrent)
           {
-            entry.Instance = created;
-            entry.CreateFailure = null;
+            fixtureEntry.Instance = created;
+            fixtureEntry.Exception = null;
             CreationOrder.Add(fixtureType);
           }
         }
 
         if (!sessionStillCurrent)
         {
-          // The session ended (or a new one began) while CreateAsync was in
-          // flight; the instance belongs to a dead session — dispose the orphan.
           await created.DisposeAsync().ConfigureAwait(false);
           throw FailureMark.Mark(
             new InvalidOperationException(
@@ -174,22 +157,19 @@ public static partial class SessionFixture
 
         return created;
       }
-      catch (OperationCanceledException) when (effectiveToken.IsCancellationRequested)
+      catch (OperationCanceledException) when (effectiveTokenCancellationToken.IsCancellationRequested)
       {
         throw;
       }
-      catch (Exception ex)
+      catch (Exception exception)
       {
         lock (RegistryLock)
         {
-          // Sticky failures are per-session; never record one against a session
-          // that ended (or was replaced) while create was in flight.
-          // A timeout belongs to the caller class's budget, so a later class retries.
           if (SessionIsOpen() &&
               Generation == generation &&
-              !FailureMark.Is(ex, FailureMark.FixtureCreationTimeout))
+              !FailureMark.Is(exception, FailureMark.FixtureCreationTimeout))
           {
-            entry.CreateFailure = ex;
+            fixtureEntry.Exception = exception;
           }
         }
 
@@ -198,13 +178,10 @@ public static partial class SessionFixture
     }
     finally
     {
-      entry.CreateGate.Release();
+      fixtureEntry.SemaphoreSlim.Release();
     }
   }
 
-  /// <summary>
-  /// Validates and registers a fixture type. Fail-fast on double-register or bad CreateAsync.
-  /// </summary>
   internal static void Register(Type fixtureType)
   {
     ArgumentNullException.ThrowIfNull(fixtureType);
@@ -221,7 +198,7 @@ public static partial class SessionFixture
         $"Session fixture '{fixtureType.FullName}' must be a concrete class.");
     }
 
-    MethodInfo factory = ResolveCreateFactory(fixtureType);
+    MethodInfo methodInfo = ResolveCreateFactory(fixtureType);
 
     lock (RegistryLock)
     {
@@ -232,39 +209,27 @@ public static partial class SessionFixture
           "Double-registration is not allowed; register once from a [ModuleInitializer].");
       }
 
-      Registry[fixtureType] = new FixtureEntry(factory);
+      Registry[fixtureType] = new FixtureEntry(methodInfo);
     }
   }
 
-  /// <summary>
-  /// Drops every registration and zeroes host depth and run depth.
-  /// This is a process-wide reset for meta-tests. It does not dispose.
-  /// A live instance throws so the caller ends the session first.
-  /// The clear epoch and the create generation both advance, so an in-flight
-  /// create cannot join the next session, and a host end that captured the
-  /// previous epoch returns without throwing or disposing.
-  /// <see cref="TestRunner.EndTestSessionAsync(long, CancellationToken)"/> is that
-  /// captured-epoch end. <see cref="TestRunner.EndTestSessionAsync(CancellationToken)"/>
-  /// has no captured epoch and throws when host depth is zero, including after this reset.
-  /// </summary>
-  /// <exception cref="InvalidOperationException">A created fixture instance is still live.</exception>
   internal static void Clear()
   {
     lock (RegistryLock)
     {
-      foreach (KeyValuePair<Type, FixtureEntry> pair in Registry)
+      foreach (KeyValuePair<Type, FixtureEntry> keyValuePair in Registry)
       {
-        if (pair.Value.Instance is not null)
+        if (keyValuePair.Value.Instance is not null)
         {
           throw new InvalidOperationException(
-            $"Cannot clear session fixtures: '{pair.Key.FullName}' has a live instance. " +
+            $"Cannot clear session fixtures: '{keyValuePair.Key.FullName}' has a live instance. " +
             "End the session first (EndTestSessionAsync) so it is disposed.");
         }
       }
 
-      foreach (FixtureEntry entry in Registry.Values)
+      foreach (FixtureEntry fixtureEntry in Registry.Values)
       {
-        entry.CreateFailure = null;
+        fixtureEntry.Exception = null;
       }
 
       Registry.Clear();
@@ -276,10 +241,6 @@ public static partial class SessionFixture
     }
   }
 
-  /// <summary>
-  /// Begins a host session. Nested begins each add one level of host depth.
-  /// The returned epoch lets the matching end ignore a later <see cref="Clear"/>.
-  /// </summary>
   internal static long BeginSession()
   {
     lock (RegistryLock)
@@ -289,12 +250,6 @@ public static partial class SessionFixture
     }
   }
 
-  /// <summary>
-  /// Pins a run lease when no host session is active.
-  /// Returns false when a host session is active; the caller must not end it.
-  /// Overlapping lone runs each receive a lease and each must end.
-  /// The check and the pin share <see cref="RegistryLock"/>.
-  /// </summary>
   internal static bool TryBeginRunLease(out long clearEpoch)
   {
     lock (RegistryLock)
@@ -312,7 +267,7 @@ public static partial class SessionFixture
 
   private static MethodInfo ResolveCreateFactory(Type fixtureType)
   {
-    const BindingFlags Flags =
+    const BindingFlags bindingFlags =
       BindingFlags.Public |
       BindingFlags.NonPublic |
       BindingFlags.Static |
@@ -320,14 +275,14 @@ public static partial class SessionFixture
       BindingFlags.DeclaredOnly;
 
     List<MethodInfo> named = [];
-    Type? current = fixtureType;
-    while (current is not null && current != typeof(object))
+    Type? currentType = fixtureType;
+    while (currentType is not null && currentType != typeof(object))
     {
-      foreach (MethodInfo method in current.GetMethods(Flags))
+      foreach (MethodInfo currentMethodInfo in currentType.GetMethods(bindingFlags))
       {
-        if (method.Name == "CreateAsync")
+        if (currentMethodInfo.Name == "CreateAsync")
         {
-          named.Add(method);
+          named.Add(currentMethodInfo);
         }
       }
 
@@ -336,7 +291,7 @@ public static partial class SessionFixture
         break;
       }
 
-      current = current.BaseType;
+      currentType = currentType.BaseType;
     }
 
     if (named.Count == 0)
@@ -353,14 +308,14 @@ public static partial class SessionFixture
         "Exactly one 'public static Task<T> CreateAsync()' is required.");
     }
 
-    MethodInfo candidate = named[0];
-    Type expectedReturn = typeof(Task<>).MakeGenericType(fixtureType);
+    MethodInfo methodInfo = named[0];
+    Type expectedReturnType = typeof(Task<>).MakeGenericType(fixtureType);
 
-    if (!candidate.IsPublic ||
-        !candidate.IsStatic ||
-        candidate.IsGenericMethodDefinition ||
-        candidate.GetParameters().Length != 0 ||
-        candidate.ReturnType != expectedReturn)
+    if (!methodInfo.IsPublic ||
+        !methodInfo.IsStatic ||
+        methodInfo.IsGenericMethodDefinition ||
+        methodInfo.GetParameters().Length != 0 ||
+        methodInfo.ReturnType != expectedReturnType)
     {
       throw new InvalidOperationException(
         $"Session fixture '{fixtureType.FullName}' method 'CreateAsync' must be " +
@@ -368,29 +323,29 @@ public static partial class SessionFixture
         "(parameterless, non-generic). Non-conforming signatures fail registration.");
     }
 
-    return candidate;
+    return methodInfo;
   }
 
-  private static async Task<T> InvokeCreateAsync<T>(MethodInfo factory, CancellationToken cancellationToken)
+  private static async Task<T> InvokeCreateAsync<T>(MethodInfo methodInfo, CancellationToken cancellationToken)
     where T : class, IAsyncDisposable
   {
     cancellationToken.ThrowIfCancellationRequested();
-    string site = factory.DeclaringType?.Name ?? "session fixture";
+    string site = methodInfo.DeclaringType?.Name ?? "session fixture";
     object? invoked;
     try
     {
-      invoked = factory.Invoke(null, null);
+      invoked = methodInfo.Invoke(null, null);
     }
-    catch (TargetInvocationException ex) when (ex.InnerException is not null)
+    catch (TargetInvocationException targetInvocationException) when (targetInvocationException.InnerException is not null)
     {
-      throw FailureMark.Mark(ex.InnerException, FailureMark.FixtureCreation);
+      throw FailureMark.Mark(targetInvocationException.InnerException, FailureMark.FixtureCreation);
     }
 
     if (invoked is not Task task)
     {
       throw FailureMark.Mark(
         new InvalidOperationException(
-          $"CreateAsync on '{factory.DeclaringType?.FullName}' did not return a Task."),
+          $"CreateAsync on '{methodInfo.DeclaringType?.FullName}' did not return a Task."),
         FailureMark.FixtureCreation);
     }
 
@@ -398,23 +353,23 @@ public static partial class SessionFixture
     {
       throw FailureMark.Mark(
         new InvalidOperationException(
-          $"CreateAsync on '{factory.DeclaringType?.FullName}' did not return Task<{typeof(T).Name}>."),
+          $"CreateAsync on '{methodInfo.DeclaringType?.FullName}' did not return Task<{typeof(T).Name}>."),
         FailureMark.FixtureCreation);
     }
 
     try
     {
-      TestRunner.WaitKind kind = await TestRunner.WaitForCompletionAsync(
+      TestRunner.WaitKind waitKind = await TestRunner.WaitForCompletionAsync(
         typed,
         TestRunner.CurrentHookTimeoutMilliseconds,
         cancellationToken,
         disposeAbandonedResult: true).ConfigureAwait(false);
-      if (kind == TestRunner.WaitKind.Cancelled)
+      if (waitKind == TestRunner.WaitKind.Cancelled)
       {
         throw new OperationCanceledException(cancellationToken);
       }
 
-      if (kind == TestRunner.WaitKind.TimedOut)
+      if (waitKind == TestRunner.WaitKind.TimedOut)
       {
         int milliseconds = TestRunner.CurrentHookTimeoutMilliseconds ?? 0;
         throw FailureMark.Mark(
@@ -426,17 +381,17 @@ public static partial class SessionFixture
     {
       throw;
     }
-    catch (Exception ex) when (FailureMark.Is(ex, FailureMark.FixtureCreationTimeout))
+    catch (Exception exception) when (FailureMark.Is(exception, FailureMark.FixtureCreationTimeout))
     {
       throw;
     }
-    catch (Exception ex) when (FailureMark.Is(ex, FailureMark.FixtureCreation))
+    catch (Exception exception) when (FailureMark.Is(exception, FailureMark.FixtureCreation))
     {
       throw;
     }
-    catch (Exception ex)
+    catch (Exception exception)
     {
-      throw FailureMark.Mark(ex, FailureMark.FixtureCreation);
+      throw FailureMark.Mark(exception, FailureMark.FixtureCreation);
     }
 
     T? result = await typed.ConfigureAwait(false);
@@ -444,7 +399,7 @@ public static partial class SessionFixture
     {
       throw FailureMark.Mark(
         new InvalidOperationException(
-          $"CreateAsync on '{factory.DeclaringType?.FullName}' returned a null fixture instance."),
+          $"CreateAsync on '{methodInfo.DeclaringType?.FullName}' returned a null fixture instance."),
         FailureMark.FixtureCreation);
     }
 
@@ -453,14 +408,14 @@ public static partial class SessionFixture
 
   private sealed class FixtureEntry
   {
-    public FixtureEntry(MethodInfo factory)
+    public FixtureEntry(MethodInfo methodInfo)
     {
-      Factory = factory;
+      MethodInfo = methodInfo;
     }
 
-    public MethodInfo Factory { get; }
+    public MethodInfo MethodInfo { get; }
     public object? Instance { get; set; }
-    public Exception? CreateFailure { get; set; }
-    public SemaphoreSlim CreateGate { get; } = new(1, 1);
+    public Exception? Exception { get; set; }
+    public SemaphoreSlim SemaphoreSlim { get; } = new(1, 1);
   }
 }

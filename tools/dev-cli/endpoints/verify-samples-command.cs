@@ -53,14 +53,14 @@ internal sealed class VerifySamplesCommand : ICommand<Unit>
       {
         ct.ThrowIfCancellationRequested();
         Terminal.WriteLine($"  Building {Path.GetRelativePath(repoRoot, target)}");
-        CommandOutput result = await DotNet.Build(target)
+        CommandOutput commandOutput = await DotNet.Build(target)
           .WithConfiguration("Release")
           .WithWorkingDirectory(repoRoot)
           .WithNoValidation()
           .CaptureAsync(ct);
-        if (!result.Success)
+        if (!commandOutput.Success)
         {
-          Terminal.WriteErrorLine(result.Combined);
+          Terminal.WriteErrorLine(commandOutput.Combined);
           Terminal.WriteErrorLine($"verify-samples: build failed for {target}");
           Environment.ExitCode = 1;
           return Unit.Value;

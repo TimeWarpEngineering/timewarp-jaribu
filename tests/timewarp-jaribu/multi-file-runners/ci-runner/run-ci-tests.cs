@@ -8,10 +8,6 @@
 
 #region Design
 // Test classes are auto-registered via [ModuleInitializer] when compiled with JARIBU_MULTI.
-#endregion
-
-WriteLine("CI Test Runner - Running CI-safe tests only");
-WriteLine();
 
 // The report lives under artifacts/coverage/runfile so the MTP Cobertura file
 // at artifacts/coverage/coverage.cobertura.xml stays in place. The workflow
@@ -21,6 +17,11 @@ WriteLine();
 // out and leaves timewarp-jaribu.dll in the report. The repository source rule
 // still drops dependency assemblies such as CliWrap, Amuru, and Builder,
 // including when a deterministic build records their sources as /_/.
+#endregion
+
+WriteLine("CI Test Runner - Running CI-safe tests only");
+WriteLine();
+
 return await RunAllTests(
   coverage: new RunfileCoverageOptions
   {

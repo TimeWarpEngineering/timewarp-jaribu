@@ -14,6 +14,18 @@
 //
 // Uses TestTerminal (in-memory terminal) and mock TestNodeInfo/TestRunStats
 // to verify TerminalSink.OnRunCompletedAsync output formatting directly.
+
+// Verify table borders (rounded style)
+// Verify column headers
+// Verify test names are formatted (PascalCase to spaces)
+// Verify status text
+// Verify summary totals
+// Should contain truncation indicator
+// Should NOT contain the full message
+// Check for ANSI color codes (32=green, 31=red, 33=yellow)
+// Should contain formatted durations with 's' suffix
+// Should still render table structure
+// Should show Total: 0
 #endregion
 
 #if !JARIBU_MULTI
@@ -31,8 +43,8 @@ namespace TerminalSink_
     [Proves(typeof(TerminalSink), nameof(TerminalSink.OnRunCompletedAsync))]
     public static async Task MixedResults_Should_RenderTableStructure()
     {
-      using TimeWarp.Terminal.TestTerminal terminal = new();
-      using TerminalSink sink = new(terminal);
+      using TimeWarp.Terminal.TestTerminal testTerminal = new();
+      using TerminalSink terminalSink = new(testTerminal);
 
       List<TestNodeInfo> results =
       [
@@ -41,7 +53,7 @@ namespace TerminalSink_
         new("NS.Class.SkippedTest", "SkippedTest", TestNodeState.Skipped, TimeSpan.Zero, Message: "Not implemented yet")
       ];
 
-      TestRunStats stats = new(
+      TestRunStats testRunStats = new(
         "TestClass",
         DateTimeOffset.Now,
         TimeSpan.FromMilliseconds(400),
@@ -50,31 +62,26 @@ namespace TerminalSink_
         SkippedCount: 1
       );
 
-      await sink.OnRunCompletedAsync(stats, results);
+      await terminalSink.OnRunCompletedAsync(testRunStats, results);
 
-      string output = terminal.Output;
+      string output = testTerminal.Output;
 
-      // Verify table borders (rounded style)
       output.ShouldContain("╭");
       output.ShouldContain("╰");
 
-      // Verify column headers
       output.ShouldContain("Test");
       output.ShouldContain("Status");
       output.ShouldContain("Duration");
       output.ShouldContain("Message");
 
-      // Verify test names are formatted (PascalCase to spaces)
       output.ShouldContain("Passing Test");
       output.ShouldContain("Failing Test");
       output.ShouldContain("Skipped Test");
 
-      // Verify status text
       output.ShouldContain("Pass");
       output.ShouldContain("Fail");
       output.ShouldContain("Skip");
 
-      // Verify summary totals
       output.ShouldContain("Total:");
       output.ShouldContain("Passed:");
       output.ShouldContain("Failed:");
@@ -84,8 +91,8 @@ namespace TerminalSink_
     [Proves(typeof(TerminalSink), nameof(TerminalSink.OnRunCompletedAsync))]
     public static async Task LongMessage_Should_Truncate()
     {
-      using TimeWarp.Terminal.TestTerminal terminal = new();
-      using TerminalSink sink = new(terminal, maxMessageWidth: 30);
+      using TimeWarp.Terminal.TestTerminal testTerminal = new();
+      using TerminalSink terminalSink = new(testTerminal, maxMessageWidth: 30);
 
       string longMessage = "This is a very long error message that should be truncated because it exceeds the maximum width limit";
 
@@ -94,7 +101,7 @@ namespace TerminalSink_
         new("NS.Class.LongMessageTest", "LongMessageTest", TestNodeState.Failed, TimeSpan.FromMilliseconds(100), Message: longMessage)
       ];
 
-      TestRunStats stats = new(
+      TestRunStats testRunStats = new(
         "TestClass",
         DateTimeOffset.Now,
         TimeSpan.FromMilliseconds(100),
@@ -103,22 +110,20 @@ namespace TerminalSink_
         SkippedCount: 0
       );
 
-      await sink.OnRunCompletedAsync(stats, results);
+      await terminalSink.OnRunCompletedAsync(testRunStats, results);
 
-      string output = terminal.Output;
+      string output = testTerminal.Output;
 
-      // Should contain truncation indicator
       output.ShouldContain("...");
 
-      // Should NOT contain the full message
       output.ShouldNotContain("maximum width limit");
     }
 
     [Proves(typeof(TerminalSink), nameof(TerminalSink.OnRunCompletedAsync))]
     public static async Task MixedResults_Should_ContainAnsiColorCodes()
     {
-      using TimeWarp.Terminal.TestTerminal terminal = new();
-      using TerminalSink sink = new(terminal);
+      using TimeWarp.Terminal.TestTerminal testTerminal = new();
+      using TerminalSink terminalSink = new(testTerminal);
 
       List<TestNodeInfo> results =
       [
@@ -127,7 +132,7 @@ namespace TerminalSink_
         new("NS.Class.YellowTest", "YellowTest", TestNodeState.Skipped, TimeSpan.Zero, Message: "Skipped")
       ];
 
-      TestRunStats stats = new(
+      TestRunStats testRunStats = new(
         "ColorTest",
         DateTimeOffset.Now,
         TimeSpan.FromMilliseconds(100),
@@ -136,11 +141,10 @@ namespace TerminalSink_
         SkippedCount: 1
       );
 
-      await sink.OnRunCompletedAsync(stats, results);
+      await terminalSink.OnRunCompletedAsync(testRunStats, results);
 
-      string output = terminal.Output;
+      string output = testTerminal.Output;
 
-      // Check for ANSI color codes (32=green, 31=red, 33=yellow)
       (output.Contains("\u001b[32m") || output.Contains("[32m")).ShouldBeTrue();
       (output.Contains("\u001b[31m") || output.Contains("[31m")).ShouldBeTrue();
       (output.Contains("\u001b[33m") || output.Contains("[33m")).ShouldBeTrue();
@@ -149,8 +153,8 @@ namespace TerminalSink_
     [Proves(typeof(TerminalSink), nameof(TerminalSink.OnRunCompletedAsync))]
     public static async Task VariousDurations_Should_FormatCorrectly()
     {
-      using TimeWarp.Terminal.TestTerminal terminal = new();
-      using TerminalSink sink = new(terminal);
+      using TimeWarp.Terminal.TestTerminal testTerminal = new();
+      using TerminalSink terminalSink = new(testTerminal);
 
       List<TestNodeInfo> results =
       [
@@ -158,7 +162,7 @@ namespace TerminalSink_
         new("NS.Class.SlowTest", "SlowTest", TestNodeState.Passed, TimeSpan.FromSeconds(2.5))
       ];
 
-      TestRunStats stats = new(
+      TestRunStats testRunStats = new(
         "DurationTest",
         DateTimeOffset.Now,
         TimeSpan.FromSeconds(2.505),
@@ -167,11 +171,10 @@ namespace TerminalSink_
         SkippedCount: 0
       );
 
-      await sink.OnRunCompletedAsync(stats, results);
+      await terminalSink.OnRunCompletedAsync(testRunStats, results);
 
-      string output = terminal.Output;
+      string output = testTerminal.Output;
 
-      // Should contain formatted durations with 's' suffix
       (output.Contains("0.01s") || output.Contains("0.00s")).ShouldBeTrue();
       output.ShouldContain("2.50s");
     }
@@ -179,10 +182,10 @@ namespace TerminalSink_
     [Proves(typeof(TerminalSink), nameof(TerminalSink.OnRunCompletedAsync))]
     public static async Task EmptyResults_Should_RenderTableStructure()
     {
-      using TimeWarp.Terminal.TestTerminal terminal = new();
-      using TerminalSink sink = new(terminal);
+      using TimeWarp.Terminal.TestTerminal testTerminal = new();
+      using TerminalSink terminalSink = new(testTerminal);
 
-      TestRunStats stats = new(
+      TestRunStats testRunStats = new(
         "EmptyTest",
         DateTimeOffset.Now,
         TimeSpan.Zero,
@@ -191,15 +194,13 @@ namespace TerminalSink_
         SkippedCount: 0
       );
 
-      await sink.OnRunCompletedAsync(stats, []);
+      await terminalSink.OnRunCompletedAsync(testRunStats, []);
 
-      string output = terminal.Output;
+      string output = testTerminal.Output;
 
-      // Should still render table structure
       output.ShouldContain("Test");
       output.ShouldContain("Status");
 
-      // Should show Total: 0
       output.ShouldContain("Total:");
       output.ShouldContain("0");
     }
@@ -207,15 +208,15 @@ namespace TerminalSink_
     [Proves(typeof(TerminalSink), nameof(TerminalSink.OnRunCompletedAsync))]
     public static async Task NarrowWidth_Should_ClampInsteadOfThrowing()
     {
-      using TimeWarp.Terminal.TestTerminal terminal = new();
-      using TerminalSink sink = new(terminal, maxMessageWidth: 2);
+      using TimeWarp.Terminal.TestTerminal currentTestTerminal = new();
+      using TerminalSink currentTerminalSink = new(currentTestTerminal, maxMessageWidth: 2);
 
       List<TestNodeInfo> results =
       [
         new("NS.Class.Narrow", "Narrow", TestNodeState.Failed, TimeSpan.FromMilliseconds(10), Message: "abcdef")
       ];
 
-      TestRunStats stats = new(
+      TestRunStats testRunStats = new(
         "Narrow",
         DateTimeOffset.Now,
         TimeSpan.FromMilliseconds(10),
@@ -223,27 +224,27 @@ namespace TerminalSink_
         FailedCount: 1,
         SkippedCount: 0);
 
-      await sink.OnRunCompletedAsync(stats, results);
+      await currentTerminalSink.OnRunCompletedAsync(testRunStats, results);
 
-      string output = terminal.Output;
+      string output = currentTestTerminal.Output;
       output.ShouldContain("...");
       output.ShouldNotContain("abcdef");
 
-      using TimeWarp.Terminal.TestTerminal zeroTerminal = new();
-      using TerminalSink zeroSink = new(zeroTerminal, maxMessageWidth: 0);
-      await zeroSink.OnRunCompletedAsync(stats, results);
-      zeroTerminal.Output.ShouldContain("...");
+      using TimeWarp.Terminal.TestTerminal zeroTerminalTestTerminal = new();
+      using TerminalSink zeroSinkTerminalSink = new(zeroTerminalTestTerminal, maxMessageWidth: 0);
+      await zeroSinkTerminalSink.OnRunCompletedAsync(testRunStats, results);
+      zeroTerminalTestTerminal.Output.ShouldContain("...");
     }
 
     [Proves(typeof(TerminalSink), nameof(TerminalSink.OnRunStartedAsync))]
     public static async Task InjectedTerminal_Should_RemainUsableAfterDispose()
     {
-      using TimeWarp.Terminal.TestTerminal terminal = new();
-      TerminalSink sink = new(terminal);
-      await sink.OnRunStartedAsync("OwnedElsewhere");
-      sink.Dispose();
+      using TimeWarp.Terminal.TestTerminal testTerminal = new();
+      TerminalSink terminalSink = new(testTerminal);
+      await terminalSink.OnRunStartedAsync("OwnedElsewhere");
+      terminalSink.Dispose();
 
-      string output = terminal.Output;
+      string output = testTerminal.Output;
       output.ShouldContain("OwnedElsewhere");
     }
   }

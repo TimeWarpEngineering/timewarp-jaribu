@@ -25,17 +25,16 @@ namespace TimeWarp.Jaribu;
 // as an unobserved exception, and a create that finishes late is disposed.
 // Body and hook tasks abandoned by the wait are observed the same way, without
 // disposing their result. CleanUp may overlap that still-running body.
+
+// Resume after the timer callback returns. A fault stored in that callback
+// is then visible to MarkTimedOut, instead of racing the callback's stack.
 #endregion
 
 public static partial class TestRunner
 {
-  private static readonly AsyncLocal<CancellationToken> AmbientCancellation = new();
+  private static readonly AsyncLocal<CancellationToken> AmbientCancellationAsyncLocal = new();
 
-  /// <summary>
-  /// Token for the run that is executing on this async flow.
-  /// Session fixture creation reads it when the caller does not pass one.
-  /// </summary>
-  internal static CancellationToken AmbientCancellationToken => AmbientCancellation.Value;
+  internal static CancellationToken AmbientCancellationToken => AmbientCancellationAsyncLocal.Value;
 
   internal enum WaitKind
   {
@@ -44,18 +43,15 @@ public static partial class TestRunner
     TimedOut
   }
 
-  /// <summary>
-  /// Restores the previous ambient token when disposed.
-  /// </summary>
   private sealed class CancellationScope : IDisposable
   {
-    private readonly CancellationToken Previous;
+    private readonly CancellationToken CancellationToken;
     private bool Disposed;
 
     public CancellationScope(CancellationToken cancellationToken)
     {
-      Previous = AmbientCancellation.Value;
-      AmbientCancellation.Value = cancellationToken;
+      CancellationToken = AmbientCancellationAsyncLocal.Value;
+      AmbientCancellationAsyncLocal.Value = cancellationToken;
     }
 
     public void Dispose()
@@ -66,17 +62,10 @@ public static partial class TestRunner
       }
 
       Disposed = true;
-      AmbientCancellation.Value = Previous;
+      AmbientCancellationAsyncLocal.Value = CancellationToken;
     }
   }
 
-  /// <summary>
-  /// Waits for <paramref name="task"/>. A fired caller token returns
-  /// <see cref="WaitKind.Cancelled"/>. A timeout with no cancellation returns
-  /// <see cref="WaitKind.TimedOut"/>. The task itself is not aborted.
-  /// When <paramref name="disposeAbandonedResult"/> is true, a late successful
-  /// result that implements <see cref="IAsyncDisposable"/> is disposed.
-  /// </summary>
   internal static async Task<WaitKind> WaitForCompletionAsync(
     Task task,
     int? timeoutMilliseconds,
@@ -105,47 +94,45 @@ public static partial class TestRunner
       }
     }
 
-    using CancellationTokenSource timeoutSource = new(
+    using CancellationTokenSource cancellationTokenSource = new(
       TimeSpan.FromMilliseconds(timeoutMilliseconds.Value),
       TimeProvider);
-    CancellationTokenRegistration timeoutRegistration = default;
-    CancellationTokenRegistration callerRegistration = default;
+    CancellationTokenRegistration timeoutRegistrationCancellationTokenRegistration = default;
+    CancellationTokenRegistration callerRegistrationCancellationTokenRegistration = default;
     try
     {
-      // Resume after the timer callback returns. A fault stored in that callback
-      // is then visible to MarkTimedOut, instead of racing the callback's stack.
-      TaskCompletionSource<bool> signaled = new(TaskCreationOptions.RunContinuationsAsynchronously);
-      timeoutRegistration = timeoutSource.Token.UnsafeRegister(
+      TaskCompletionSource<bool> taskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+      timeoutRegistrationCancellationTokenRegistration = cancellationTokenSource.Token.UnsafeRegister(
         static state => ((TaskCompletionSource<bool>)state!).TrySetResult(true),
-        signaled);
+        taskCompletionSource);
       if (cancellationToken.CanBeCanceled)
       {
-        callerRegistration = cancellationToken.UnsafeRegister(
+        callerRegistrationCancellationTokenRegistration = cancellationToken.UnsafeRegister(
           static state => ((TaskCompletionSource<bool>)state!).TrySetResult(true),
-          signaled);
+          taskCompletionSource);
       }
 
       if (task.IsCompleted)
       {
-        signaled.TrySetResult(true);
+        taskCompletionSource.TrySetResult(true);
       }
       else
       {
         _ = task.ContinueWith(
           static (_, state) => ((TaskCompletionSource<bool>)state!).TrySetResult(true),
-          signaled,
+          taskCompletionSource,
           CancellationToken.None,
           TaskContinuationOptions.ExecuteSynchronously,
           TaskScheduler.Default);
       }
 
-      await signaled.Task.ConfigureAwait(false);
+      await taskCompletionSource.Task.ConfigureAwait(false);
       if (cancellationToken.IsCancellationRequested)
       {
         return MarkCancelled(task, disposeAbandonedResult);
       }
 
-      if (timeoutSource.IsCancellationRequested)
+      if (cancellationTokenSource.IsCancellationRequested)
       {
         return MarkTimedOut(task, disposeAbandonedResult);
       }
@@ -155,14 +142,14 @@ public static partial class TestRunner
     }
     finally
     {
-      await timeoutRegistration.DisposeAsync().ConfigureAwait(false);
-      await callerRegistration.DisposeAsync().ConfigureAwait(false);
+      await timeoutRegistrationCancellationTokenRegistration.DisposeAsync().ConfigureAwait(false);
+      await callerRegistrationCancellationTokenRegistration.DisposeAsync().ConfigureAwait(false);
     }
   }
 
-  private static int ExitCodeFor(TestRunStats stats, CancellationToken cancellationToken)
+  private static int ExitCodeFor(TestRunStats testRunStats, CancellationToken cancellationToken)
   {
-    if (cancellationToken.IsCancellationRequested || !stats.Success)
+    if (cancellationToken.IsCancellationRequested || !testRunStats.Success)
     {
       return 1;
     }
@@ -170,11 +157,6 @@ public static partial class TestRunner
     return 0;
   }
 
-  /// <summary>
-  /// Observes a task the run stopped waiting on.
-  /// When <paramref name="disposeResult"/> is true, a late fixture instance is disposed.
-  /// Body and hook tasks pass false so their result is left alone.
-  /// </summary>
   internal static void ObserveAbandoned(Task task, bool disposeResult = false)
   {
     ArgumentNullException.ThrowIfNull(task);
@@ -198,18 +180,14 @@ public static partial class TestRunner
     return WaitKind.Cancelled;
   }
 
-  /// <summary>
-  /// A fault already stored on the task is rethrown so the caller reports it.
-  /// A task that is still running is observed, and a later fault is traced.
-  /// </summary>
   private static WaitKind MarkTimedOut(Task task, bool disposeResult)
   {
     if (task.IsFaulted)
     {
-      Exception fault = task.Exception?.GetBaseException()
+      Exception exception = task.Exception?.GetBaseException()
         ?? new TimeoutException("Timed out.");
       _ = task.Exception;
-      ExceptionDispatchInfo.Capture(fault).Throw();
+      ExceptionDispatchInfo.Capture(exception).Throw();
     }
 
     ObserveAbandoned(task, disposeResult);
@@ -218,10 +196,10 @@ public static partial class TestRunner
 
   private static void ObserveCompleted(Task completed, bool disposeResult)
   {
-    Exception? fault = completed.Exception;
-    if (fault is not null)
+    Exception? exception = completed.Exception;
+    if (exception is not null)
     {
-      Trace.TraceError("Abandoned task faulted: {0}", fault.GetBaseException());
+      Trace.TraceError("Abandoned task faulted: {0}", exception.GetBaseException());
     }
 
     if (disposeResult && completed.Status == TaskStatus.RanToCompletion)
@@ -232,15 +210,15 @@ public static partial class TestRunner
 
   private static void DisposeAbandonedResult(Task task)
   {
-    PropertyInfo? resultProperty = task.GetType().GetProperty("Result");
-    if (resultProperty?.GetValue(task) is not IAsyncDisposable disposable)
+    PropertyInfo? propertyInfo = task.GetType().GetProperty("Result");
+    if (propertyInfo?.GetValue(task) is not IAsyncDisposable asyncDisposable)
     {
       return;
     }
 
     try
     {
-      ValueTask pending = disposable.DisposeAsync();
+      ValueTask pending = asyncDisposable.DisposeAsync();
       if (!pending.IsCompletedSuccessfully)
       {
         _ = pending.AsTask().ContinueWith(

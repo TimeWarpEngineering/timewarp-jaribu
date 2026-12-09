@@ -49,97 +49,97 @@ namespace TestRunner_
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task NearMiss_Should_WarnAndStillPass()
     {
-      SilentNoOpsCollectingSink sink = new();
-      TestRunStats stats = await TestRunner.RunTestsAsync<NearMissBesideRealFixture>(sink);
+      SilentNoOpsCollectingSink silentNoOpsCollectingSink = new();
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<NearMissBesideRealFixture>(silentNoOpsCollectingSink);
 
-      stats.Success.ShouldBeTrue();
-      stats.PassedCount.ShouldBe(1);
-      stats.TotalTests.ShouldBe(1);
-      ShouldWarn(stats, nameof(NearMissBesideRealFixture.ReturnsTaskOfInt));
-      ShouldWarn(stats, nameof(NearMissBesideRealFixture.ReturnsValueTask));
-      ShouldWarn(stats, nameof(NearMissBesideRealFixture.ReturnsValueTaskOfInt));
-      ShouldWarn(stats, nameof(NearMissBesideRealFixture.AsyncVoidMethod));
-      ShouldWarn(stats, nameof(NearMissBesideRealFixture.OpenGeneric));
-      ShouldNotWarn(stats, nameof(NearMissBesideRealFixture.OrdinaryVoid));
-      ShouldNotWarn(stats, nameof(NearMissBesideRealFixture.Real));
+      testRunStats.Success.ShouldBeTrue();
+      testRunStats.PassedCount.ShouldBe(1);
+      testRunStats.TotalTests.ShouldBe(1);
+      ShouldWarn(testRunStats, nameof(NearMissBesideRealFixture.ReturnsTaskOfInt));
+      ShouldWarn(testRunStats, nameof(NearMissBesideRealFixture.ReturnsValueTask));
+      ShouldWarn(testRunStats, nameof(NearMissBesideRealFixture.ReturnsValueTaskOfInt));
+      ShouldWarn(testRunStats, nameof(NearMissBesideRealFixture.AsyncVoidMethod));
+      ShouldWarn(testRunStats, nameof(NearMissBesideRealFixture.OpenGeneric));
+      ShouldNotWarn(testRunStats, nameof(NearMissBesideRealFixture.OrdinaryVoid));
+      ShouldNotWarn(testRunStats, nameof(NearMissBesideRealFixture.Real));
       await Task.CompletedTask;
     }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task NearMiss_Should_FailWhenStrict()
     {
-      SilentNoOpsCollectingSink sink = new();
-      TestRunStats stats = await TestRunner.RunTestsAsync<NearMissBesideRealFixture>(
-        sink,
+      SilentNoOpsCollectingSink silentNoOpsCollectingSink = new();
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<NearMissBesideRealFixture>(
+        silentNoOpsCollectingSink,
         strictSignatures: true);
 
-      stats.Success.ShouldBeFalse();
-      stats.PassedCount.ShouldBe(1);
-      sink.Results.Count(node => node.State == TestNodeState.Error).ShouldBe(5);
-      sink.Results.ShouldContain(node => node.DisplayName == nameof(NearMissBesideRealFixture.ReturnsValueTask));
+      testRunStats.Success.ShouldBeFalse();
+      testRunStats.PassedCount.ShouldBe(1);
+      silentNoOpsCollectingSink.Results.Count(node => node.State == TestNodeState.Error).ShouldBe(5);
+      silentNoOpsCollectingSink.Results.ShouldContain(node => node.DisplayName == nameof(NearMissBesideRealFixture.ReturnsValueTask));
       await Task.CompletedTask;
     }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task OnlyNearMiss_Should_FailAsEmptyUnlessAllowEmpty()
     {
-      SilentNoOpsCollectingSink sink = new();
-      TestRunStats stats = await TestRunner.RunTestsAsync<OnlyNearMissFixture>(sink);
+      SilentNoOpsCollectingSink currentSilentNoOpsCollectingSink = new();
+      TestRunStats currentTestRunStats = await TestRunner.RunTestsAsync<OnlyNearMissFixture>(currentSilentNoOpsCollectingSink);
 
-      stats.Success.ShouldBeFalse();
-      sink.Results.Single().DisplayName.ShouldBe("NoTests");
-      ShouldWarn(stats, nameof(OnlyNearMissFixture.ReturnsTaskOfInt));
+      currentTestRunStats.Success.ShouldBeFalse();
+      currentSilentNoOpsCollectingSink.Results.Single().DisplayName.ShouldBe("NoTests");
+      ShouldWarn(currentTestRunStats, nameof(OnlyNearMissFixture.ReturnsTaskOfInt));
 
-      SilentNoOpsCollectingSink allowed = new();
-      TestRunStats allowedStats = await TestRunner.RunTestsAsync<OnlyNearMissFixture>(
-        allowed,
+      SilentNoOpsCollectingSink allowedSilentNoOpsCollectingSink = new();
+      TestRunStats allowedStatsTestRunStats = await TestRunner.RunTestsAsync<OnlyNearMissFixture>(
+        allowedSilentNoOpsCollectingSink,
         allowEmpty: true);
-      allowedStats.Success.ShouldBeTrue();
-      allowedStats.TotalTests.ShouldBe(0);
-      allowed.Results.ShouldBeEmpty();
-      ShouldWarn(allowedStats, nameof(OnlyNearMissFixture.ReturnsTaskOfInt));
+      allowedStatsTestRunStats.Success.ShouldBeTrue();
+      allowedStatsTestRunStats.TotalTests.ShouldBe(0);
+      allowedSilentNoOpsCollectingSink.Results.ShouldBeEmpty();
+      ShouldWarn(allowedStatsTestRunStats, nameof(OnlyNearMissFixture.ReturnsTaskOfInt));
 
-      SilentNoOpsCollectingSink strict = new();
-      TestRunStats strictStats = await TestRunner.RunTestsAsync<OnlyNearMissFixture>(
-        strict,
+      SilentNoOpsCollectingSink strictSilentNoOpsCollectingSink = new();
+      TestRunStats strictStatsTestRunStats = await TestRunner.RunTestsAsync<OnlyNearMissFixture>(
+        strictSilentNoOpsCollectingSink,
         strictSignatures: true,
         allowEmpty: true);
-      strictStats.Success.ShouldBeFalse();
-      strict.Results.Single().State.ShouldBe(TestNodeState.Error);
-      strict.Results.Single().DisplayName.ShouldBe(nameof(OnlyNearMissFixture.ReturnsTaskOfInt));
+      strictStatsTestRunStats.Success.ShouldBeFalse();
+      strictSilentNoOpsCollectingSink.Results.Single().State.ShouldBe(TestNodeState.Error);
+      strictSilentNoOpsCollectingSink.Results.Single().DisplayName.ShouldBe(nameof(OnlyNearMissFixture.ReturnsTaskOfInt));
     }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RunSingleTestAsync))]
     public static async Task BadSetup_Should_FailClassWithoutRunningBody()
     {
       BadSetupFixture.Reset();
-      SilentNoOpsCollectingSink sink = new();
-      TestRunStats stats = await TestRunner.RunTestsAsync<BadSetupFixture>(sink);
+      SilentNoOpsCollectingSink silentNoOpsCollectingSink = new();
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<BadSetupFixture>(silentNoOpsCollectingSink);
 
-      stats.Success.ShouldBeFalse();
-      stats.FailedCount.ShouldBe(1);
+      testRunStats.Success.ShouldBeFalse();
+      testRunStats.FailedCount.ShouldBe(1);
       BadSetupFixture.BodyRuns.ShouldBe(0);
       BadSetupFixture.CleanUpRuns.ShouldBe(0);
-      sink.Results.Single().State.ShouldBe(TestNodeState.Error);
-      sink.Results.Single().Exception!.Message.ShouldContain("public static Task");
-      sink.Results.Single().Exception!.Message.ShouldContain(typeof(BadSetupFixture).FullName!);
+      silentNoOpsCollectingSink.Results.Single().State.ShouldBe(TestNodeState.Error);
+      silentNoOpsCollectingSink.Results.Single().Exception!.Message.ShouldContain("public static Task");
+      silentNoOpsCollectingSink.Results.Single().Exception!.Message.ShouldContain(typeof(BadSetupFixture).FullName!);
 
-      MethodInfo method = typeof(BadSetupFixture).GetMethod(nameof(BadSetupFixture.Only))!;
-      TestNodeInfo single = await TestRunner.RunSingleTestAsync(typeof(BadSetupFixture), method);
-      single.State.ShouldBe(TestNodeState.Error);
+      MethodInfo methodInfo = typeof(BadSetupFixture).GetMethod(nameof(BadSetupFixture.Only))!;
+      TestNodeInfo testNodeInfo = await TestRunner.RunSingleTestAsync(typeof(BadSetupFixture), methodInfo);
+      testNodeInfo.State.ShouldBe(TestNodeState.Error);
       BadSetupFixture.BodyRuns.ShouldBe(0);
     }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task EmptyClassBadHook_Should_FailEvenWhenAllowEmpty()
     {
-      SilentNoOpsCollectingSink sink = new();
-      TestRunStats stats = await TestRunner.RunTestsAsync<EmptyBadHookFixture>(sink, allowEmpty: true);
+      SilentNoOpsCollectingSink silentNoOpsCollectingSink = new();
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<EmptyBadHookFixture>(silentNoOpsCollectingSink, allowEmpty: true);
 
-      stats.Success.ShouldBeFalse();
-      sink.Results.Single().DisplayName.ShouldBe("HookSignature");
-      sink.Results.Single().State.ShouldBe(TestNodeState.Error);
-      sink.Results.Single().Exception!.Message.ShouldContain(typeof(EmptyBadHookFixture).FullName!);
+      testRunStats.Success.ShouldBeFalse();
+      silentNoOpsCollectingSink.Results.Single().DisplayName.ShouldBe("HookSignature");
+      silentNoOpsCollectingSink.Results.Single().State.ShouldBe(TestNodeState.Error);
+      silentNoOpsCollectingSink.Results.Single().Exception!.Message.ShouldContain(typeof(EmptyBadHookFixture).FullName!);
       await Task.CompletedTask;
     }
 
@@ -147,12 +147,12 @@ namespace TestRunner_
     public static async Task BadCleanUp_Should_FailClassWithoutRunningBody()
     {
       BadCleanUpFixture.BodyRuns = 0;
-      SilentNoOpsCollectingSink sink = new();
-      TestRunStats stats = await TestRunner.RunTestsAsync<BadCleanUpFixture>(sink);
+      SilentNoOpsCollectingSink silentNoOpsCollectingSink = new();
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<BadCleanUpFixture>(silentNoOpsCollectingSink);
 
-      stats.Success.ShouldBeFalse();
+      testRunStats.Success.ShouldBeFalse();
       BadCleanUpFixture.BodyRuns.ShouldBe(0);
-      sink.Results.Single().Exception!.Message.ShouldContain(typeof(BadCleanUpFixture).FullName!);
+      silentNoOpsCollectingSink.Results.Single().Exception!.Message.ShouldContain(typeof(BadCleanUpFixture).FullName!);
       await Task.CompletedTask;
     }
 
@@ -160,12 +160,12 @@ namespace TestRunner_
     public static async Task InheritedHook_Should_NameTheDeclaringType()
     {
       SignatureDerivedHooks.BodyRuns = 0;
-      SilentNoOpsCollectingSink sink = new();
-      TestRunStats stats = await TestRunner.RunTestsAsync<SignatureDerivedHooks>(sink);
+      SilentNoOpsCollectingSink silentNoOpsCollectingSink = new();
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<SignatureDerivedHooks>(silentNoOpsCollectingSink);
 
-      stats.Success.ShouldBeFalse();
+      testRunStats.Success.ShouldBeFalse();
       SignatureDerivedHooks.BodyRuns.ShouldBe(0);
-      string message = sink.Results.Single().Exception!.Message;
+      string message = silentNoOpsCollectingSink.Results.Single().Exception!.Message;
       message.ShouldContain(typeof(SignatureBaseHooks).FullName!);
       message.ShouldNotContain(typeof(SignatureDerivedHooks).FullName!);
       await Task.CompletedTask;
@@ -174,31 +174,31 @@ namespace TestRunner_
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task MethodFilter_Should_NotTreatAFilteredClassAsEmpty()
     {
-      SilentNoOpsCollectingSink sink = new();
-      TestRunStats stats = await TestRunner.RunTestsAsync<FilterKeepsRealFixture>(
-        sink,
+      SilentNoOpsCollectingSink silentNoOpsCollectingSink = new();
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<FilterKeepsRealFixture>(
+        silentNoOpsCollectingSink,
         methodNameContains: "missing");
 
-      stats.Success.ShouldBeTrue();
-      stats.TotalTests.ShouldBe(0);
-      sink.Results.ShouldBeEmpty();
+      testRunStats.Success.ShouldBeTrue();
+      testRunStats.TotalTests.ShouldBe(0);
+      silentNoOpsCollectingSink.Results.ShouldBeEmpty();
       await Task.CompletedTask;
     }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task ClassName_Should_StripOnlyATrailingTestsSuffix()
     {
-      SilentNoOpsCollectingSink widget = new();
-      TestRunStats widgetStats = await TestRunner.RunTestsAsync<WidgetTests>(widget);
-      widgetStats.ClassName.ShouldBe("Widget");
+      SilentNoOpsCollectingSink widgetSilentNoOpsCollectingSink = new();
+      TestRunStats widgetStatsTestRunStats = await TestRunner.RunTestsAsync<WidgetTests>(widgetSilentNoOpsCollectingSink);
+      widgetStatsTestRunStats.ClassName.ShouldBe("Widget");
 
-      SilentNoOpsCollectingSink helper = new();
-      TestRunStats helperStats = await TestRunner.RunTestsAsync<MyTestsHelper>(helper);
-      helperStats.ClassName.ShouldBe(nameof(MyTestsHelper));
+      SilentNoOpsCollectingSink helperSilentNoOpsCollectingSink = new();
+      TestRunStats helperStatsTestRunStats = await TestRunner.RunTestsAsync<MyTestsHelper>(helperSilentNoOpsCollectingSink);
+      helperStatsTestRunStats.ClassName.ShouldBe(nameof(MyTestsHelper));
 
-      SilentNoOpsCollectingSink doubled = new();
-      TestRunStats doubledStats = await TestRunner.RunTestsAsync<TestsTests>(doubled);
-      doubledStats.ClassName.ShouldBe("Tests");
+      SilentNoOpsCollectingSink doubledSilentNoOpsCollectingSink = new();
+      TestRunStats doubledStatsTestRunStats = await TestRunner.RunTestsAsync<TestsTests>(doubledSilentNoOpsCollectingSink);
+      doubledStatsTestRunStats.ClassName.ShouldBe("Tests");
       await Task.CompletedTask;
     }
 
@@ -287,25 +287,25 @@ namespace TestRunner_
       await Task.CompletedTask;
     }
 
-    private static void ShouldWarn(TestRunStats stats, string methodName)
+    private static void ShouldWarn(TestRunStats testRunStats, string methodName)
     {
-      stats.SignatureWarnings.Any(warning =>
+      testRunStats.SignatureWarnings.Any(warning =>
         warning.Contains($".{methodName}'", StringComparison.Ordinal)).ShouldBeTrue();
     }
 
-    private static void ShouldNotWarn(TestRunStats stats, string methodName)
+    private static void ShouldNotWarn(TestRunStats testRunStats, string methodName)
     {
-      stats.SignatureWarnings.Any(warning =>
+      testRunStats.SignatureWarnings.Any(warning =>
         warning.Contains($".{methodName}'", StringComparison.Ordinal)).ShouldBeFalse();
     }
 
     private static void RestoreRegistrations(Type[] saved)
     {
       TestRunner.ClearRegisteredTests();
-      MethodInfo register = typeof(TestRunner).GetMethod(nameof(TestRunner.RegisterTests))!;
+      MethodInfo methodInfo = typeof(TestRunner).GetMethod(nameof(TestRunner.RegisterTests))!;
       foreach (Type type in saved)
       {
-        register.MakeGenericMethod(type).Invoke(null, null);
+        methodInfo.MakeGenericMethod(type).Invoke(null, null);
       }
     }
   }

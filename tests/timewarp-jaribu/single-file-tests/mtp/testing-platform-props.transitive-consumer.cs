@@ -23,6 +23,13 @@
 // The sandbox has its own Directory.Build.props and Directory.Packages.props so
 // the repo's central package versions and analyzers do not apply. Packages restore
 // into the sandbox, not the global NuGet cache.
+
+// The apphost name branches on Windows, and a profiled child restore hangs there.
+// Windows: build servers can hold package dlls and the NuGet cache marks files read-only,
+// so a plain recursive delete throws UnauthorizedAccessException.
+// The MTP runner runs under dotnet-coverage, which exports profiler variables. Child dotnet
+// processes inherit them and restore hangs on Windows, so the children run without a profiler.
+// Each call also has a hard timeout so a hang fails fast with the captured output.
 #endregion
 
 #if !JARIBU_MULTI
@@ -37,7 +44,6 @@ namespace TestingPlatformProps_
   using System.Text.Json;
   using TimeWarp.Amuru;
 
-  // The apphost name branches on Windows, and a profiled child restore hangs there.
   [TestTag("Mtp")]
   [TestTag("windows")]
   public class TransitiveConsumer_Given_
@@ -72,16 +78,16 @@ namespace TestingPlatformProps_
           "source",
           "timewarp-jaribu-testing-platform",
           "timewarp-jaribu-testing-platform.csproj");
-        CommandOutput releaseBuild = await RunDotNetAsync(
+        CommandOutput releaseBuildCommandOutput = await RunDotNetAsync(
           root,
           "build",
           project,
           "-c",
           "Release",
           "--nologo");
-        releaseBuild.ExitCode.ShouldBe(0, releaseBuild.Combined);
+        releaseBuildCommandOutput.ExitCode.ShouldBe(0, releaseBuildCommandOutput.Combined);
 
-        CommandOutput corePack = await RunDotNetAsync(
+        CommandOutput corePackCommandOutput = await RunDotNetAsync(
           root,
           "pack",
           coreProject,
@@ -90,10 +96,10 @@ namespace TestingPlatformProps_
           "-o",
           feed,
           "--nologo");
-        corePack.ExitCode.ShouldBe(0, corePack.Combined);
+        corePackCommandOutput.ExitCode.ShouldBe(0, corePackCommandOutput.Combined);
 
-        CommandOutput pack = await RunDotNetAsync(root, "pack", project, "-c", "Release", "-o", feed, "--nologo");
-        pack.ExitCode.ShouldBe(0, pack.Combined);
+        CommandOutput packCommandOutput = await RunDotNetAsync(root, "pack", project, "-c", "Release", "-o", feed, "--nologo");
+        packCommandOutput.ExitCode.ShouldBe(0, packCommandOutput.Combined);
 
         string[] adapterPackages = Directory.GetFiles(feed, "TimeWarp.Jaribu.TestingPlatform.*.nupkg");
         int corePackageCount = Directory.GetFiles(feed, "TimeWarp.Jaribu.*.nupkg")
@@ -127,7 +133,7 @@ namespace TestingPlatformProps_
         string config = Path.Combine(sandbox, "nuget.config");
         string libraryProject = Path.Combine(libraryDirectory, "transitive-library.csproj");
         string consumerProject = Path.Combine(consumerDirectory, "adapter-consumer.csproj");
-        CommandOutput build = await RunDotNetAsync(
+        CommandOutput buildCommandOutput = await RunDotNetAsync(
           root,
           "build",
           libraryProject,
@@ -138,7 +144,7 @@ namespace TestingPlatformProps_
           "--packages",
           packages,
           "--nologo");
-        build.ExitCode.ShouldBe(0, build.Combined);
+        buildCommandOutput.ExitCode.ShouldBe(0, buildCommandOutput.Combined);
 
         Dictionary<string, string> libraryProperties = await EvaluateAsync(libraryProject);
         libraryProperties["OutputType"].ShouldBe("Library");
@@ -149,7 +155,7 @@ namespace TestingPlatformProps_
           $"IsTestingPlatformApplication was '{libraryTestingPlatform}'.");
 
         string optInProject = Path.Combine(optInDirectory, "opt-in-library.csproj");
-        CommandOutput optInBuild = await RunDotNetAsync(
+        CommandOutput optInBuildCommandOutput = await RunDotNetAsync(
           root,
           "build",
           optInProject,
@@ -160,7 +166,7 @@ namespace TestingPlatformProps_
           "--packages",
           packages,
           "--nologo");
-        optInBuild.ExitCode.ShouldBe(0, optInBuild.Combined);
+        optInBuildCommandOutput.ExitCode.ShouldBe(0, optInBuildCommandOutput.Combined);
 
         Dictionary<string, string> optInProperties = await EvaluateAsync(optInProject);
         optInProperties["OutputType"].ShouldBe("Library");
@@ -193,8 +199,6 @@ namespace TestingPlatformProps_
       }
     }
 
-    // Windows: build servers can hold package dlls and the NuGet cache marks files read-only,
-    // so a plain recursive delete throws UnauthorizedAccessException.
     private static async Task DeleteSandboxAsync(string root, string sandbox)
     {
       if (!Directory.Exists(sandbox))
@@ -226,20 +230,20 @@ namespace TestingPlatformProps_
 
     private static void AssertPackageLayout(string packagePath)
     {
-      using ZipArchive archive = ZipFile.OpenRead(packagePath);
-      bool hasDirectProps = archive.Entries.Any(entry =>
+      using ZipArchive zipArchive = ZipFile.OpenRead(packagePath);
+      bool hasDirectProps = zipArchive.Entries.Any(entry =>
         entry.FullName.Equals(
           "build/timewarp.jaribu.testingplatform.props",
           StringComparison.OrdinalIgnoreCase));
-      bool hasTransitiveProps = archive.Entries.Any(entry =>
+      bool hasTransitiveProps = zipArchive.Entries.Any(entry =>
         entry.FullName.Equals(
           "buildTransitive/timewarp.jaribu.testingplatform.props",
           StringComparison.OrdinalIgnoreCase));
-      bool hasTransitiveTargets = archive.Entries.Any(entry =>
+      bool hasTransitiveTargets = zipArchive.Entries.Any(entry =>
         entry.FullName.Equals(
           "buildTransitive/timewarp.jaribu.testingplatform.targets",
           StringComparison.OrdinalIgnoreCase));
-      string entryNames = string.Join(Environment.NewLine, archive.Entries.Select(entry => entry.FullName));
+      string entryNames = string.Join(Environment.NewLine, zipArchive.Entries.Select(entry => entry.FullName));
       hasDirectProps.ShouldBeTrue(packagePath);
       hasTransitiveProps.ShouldBeFalse(entryNames);
       hasTransitiveTargets.ShouldBeTrue(entryNames);
@@ -322,34 +326,31 @@ namespace TestingPlatformProps_
 
     private static async Task<Dictionary<string, string>> EvaluateAsync(string projectPath)
     {
-      CommandOutput evaluation = await RunDotNetAsync(
+      CommandOutput commandOutput = await RunDotNetAsync(
         Path.GetDirectoryName(projectPath)!,
         "msbuild",
         projectPath,
         "-nologo",
         "-getProperty:OutputType,IsTestProject,IsTestingPlatformApplication");
-      evaluation.ExitCode.ShouldBe(0, evaluation.Combined);
+      commandOutput.ExitCode.ShouldBe(0, commandOutput.Combined);
 
-      using JsonDocument document = JsonDocument.Parse(evaluation.Stdout);
-      JsonElement properties = document.RootElement.GetProperty("Properties");
+      using JsonDocument jsonDocument = JsonDocument.Parse(commandOutput.Stdout);
+      JsonElement properties = jsonDocument.RootElement.GetProperty("Properties");
       Dictionary<string, string> values = [];
-      foreach (JsonProperty property in properties.EnumerateObject())
+      foreach (JsonProperty jsonProperty in properties.EnumerateObject())
       {
-        values[property.Name] = property.Value.GetString() ?? "";
+        values[jsonProperty.Name] = jsonProperty.Value.GetString() ?? "";
       }
 
       return values;
     }
 
-    // The MTP runner runs under dotnet-coverage, which exports profiler variables. Child dotnet
-    // processes inherit them and restore hangs on Windows, so the children run without a profiler.
-    // Each call also has a hard timeout so a hang fails fast with the captured output.
     private static readonly TimeSpan DotNetTimeout = TimeSpan.FromMinutes(5);
 
     private static async Task<CommandOutput> RunDotNetAsync(string workingDirectory, params string[] arguments)
     {
-      using CancellationTokenSource timeout = new(DotNetTimeout);
-      DotNetBuilder builder = DotNet.Builder()
+      using CancellationTokenSource cancellationTokenSource = new(DotNetTimeout);
+      DotNetBuilder dotNetBuilder = DotNet.Builder()
         .WithArguments(arguments)
         .WithWorkingDirectory(workingDirectory)
         .WithEnvironmentVariable("CORECLR_ENABLE_PROFILING", "0")
@@ -369,14 +370,14 @@ namespace TestingPlatformProps_
         "COR_PROFILER_PATH",
       })
       {
-        builder = builder.WithEnvironmentVariable(name, string.Empty);
+        dotNetBuilder = dotNetBuilder.WithEnvironmentVariable(name, string.Empty);
       }
 
       try
       {
-        return await builder.RunAndCaptureAsync(timeout.Token);
+        return await dotNetBuilder.RunAndCaptureAsync(cancellationTokenSource.Token);
       }
-      catch (OperationCanceledException) when (timeout.IsCancellationRequested)
+      catch (OperationCanceledException) when (cancellationTokenSource.IsCancellationRequested)
       {
         throw new TimeoutException(
           $"dotnet {string.Join(' ', arguments)} did not finish within {DotNetTimeout.TotalMinutes} minutes.");
@@ -396,43 +397,43 @@ namespace TestingPlatformProps_
 
     private static string TargetFrameworkMoniker()
     {
-      TargetFrameworkAttribute attribute =
+      TargetFrameworkAttribute targetFrameworkAttribute =
         Assembly.GetExecutingAssembly().GetCustomAttribute<TargetFrameworkAttribute>()
         ?? throw new InvalidOperationException("The test assembly declares no target framework.");
 
       const string VersionMarker = ",Version=v";
-      int marker = attribute.FrameworkName.IndexOf(VersionMarker, StringComparison.Ordinal);
-      if (marker < 0 || marker + VersionMarker.Length >= attribute.FrameworkName.Length)
+      int marker = targetFrameworkAttribute.FrameworkName.IndexOf(VersionMarker, StringComparison.Ordinal);
+      if (marker < 0 || marker + VersionMarker.Length >= targetFrameworkAttribute.FrameworkName.Length)
       {
         throw new InvalidOperationException(
-          $"Cannot read a TFM from '{attribute.FrameworkName}'.");
+          $"Cannot read a TFM from '{targetFrameworkAttribute.FrameworkName}'.");
       }
 
-      return "net" + attribute.FrameworkName[(marker + VersionMarker.Length)..];
+      return "net" + targetFrameworkAttribute.FrameworkName[(marker + VersionMarker.Length)..];
     }
 
     private static string FindRepoRoot()
     {
-      DirectoryInfo? directory = new(AppContext.BaseDirectory);
-      while (directory is not null)
+      DirectoryInfo? directoryInfo = new(AppContext.BaseDirectory);
+      while (directoryInfo is not null)
       {
-        if (File.Exists(Path.Combine(directory.FullName, "timewarp-jaribu.slnx")))
+        if (File.Exists(Path.Combine(directoryInfo.FullName, "timewarp-jaribu.slnx")))
         {
-          return directory.FullName;
+          return directoryInfo.FullName;
         }
 
-        directory = directory.Parent;
+        directoryInfo = directoryInfo.Parent;
       }
 
-      directory = new DirectoryInfo(Directory.GetCurrentDirectory());
-      while (directory is not null)
+      directoryInfo = new DirectoryInfo(Directory.GetCurrentDirectory());
+      while (directoryInfo is not null)
       {
-        if (File.Exists(Path.Combine(directory.FullName, "timewarp-jaribu.slnx")))
+        if (File.Exists(Path.Combine(directoryInfo.FullName, "timewarp-jaribu.slnx")))
         {
-          return directory.FullName;
+          return directoryInfo.FullName;
         }
 
-        directory = directory.Parent;
+        directoryInfo = directoryInfo.Parent;
       }
 
       throw new InvalidOperationException(

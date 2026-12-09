@@ -21,33 +21,17 @@ namespace TimeWarp.Jaribu;
 // CleanUp may overlap a body that is still running after the wait was cancelled.
 // That abandoned body task is observed.
 // The caller opens the jaribu.test span. Setup and CleanUp open child hook spans.
+
+// A nested runner shares this scope. Restoring the previous flag keeps the outer body recording.
+// Attribute reads are runner bookkeeping. They must not become the implied claim.
+// This await is the runner, not the test. Ignore that one frame.
 #endregion
 
 public static partial class TestRunner
 {
-  /// <summary>
-  /// Runs a single test method and returns TestNodeInfo.
-  /// Handles per-test Setup, test execution, CleanUp, timeout, skip, and exceptions.
-  /// Does not invoke class-scoped SetupOnce/CleanUpOnce; those run only through
-  /// RunTests/RunAllTests/RunTestsAsync. Callers driving single tests own fixture lifetime.
-  /// </summary>
-  /// <param name="testClass">The test class containing the method.</param>
-  /// <param name="method">The test method to run.</param>
-  /// <param name="parameters">Optional parameters for parameterized tests.</param>
-  /// <param name="inputOrdinal">
-  /// Metadata ordinal of the <see cref="InputAttribute"/> row. When set, the node id matches discovery.
-  /// </param>
-  /// <param name="cancellationToken">
-  /// Stops waiting for Setup, the body, and CleanUp. Defaults to <see cref="CancellationToken.None"/>.
-  /// </param>
-  /// <returns>A TestNodeInfo with the test outcome.</returns>
-  /// <exception cref="ArgumentNullException">
-  /// <paramref name="testClass"/> or <paramref name="method"/> is null.
-  /// The exception is thrown before the returned task starts.
-  /// </exception>
   public static Task<TestNodeInfo> RunSingleTestAsync(
-    Type testClass,
-    MethodInfo method,
+    [global::TimeWarp.Jaribu.TypeStemIdentifier("Shipped name")] Type testClass,
+    [global::TimeWarp.Jaribu.TypeStemIdentifier("Shipped name")] MethodInfo method,
     object?[]? parameters = null,
     int? inputOrdinal = null,
     CancellationToken cancellationToken = default)
@@ -63,8 +47,8 @@ public static partial class TestRunner
   }
 
   private static async Task<TestNodeInfo> RunSingleObservedAsync(
-    Type testClass,
-    MethodInfo method,
+    Type type,
+    MethodInfo methodInfo,
     object?[]? parameters,
     int? inputOrdinal,
     CancellationToken cancellationToken)
@@ -77,50 +61,50 @@ public static partial class TestRunner
     JaribuTelemetry.EnterRun();
     try
     {
-      if (JaribuAttributeRead.TryRejectClass(testClass, out JaribuAttributeRead.Rejection classRejection))
+      if (JaribuAttributeRead.TryRejectClass(type, out JaribuAttributeRead.Rejection classRejection))
       {
-        return RejectedSingle(testClass, method, classRejection);
+        return RejectedSingle(type, methodInfo, classRejection);
       }
 
-      if (JaribuAttributeRead.TryRejectMethod(method, out JaribuAttributeRead.Rejection methodRejection))
+      if (JaribuAttributeRead.TryRejectMethod(methodInfo, out JaribuAttributeRead.Rejection methodRejection))
       {
-        return RejectedSingle(testClass, method, methodRejection);
+        return RejectedSingle(type, methodInfo, methodRejection);
       }
 
-      ClassMetadata metadata = GetClassMetadata(testClass);
-      HookResolveResult setupHook = metadata.Setup;
-      HookResolveResult cleanUpHook = metadata.CleanUp;
-      Exception? signatureError = setupHook.ValidationError ?? cleanUpHook.ValidationError;
-      if (signatureError is not null)
+      ClassMetadata classMetadata = GetClassMetadata(type);
+      HookResolveResult setupHookResolveResult = classMetadata.SetupHookResolveResult;
+      HookResolveResult cleanUpHookResolveResult = classMetadata.CleanUpHookResolveResult;
+      Exception? exception = setupHookResolveResult.ValidationErrorException ?? cleanUpHookResolveResult.ValidationErrorException;
+      if (exception is not null)
       {
-        TestNodeInfo failed = SignatureFailureNode(
-          testClass,
-          method,
+        TestNodeInfo failedTestNodeInfo = SignatureFailureNode(
+          type,
+          methodInfo,
           parameters,
           inputOrdinal,
-          signatureError,
+          exception,
           cancellationToken);
-        using Activity? failedSpan = JaribuTelemetry.StartTest(
-          testClass,
-          method,
+        using Activity? failedSpanActivity = JaribuTelemetry.StartTest(
+          type,
+          methodInfo,
           parameters,
           inputOrdinal);
-        JaribuTelemetry.Complete(failedSpan, failed.State, failed.Exception);
-        return failed;
+        JaribuTelemetry.Complete(failedSpanActivity, failedTestNodeInfo.State, failedTestNodeInfo.Exception);
+        return failedTestNodeInfo;
       }
 
-      using Activity? span = JaribuTelemetry.StartTest(testClass, method, parameters, inputOrdinal);
-      TestNodeInfo result = await RunPreparedTestAsync(
-        testClass,
-        method,
+      using Activity? activity = JaribuTelemetry.StartTest(type, methodInfo, parameters, inputOrdinal);
+      TestNodeInfo testNodeInfo = await RunPreparedTestAsync(
+        type,
+        methodInfo,
         parameters,
         inputOrdinal,
-        setupHook.Method,
-        cleanUpHook.Method,
+        setupHookResolveResult.MethodInfo,
+        cleanUpHookResolveResult.MethodInfo,
         DateTimeOffset.UtcNow,
         cancellationToken).ConfigureAwait(false);
-      JaribuTelemetry.Complete(span, result.State, result.Exception);
-      return result;
+      JaribuTelemetry.Complete(activity, testNodeInfo.State, testNodeInfo.Exception);
+      return testNodeInfo;
     }
     finally
     {
@@ -129,35 +113,32 @@ public static partial class TestRunner
   }
 
   private static TestNodeInfo RejectedSingle(
-    Type testClass,
-    MethodInfo method,
+    Type type,
+    MethodInfo methodInfo,
     JaribuAttributeRead.Rejection rejection)
   {
-    TestNodeInfo node = AttributeRejectionNode(testClass, method, rejection);
-    using Activity? span = JaribuTelemetry.StartTest(testClass, method, parameters: null, inputOrdinal: null);
-    JaribuTelemetry.Complete(span, TestNodeState.Error, rejection.Exception);
-    return node;
+    TestNodeInfo testNodeInfo = AttributeRejectionNode(type, methodInfo, rejection);
+    using Activity? activity = JaribuTelemetry.StartTest(type, methodInfo, parameters: null, inputOrdinal: null);
+    JaribuTelemetry.Complete(activity, TestNodeState.Error, rejection.Exception);
+    return testNodeInfo;
   }
 
-  /// <summary>
-  /// Runs one test whose Setup and CleanUp were resolved for this class.
-  /// </summary>
   private static async Task<TestNodeInfo> RunPreparedTestAsync(
-    Type testClass,
-    MethodInfo method,
+    Type type,
+    MethodInfo currentMethodInfo,
     object?[]? parameters,
     int? inputOrdinal,
-    MethodInfo? setupMethod,
-    MethodInfo? cleanUpMethod,
+    MethodInfo? setupMethodInfo,
+    MethodInfo? cleanUpMethodInfo,
     DateTimeOffset startedAt,
     CancellationToken cancellationToken)
   {
-    using CancellationScope scope = new(cancellationToken);
-    using HookTimeoutScope hookTimeout = new(testClass);
+    using CancellationScope cancellationScope = new(cancellationToken);
+    using HookTimeoutScope hookTimeoutScope = new(type);
     parameters ??= [];
 
-    string testNodeUid = TestCaseIdentity.CaseUid(testClass, method, inputOrdinal, parameters);
-    string displayName = TestCaseIdentity.FormatReportedName(testClass, method, parameters);
+    string testNodeUid = TestCaseIdentity.CaseUid(type, currentMethodInfo, inputOrdinal, parameters);
+    string displayName = TestCaseIdentity.FormatReportedName(type, currentMethodInfo, parameters);
 
     Stopwatch stopwatch = Stopwatch.StartNew();
 
@@ -176,7 +157,7 @@ public static partial class TestRunner
         exception,
         message,
         parameters.Length > 0 ? parameters : null,
-        method,
+        currentMethodInfo,
         StartTime: startedAt,
         EndTime: endedAt);
     }
@@ -187,121 +168,118 @@ public static partial class TestRunner
       return CancelledNode(Complete, stopwatch.Elapsed, cancellationToken);
     }
 
-    SkipAttribute? skipAttr = GetMethodMetadata(method).Skip;
-    if (skipAttr is not null)
+    SkipAttribute? skipAttribute = GetMethodMetadata(currentMethodInfo).CurrentSkipAttribute;
+    if (skipAttribute is not null)
     {
       stopwatch.Stop();
-      return Complete(TestNodeState.Skipped, stopwatch.Elapsed, exception: null, skipAttr.Reason);
+      return Complete(TestNodeState.Skipped, stopwatch.Elapsed, exception: null, skipAttribute.Reason);
     }
 
-    SetupStart setup;
+    SetupStart setupStart;
     try
     {
-      setup = StartSetup(setupMethod, cancellationToken);
+      setupStart = StartSetup(setupMethodInfo, cancellationToken);
     }
-    catch (Exception ex) when (cancellationToken.IsCancellationRequested)
+    catch (Exception currentException) when (cancellationToken.IsCancellationRequested)
     {
       stopwatch.Stop();
-      return CancelledNode(Complete, stopwatch.Elapsed, cancellationToken, ex);
+      return CancelledNode(Complete, stopwatch.Elapsed, cancellationToken, currentException);
     }
-    catch (Exception ex)
+    catch (Exception currentException)
     {
       stopwatch.Stop();
-      return InvokeFault(Complete, stopwatch.Elapsed, ex);
+      return InvokeFault(Complete, stopwatch.Elapsed, currentException);
     }
 
     try
     {
-      if (setup.Task is not null)
+      if (setupStart.Task is not null)
       {
         try
         {
-          WaitKind setupKind = await WaitForCompletionAsync(
-            setup.Task,
-            ResolveHookTimeoutMilliseconds(testClass),
+          WaitKind waitKind = await WaitForCompletionAsync(
+            setupStart.Task,
+            ResolveHookTimeoutMilliseconds(type),
             cancellationToken).ConfigureAwait(false);
-          if (setupKind == WaitKind.Cancelled || cancellationToken.IsCancellationRequested)
+          if (waitKind == WaitKind.Cancelled || cancellationToken.IsCancellationRequested)
           {
             stopwatch.Stop();
-            JaribuTelemetry.Complete(setup.Span, TestNodeState.Cancelled, exception: null);
+            JaribuTelemetry.Complete(setupStart.Activity, TestNodeState.Cancelled, exception: null);
             return CancelledNode(Complete, stopwatch.Elapsed, cancellationToken);
           }
 
-          if (setupKind == WaitKind.TimedOut)
+          if (waitKind == WaitKind.TimedOut)
           {
             stopwatch.Stop();
-            int milliseconds = ResolveHookTimeoutMilliseconds(testClass) ?? 0;
+            int milliseconds = ResolveHookTimeoutMilliseconds(type) ?? 0;
             string message = TimeoutAfter(milliseconds, "Setup");
-            TimeoutException timeout = new(message);
-            JaribuTelemetry.Complete(setup.Span, TestNodeState.Timeout, timeout);
+            TimeoutException timeoutException = new(message);
+            JaribuTelemetry.Complete(setupStart.Activity, TestNodeState.Timeout, timeoutException);
             return Complete(
               TestNodeState.Timeout,
               stopwatch.Elapsed,
-              timeout,
+              timeoutException,
               message);
           }
         }
-        catch (Exception ex) when (cancellationToken.IsCancellationRequested)
+        catch (Exception currentException) when (cancellationToken.IsCancellationRequested)
         {
           stopwatch.Stop();
-          JaribuTelemetry.Complete(setup.Span, TestNodeState.Cancelled, ex);
-          return CancelledNode(Complete, stopwatch.Elapsed, cancellationToken, ex);
+          JaribuTelemetry.Complete(setupStart.Activity, TestNodeState.Cancelled, currentException);
+          return CancelledNode(Complete, stopwatch.Elapsed, cancellationToken, currentException);
         }
-        catch (Exception ex)
+        catch (Exception currentException)
         {
           stopwatch.Stop();
-          JaribuTelemetry.Complete(setup.Span, TestNodeState.Failed, ex);
-          return BodyFault(Complete, stopwatch.Elapsed, ex);
+          JaribuTelemetry.Complete(setupStart.Activity, TestNodeState.Failed, currentException);
+          return BodyFault(Complete, stopwatch.Elapsed, currentException);
         }
       }
 
-      JaribuTelemetry.Complete(setup.Span, TestNodeState.Passed, exception: null);
+      JaribuTelemetry.Complete(setupStart.Activity, TestNodeState.Passed, exception: null);
     }
     finally
     {
-      setup.Span?.Dispose();
+      setupStart.Activity?.Dispose();
     }
 
-    TestNodeInfo? outcome = null;
+    TestNodeInfo? testNodeInfo = null;
     Task? testTask = null;
-    // A nested runner shares this scope. Restoring the previous flag keeps the outer body recording.
     bool wasRecording = TautologyProbe.IsRecording;
     TautologyProbe.SetRecording(true);
     try
     {
       try
       {
-        testTask = method.Invoke(null, parameters) as Task;
+        testTask = currentMethodInfo.Invoke(null, parameters) as Task;
       }
-      catch (Exception ex) when (cancellationToken.IsCancellationRequested)
+      catch (Exception currentException) when (cancellationToken.IsCancellationRequested)
       {
         stopwatch.Stop();
-        outcome = CancelledNode(Complete, stopwatch.Elapsed, cancellationToken, ex);
+        testNodeInfo = CancelledNode(Complete, stopwatch.Elapsed, cancellationToken, currentException);
       }
-      catch (Exception ex)
+      catch (Exception currentException)
       {
         stopwatch.Stop();
-        outcome = InvokeFault(Complete, stopwatch.Elapsed, ex);
+        testNodeInfo = InvokeFault(Complete, stopwatch.Elapsed, currentException);
       }
 
-      if (outcome is null)
+      if (testNodeInfo is null)
       {
         try
         {
           if (testTask is not null)
           {
-            // Attribute reads are runner bookkeeping. They must not become the implied claim.
             TautologyProbe.SetRecording(false);
-            TimeoutAttribute? timeoutAttr = GetMethodMetadata(method).Timeout;
+            TimeoutAttribute? timeoutAttribute = GetMethodMetadata(currentMethodInfo).CurrentTimeoutAttribute;
             TautologyProbe.SetRecording(true);
-            // This await is the runner, not the test. Ignore that one frame.
             int ignoredFrame = TautologyProbe.PushIgnoredFrame();
-            WaitKind kind;
+            WaitKind waitKind;
             try
             {
-              kind = await WaitForCompletionAsync(
+              waitKind = await WaitForCompletionAsync(
                 testTask,
-                timeoutAttr?.Milliseconds,
+                timeoutAttribute?.Milliseconds,
                 cancellationToken).ConfigureAwait(false);
             }
             finally
@@ -310,14 +288,14 @@ public static partial class TestRunner
             }
 
             stopwatch.Stop();
-            if (kind == WaitKind.Cancelled || cancellationToken.IsCancellationRequested)
+            if (waitKind == WaitKind.Cancelled || cancellationToken.IsCancellationRequested)
             {
-              outcome = CancelledNode(Complete, stopwatch.Elapsed, cancellationToken);
+              testNodeInfo = CancelledNode(Complete, stopwatch.Elapsed, cancellationToken);
             }
-            else if (kind == WaitKind.TimedOut)
+            else if (waitKind == WaitKind.TimedOut)
             {
-              int milliseconds = timeoutAttr?.Milliseconds ?? 0;
-              outcome = Complete(
+              int milliseconds = timeoutAttribute?.Milliseconds ?? 0;
+              testNodeInfo = Complete(
                 TestNodeState.Timeout,
                 stopwatch.Elapsed,
                 new TimeoutException($"Test exceeded timeout of {milliseconds}ms"),
@@ -325,24 +303,24 @@ public static partial class TestRunner
             }
             else
             {
-              outcome = Complete(TestNodeState.Passed, stopwatch.Elapsed, exception: null, message: null);
+              testNodeInfo = Complete(TestNodeState.Passed, stopwatch.Elapsed, exception: null, message: null);
             }
           }
           else
           {
             stopwatch.Stop();
-            outcome = Complete(TestNodeState.Passed, stopwatch.Elapsed, exception: null, message: null);
+            testNodeInfo = Complete(TestNodeState.Passed, stopwatch.Elapsed, exception: null, message: null);
           }
         }
-        catch (Exception ex) when (cancellationToken.IsCancellationRequested)
+        catch (Exception currentException) when (cancellationToken.IsCancellationRequested)
         {
           stopwatch.Stop();
-          outcome = CancelledNode(Complete, stopwatch.Elapsed, cancellationToken, ex);
+          testNodeInfo = CancelledNode(Complete, stopwatch.Elapsed, cancellationToken, currentException);
         }
-        catch (Exception ex)
+        catch (Exception currentException)
         {
           stopwatch.Stop();
-          outcome = BodyFault(Complete, stopwatch.Elapsed, ex);
+          testNodeInfo = BodyFault(Complete, stopwatch.Elapsed, currentException);
         }
       }
     }
@@ -351,31 +329,31 @@ public static partial class TestRunner
       TautologyProbe.SetRecording(wasRecording);
     }
 
-    if (outcome is null)
+    if (testNodeInfo is null)
     {
       throw new InvalidOperationException("Test outcome was not set.");
     }
 
-    CleanupOutcome cleanup = await InvokeCleanupIsolatedAsync(
-      testClass,
-      cleanUpMethod,
+    CleanupOutcome cleanupOutcome = await InvokeCleanupIsolatedAsync(
+      type,
+      cleanUpMethodInfo,
       cancellationToken).ConfigureAwait(false);
-    if (cleanup.Cancelled)
+    if (cleanupOutcome.Cancelled)
     {
-      if (outcome.State == TestNodeState.Passed)
+      if (testNodeInfo.State == TestNodeState.Passed)
       {
-        return CancelledNode(Complete, outcome.Duration ?? stopwatch.Elapsed, cancellationToken);
+        return CancelledNode(Complete, testNodeInfo.Duration ?? stopwatch.Elapsed, cancellationToken);
       }
 
-      return outcome;
+      return testNodeInfo;
     }
 
-    if (cleanup.Failure is null)
+    if (cleanupOutcome.FailureException is null)
     {
-      return outcome;
+      return testNodeInfo;
     }
 
-    return FoldCleanupFailure(outcome, cleanup.Failure);
+    return FoldCleanupFailure(testNodeInfo, cleanupOutcome.FailureException);
   }
 
   private static TestNodeInfo InvokeFault(
@@ -400,51 +378,51 @@ public static partial class TestRunner
     TimeSpan elapsed,
     Exception exception)
   {
-    Exception reported = exception;
-    if (reported is TargetInvocationException { InnerException: { } inner })
+    Exception reportedException = exception;
+    if (reportedException is TargetInvocationException { InnerException: { } innerException })
     {
-      reported = inner;
+      reportedException = innerException;
     }
 
-    while (reported is AggregateException { InnerExceptions.Count: 1 } aggregate)
+    while (reportedException is AggregateException { InnerExceptions.Count: 1 } aggregateException)
     {
-      reported = aggregate.InnerExceptions[0];
+      reportedException = aggregateException.InnerExceptions[0];
     }
 
     if (FailureMark.Is(exception, FailureMark.FixtureCreationTimeout) ||
-        FailureMark.Is(reported, FailureMark.FixtureCreationTimeout))
+        FailureMark.Is(reportedException, FailureMark.FixtureCreationTimeout))
     {
-      return complete(TestNodeState.Timeout, elapsed, reported, reported.Message);
+      return complete(TestNodeState.Timeout, elapsed, reportedException, reportedException.Message);
     }
 
     if (FailureMark.Is(exception, FailureMark.FixtureCreation) ||
-        FailureMark.Is(reported, FailureMark.FixtureCreation))
+        FailureMark.Is(reportedException, FailureMark.FixtureCreation))
     {
       return complete(
         TestNodeState.Error,
         elapsed,
-        reported,
-        $"{reported.GetType().Name}: {reported.Message}");
+        reportedException,
+        $"{reportedException.GetType().Name}: {reportedException.Message}");
     }
 
     return complete(
       TestNodeState.Failed,
       elapsed,
-      reported,
-      $"{reported.GetType().Name}: {reported.Message}");
+      reportedException,
+      $"{reportedException.GetType().Name}: {reportedException.Message}");
   }
 
   private static TestNodeInfo SignatureFailureNode(
-    Type testClass,
-    MethodInfo method,
+    Type type,
+    MethodInfo methodInfo,
     object?[]? parameters,
     int? inputOrdinal,
-    Exception signatureError,
+    Exception exception,
     CancellationToken cancellationToken)
   {
     parameters ??= [];
-    string testNodeUid = TestCaseIdentity.CaseUid(testClass, method, inputOrdinal, parameters);
-    string displayName = TestCaseIdentity.FormatReportedName(testClass, method, parameters);
+    string testNodeUid = TestCaseIdentity.CaseUid(type, methodInfo, inputOrdinal, parameters);
+    string displayName = TestCaseIdentity.FormatReportedName(type, methodInfo, parameters);
     IReadOnlyList<object?>? reportedParameters = parameters.Length > 0 ? parameters : null;
     DateTimeOffset stamp = DateTimeOffset.UtcNow;
     if (cancellationToken.IsCancellationRequested)
@@ -457,7 +435,7 @@ public static partial class TestRunner
         new OperationCanceledException("Cancelled", cancellationToken),
         "Cancelled",
         reportedParameters,
-        method,
+        methodInfo,
         StartTime: stamp,
         EndTime: stamp);
     }
@@ -467,10 +445,10 @@ public static partial class TestRunner
       displayName,
       TestNodeState.Error,
       TimeSpan.Zero,
-      signatureError,
-      $"{signatureError.GetType().Name}: {signatureError.Message}",
+      exception,
+      $"{exception.GetType().Name}: {exception.Message}",
       reportedParameters,
-      method,
+      methodInfo,
       StartTime: stamp,
       EndTime: stamp);
   }

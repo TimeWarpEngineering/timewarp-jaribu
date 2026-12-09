@@ -151,13 +151,13 @@ internal static partial class RunfileCoverage
   private static bool TryFindLocalTool(string? entryPointFile, out string? workingDirectory)
   {
     workingDirectory = null;
-    ManifestSearch fromWorkingDirectory = SearchManifests(Directory.GetCurrentDirectory());
-    if (fromWorkingDirectory.Directory is not null)
+    ManifestSearch manifestSearch = SearchManifests(Directory.GetCurrentDirectory());
+    if (manifestSearch.Directory is not null)
     {
       return true;
     }
 
-    if (fromWorkingDirectory.StoppedAtRoot)
+    if (manifestSearch.StoppedAtRoot)
     {
       return false;
     }
@@ -185,14 +185,14 @@ internal static partial class RunfileCoverage
 
   private static ManifestSearch SearchManifests(string startDirectory)
   {
-    DirectoryInfo? directory = new(Path.GetFullPath(startDirectory));
-    while (directory is not null)
+    DirectoryInfo? directoryInfo = new(Path.GetFullPath(startDirectory));
+    while (directoryInfo is not null)
     {
       bool sawManifest = false;
       bool isRoot = false;
       foreach (string relativePath in ManifestRelativePaths)
       {
-        string manifest = Path.Combine(directory.FullName, relativePath);
+        string manifest = Path.Combine(directoryInfo.FullName, relativePath);
         if (!File.Exists(manifest))
         {
           continue;
@@ -201,7 +201,7 @@ internal static partial class RunfileCoverage
         sawManifest = true;
         if (ManifestListsCoverage(manifest, out bool manifestIsRoot))
         {
-          return new ManifestSearch(directory.FullName, false);
+          return new ManifestSearch(directoryInfo.FullName, false);
         }
 
         if (manifestIsRoot)
@@ -215,7 +215,7 @@ internal static partial class RunfileCoverage
         return new ManifestSearch(null, true);
       }
 
-      directory = directory.Parent;
+      directoryInfo = directoryInfo.Parent;
     }
 
     return new ManifestSearch(null, false);
@@ -226,9 +226,9 @@ internal static partial class RunfileCoverage
     isRoot = false;
     try
     {
-      using FileStream stream = File.OpenRead(manifestPath);
-      using JsonDocument document = JsonDocument.Parse(stream);
-      JsonElement root = document.RootElement;
+      using FileStream fileStream = File.OpenRead(manifestPath);
+      using JsonDocument jsonDocument = JsonDocument.Parse(fileStream);
+      JsonElement root = jsonDocument.RootElement;
       if (root.ValueKind != JsonValueKind.Object)
       {
         return false;
@@ -246,9 +246,9 @@ internal static partial class RunfileCoverage
         return false;
       }
 
-      foreach (JsonProperty tool in tools.EnumerateObject())
+      foreach (JsonProperty jsonProperty in tools.EnumerateObject())
       {
-        if (string.Equals(tool.Name, CoverageToolPackageName, StringComparison.Ordinal))
+        if (string.Equals(jsonProperty.Name, CoverageToolPackageName, StringComparison.Ordinal))
         {
           return true;
         }

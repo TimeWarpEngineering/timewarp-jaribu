@@ -22,32 +22,20 @@ namespace TimeWarp.Jaribu;
 
 public static partial class TestRunner
 {
-  private static TimeProvider Clock = TimeProvider.System;
+  private static TimeProvider ClockTimeProvider = TimeProvider.System;
   private static TimeSpan? HookTimeoutDefault;
-  private static readonly AsyncLocal<int?> AmbientHookTimeoutMilliseconds = new();
+  private static readonly AsyncLocal<int?> AmbientHookTimeoutMillisecondsAsyncLocal = new();
 
-  /// <summary>
-  /// Clock that schedules test, hook, and session-fixture timeouts.
-  /// </summary>
-  /// <exception cref="ArgumentNullException">The value is null.</exception>
   public static TimeProvider TimeProvider
   {
-    get => Clock;
+    get => ClockTimeProvider;
     set
     {
       ArgumentNullException.ThrowIfNull(value);
-      Clock = value;
+      ClockTimeProvider = value;
     }
   }
 
-  /// <summary>
-  /// Timeout for Setup, CleanUp, SetupOnce, CleanUpOnce, and session fixture creation
-  /// when the running class has no <see cref="TimeoutAttribute"/>.
-  /// Null applies no hook timeout.
-  /// </summary>
-  /// <exception cref="ArgumentOutOfRangeException">
-  /// The value is under one millisecond, or longer than <see cref="int.MaxValue"/> milliseconds.
-  /// </exception>
   public static TimeSpan? DefaultHookTimeout
   {
     get => HookTimeoutDefault;
@@ -66,24 +54,18 @@ public static partial class TestRunner
     }
   }
 
-  /// <summary>
-  /// Hook budget for the class run on this async flow. Session fixture creation reads it.
-  /// </summary>
-  internal static int? CurrentHookTimeoutMilliseconds => AmbientHookTimeoutMilliseconds.Value;
+  internal static int? CurrentHookTimeoutMilliseconds => AmbientHookTimeoutMillisecondsAsyncLocal.Value;
 
-  /// <summary>
-  /// Restores the previous hook budget when disposed.
-  /// </summary>
   internal struct HookTimeoutScope : IDisposable
   {
     private readonly int? Previous;
     private bool Disposed;
 
-    public HookTimeoutScope(Type testClass)
+    public HookTimeoutScope(Type type)
     {
-      ArgumentNullException.ThrowIfNull(testClass);
-      Previous = AmbientHookTimeoutMilliseconds.Value;
-      AmbientHookTimeoutMilliseconds.Value = ResolveHookTimeoutMilliseconds(testClass);
+      ArgumentNullException.ThrowIfNull(type);
+      Previous = AmbientHookTimeoutMillisecondsAsyncLocal.Value;
+      AmbientHookTimeoutMillisecondsAsyncLocal.Value = ResolveHookTimeoutMilliseconds(type);
     }
 
     public void Dispose()
@@ -94,17 +76,17 @@ public static partial class TestRunner
       }
 
       Disposed = true;
-      AmbientHookTimeoutMilliseconds.Value = Previous;
+      AmbientHookTimeoutMillisecondsAsyncLocal.Value = Previous;
     }
   }
 
-  internal static int? ResolveHookTimeoutMilliseconds(Type testClass)
+  internal static int? ResolveHookTimeoutMilliseconds(Type type)
   {
-    ArgumentNullException.ThrowIfNull(testClass);
-    TimeoutAttribute? attribute = GetClassMetadata(testClass).Timeout;
-    if (attribute is not null)
+    ArgumentNullException.ThrowIfNull(type);
+    TimeoutAttribute? timeoutAttribute = GetClassMetadata(type).CurrentTimeoutAttribute;
+    if (timeoutAttribute is not null)
     {
-      return attribute.Milliseconds;
+      return timeoutAttribute.Milliseconds;
     }
 
     if (HookTimeoutDefault is not TimeSpan timeout)
@@ -119,9 +101,6 @@ public static partial class TestRunner
     => $"Timeout after {milliseconds}ms in {site}";
 }
 
-/// <summary>
-/// Marks an exception that must stay Error or Timeout when it surfaces from a test body.
-/// </summary>
 internal static class FailureMark
 {
   private const string KindKey = "TimeWarp.Jaribu.FailureKind";
@@ -143,11 +122,7 @@ internal static class FailureMark
     return exception.Data.Contains(KindKey) && Equals(exception.Data[KindKey], kind);
   }
 
-  /// <summary>
-  /// Fixture creation is Error. A fixture or hook timeout is Timeout.
-  /// Anything else keeps <paramref name="fallback"/>.
-  /// </summary>
-  internal static TestNodeState StateFor(Exception exception, TestNodeState fallback)
+  internal static TestNodeState StateFor(Exception exception, TestNodeState testNodeState)
   {
     if (Is(exception, HookTimeout) || Is(exception, FixtureCreationTimeout))
     {
@@ -159,6 +134,6 @@ internal static class FailureMark
       return TestNodeState.Error;
     }
 
-    return fallback;
+    return testNodeState;
   }
 }

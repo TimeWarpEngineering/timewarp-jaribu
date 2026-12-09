@@ -62,7 +62,7 @@ internal static class BenchmarkInProcess
     arguments.Add("--filter");
     arguments.Add(filter ?? "*");
 
-    CommandOutput output = await DotNet.Builder()
+    CommandOutput commandOutput = await DotNet.Builder()
       .WithArguments([.. arguments])
       .WithWorkingDirectory(repo)
       .WithNoValidation()
@@ -70,9 +70,9 @@ internal static class BenchmarkInProcess
       .WithEnvironmentVariable("DOTNET_NOLOGO", "1")
       .WithEnvironmentVariable("DOTNET_CLI_TELEMETRY_OPTOUT", "1")
       .CaptureAsync(cancellationToken);
-    if (!output.Success)
+    if (!commandOutput.Success)
     {
-      string[] lines = output.GetLines();
+      string[] lines = commandOutput.GetLines();
       int start = Math.Max(0, lines.Length - 40);
       throw new InvalidOperationException(
         "In-process benchmark failed." + Environment.NewLine + string.Join(Environment.NewLine, lines[start..]));
@@ -118,8 +118,8 @@ internal static class BenchmarkInProcess
 
   private static List<InProcessRow> Parse(string path)
   {
-    using JsonDocument document = JsonDocument.Parse(File.ReadAllText(path));
-    if (!document.RootElement.TryGetProperty("Benchmarks", out JsonElement benchmarks))
+    using JsonDocument jsonDocument = JsonDocument.Parse(File.ReadAllText(path));
+    if (!jsonDocument.RootElement.TryGetProperty("Benchmarks", out JsonElement benchmarks))
     {
       throw new InvalidOperationException("BenchmarkDotNet JSON has no Benchmarks array: " + path);
     }

@@ -2,6 +2,13 @@
 // Session-fixture dispose order, unbalanced host end, captured-epoch end, and overlapping begin/end.
 #endregion
 
+#region Design
+// Eight workers can nest a begin per iteration before a broken end returns.
+// A broken EndTestSessionAsync leaves the instance live and the host depth nested.
+// Dispose can throw after the instance is dropped; the next clear then succeeds.
+// The instance is already dropped. The next clear finishes the reset.
+#endregion
+
 namespace TestRunner_;
 
 public partial class SessionFixture_Given_
@@ -39,9 +46,9 @@ public partial class SessionFixture_Given_
     await ClearLiveSessionFixturesAsync();
     try
     {
-      InvalidOperationException ex = await Should.ThrowAsync<InvalidOperationException>(
+      InvalidOperationException invalidOperationException = await Should.ThrowAsync<InvalidOperationException>(
         async () => await TestRunner.EndTestSessionAsync());
-      ex.Message.ShouldContain("no active host session");
+      invalidOperationException.Message.ShouldContain("no active host session");
     }
     finally
     {
@@ -57,9 +64,9 @@ public partial class SessionFixture_Given_
     await TestRunner.EndTestSessionAsync();
     try
     {
-      InvalidOperationException ex = await Should.ThrowAsync<InvalidOperationException>(
+      InvalidOperationException invalidOperationException = await Should.ThrowAsync<InvalidOperationException>(
         async () => await TestRunner.EndTestSessionAsync());
-      ex.Message.ShouldContain("no active host session");
+      invalidOperationException.Message.ShouldContain("no active host session");
     }
     finally
     {
@@ -84,7 +91,7 @@ public partial class SessionFixture_Given_
       }
       finally
       {
-        LeaseOverlap.AFinished.TrySetResult();
+        LeaseOverlap.AFinishedTaskCompletionSource.TrySetResult();
       }
 
       await runB.WaitAsync(TimeSpan.FromSeconds(5));
@@ -96,8 +103,8 @@ public partial class SessionFixture_Given_
     }
     finally
     {
-      LeaseOverlap.ReleaseA.TrySetResult();
-      LeaseOverlap.AFinished.TrySetResult();
+      LeaseOverlap.ReleaseATaskCompletionSource.TrySetResult();
+      LeaseOverlap.AFinishedTaskCompletionSource.TrySetResult();
       TestRunner.ClearRegisteredSessionFixtures();
       OverlapSessionFixture.Reset();
       LeaseOverlap.Reset();
@@ -116,9 +123,9 @@ public partial class SessionFixture_Given_
       TestRunner.ClearRegisteredSessionFixtures();
       await TestRunner.EndTestSessionAsync(clearEpoch);
 
-      InvalidOperationException ex = await Should.ThrowAsync<InvalidOperationException>(
+      InvalidOperationException invalidOperationException = await Should.ThrowAsync<InvalidOperationException>(
         async () => await TestRunner.EndTestSessionAsync());
-      ex.Message.ShouldContain("no active host session");
+      invalidOperationException.Message.ShouldContain("no active host session");
 
       TestRunner.RegisterSessionFixture<HostStressFixture>();
       TestRunner.BeginTestSession();
@@ -143,18 +150,18 @@ public partial class SessionFixture_Given_
     TestRunner.RegisterSessionFixture<HostStressFixture>();
     try
     {
-      TaskCompletionSource started = new(TaskCreationOptions.RunContinuationsAsynchronously);
+      TaskCompletionSource taskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
       Task[] workers = new Task[8];
       for (int index = 0; index < workers.Length; index++)
       {
         workers[index] = Task.Run(async () =>
         {
-          await started.Task.ConfigureAwait(false);
+          await taskCompletionSource.Task.ConfigureAwait(false);
           await HostStressLoopAsync().ConfigureAwait(false);
         });
       }
 
-      started.SetResult();
+      taskCompletionSource.SetResult();
       await Task.WhenAll(workers);
       HostStressFixture.CreateCount.ShouldBe(HostStressFixture.DisposeCount);
       HostStressFixture.CreateCount.ShouldBeGreaterThan(0);
@@ -175,22 +182,22 @@ public partial class SessionFixture_Given_
     TestRunner.RegisterSessionFixture<LoneStressFixture>();
     try
     {
-      TaskCompletionSource started = new(TaskCreationOptions.RunContinuationsAsynchronously);
+      TaskCompletionSource taskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
       Task<TestRunStats>[] runs = new Task<TestRunStats>[8];
       for (int index = 0; index < runs.Length; index++)
       {
         runs[index] = Task.Run(async () =>
         {
-          await started.Task.ConfigureAwait(false);
+          await taskCompletionSource.Task.ConfigureAwait(false);
           return await TestRunner.RunTestsAsync<LoneStressRun>(NullSink.Instance).ConfigureAwait(false);
         });
       }
 
-      started.SetResult();
+      taskCompletionSource.SetResult();
       TestRunStats[] stats = await Task.WhenAll(runs);
-      foreach (TestRunStats stat in stats)
+      foreach (TestRunStats testRunStats in stats)
       {
-        stat.Success.ShouldBeTrue();
+        testRunStats.Success.ShouldBeTrue();
       }
 
       LoneStressFixture.SawDisposed.ShouldBe(0);
@@ -212,8 +219,8 @@ public partial class SessionFixture_Given_
       TestRunner.BeginTestSession();
       try
       {
-        HostStressFixture fixture = await SessionFixture.GetAsync<HostStressFixture>();
-        fixture.ShouldNotBeNull();
+        HostStressFixture hostStressFixture = await SessionFixture.GetAsync<HostStressFixture>();
+        hostStressFixture.ShouldNotBeNull();
         await Task.Yield();
       }
       finally
@@ -229,7 +236,7 @@ public partial class SessionFixture_Given_
     {
       await TestRunner.EndTestSessionAsync();
     }
-    catch (InvalidOperationException ex) when (ex.Message.Contains(
+    catch (InvalidOperationException invalidOperationException) when (invalidOperationException.Message.Contains(
       "no active host session",
       StringComparison.Ordinal))
     {
@@ -238,7 +245,6 @@ public partial class SessionFixture_Given_
 
   private static async Task ClearLiveSessionFixturesAsync()
   {
-    // Eight workers can nest a begin per iteration before a broken end returns.
     for (int attempt = 0; attempt < 512; attempt++)
     {
       try
@@ -246,19 +252,16 @@ public partial class SessionFixture_Given_
         TestRunner.ClearRegisteredSessionFixtures();
         return;
       }
-      catch (InvalidOperationException exception) when (exception.Message.Contains(
+      catch (InvalidOperationException invalidOperationException) when (invalidOperationException.Message.Contains(
         "live instance",
         StringComparison.Ordinal))
       {
-        // A broken EndTestSessionAsync leaves the instance live and the host depth nested.
-        // Dispose can throw after the instance is dropped; the next clear then succeeds.
         try
         {
           await TestRunner.EndTestSessionAsync();
         }
         catch (InvalidOperationException)
         {
-          // The instance is already dropped. The next clear finishes the reset.
         }
       }
     }
@@ -269,12 +272,12 @@ public partial class SessionFixture_Given_
 
 public static class DisposeOrderLog
 {
-  private static readonly Lock Gate = new();
+  private static readonly Lock Lock = new();
   private static readonly List<string> Events = [];
 
   public static void Reset()
   {
-    lock (Gate)
+    lock (Lock)
     {
       Events.Clear();
     }
@@ -282,7 +285,7 @@ public static class DisposeOrderLog
 
   public static void Add(string name)
   {
-    lock (Gate)
+    lock (Lock)
     {
       Events.Add(name);
     }
@@ -290,7 +293,7 @@ public static class DisposeOrderLog
 
   public static string[] Snapshot()
   {
-    lock (Gate)
+    lock (Lock)
     {
       return [.. Events];
     }
@@ -341,19 +344,19 @@ public sealed class ThirdOrderFixture : IAsyncDisposable
 
 public static class LeaseOverlap
 {
-  public static TaskCompletionSource AEntered { get; private set; } = NewSource();
+  public static TaskCompletionSource AEnteredTaskCompletionSource { get; private set; } = NewSource();
 
-  public static TaskCompletionSource ReleaseA { get; private set; } = NewSource();
+  public static TaskCompletionSource ReleaseATaskCompletionSource { get; private set; } = NewSource();
 
-  public static TaskCompletionSource AFinished { get; private set; } = NewSource();
+  public static TaskCompletionSource AFinishedTaskCompletionSource { get; private set; } = NewSource();
 
   public static int SawDisposed;
 
   public static void Reset()
   {
-    AEntered = NewSource();
-    ReleaseA = NewSource();
-    AFinished = NewSource();
+    AEnteredTaskCompletionSource = NewSource();
+    ReleaseATaskCompletionSource = NewSource();
+    AFinishedTaskCompletionSource = NewSource();
     SawDisposed = 0;
   }
 
@@ -449,9 +452,9 @@ public class LoneStressRun
 {
   public static async Task OnlyTest()
   {
-    LoneStressFixture fixture = await SessionFixture.GetAsync<LoneStressFixture>();
+    LoneStressFixture loneStressFixture = await SessionFixture.GetAsync<LoneStressFixture>();
     await Task.Yield();
-    if (fixture.Disposed)
+    if (loneStressFixture.Disposed)
     {
       Interlocked.Increment(ref LoneStressFixture.SawDisposed);
     }
@@ -463,8 +466,8 @@ public class OverlapRunA
   public static async Task OnlyTest()
   {
     _ = await SessionFixture.GetAsync<OverlapSessionFixture>();
-    LeaseOverlap.AEntered.TrySetResult();
-    await LeaseOverlap.ReleaseA.Task.WaitAsync(TimeSpan.FromSeconds(5));
+    LeaseOverlap.AEnteredTaskCompletionSource.TrySetResult();
+    await LeaseOverlap.ReleaseATaskCompletionSource.Task.WaitAsync(TimeSpan.FromSeconds(5));
   }
 }
 
@@ -472,11 +475,11 @@ public class OverlapRunB
 {
   public static async Task OnlyTest()
   {
-    OverlapSessionFixture fixture = await SessionFixture.GetAsync<OverlapSessionFixture>();
-    await LeaseOverlap.AEntered.Task.WaitAsync(TimeSpan.FromSeconds(5));
-    LeaseOverlap.ReleaseA.TrySetResult();
-    await LeaseOverlap.AFinished.Task.WaitAsync(TimeSpan.FromSeconds(5));
-    if (fixture.Disposed)
+    OverlapSessionFixture overlapSessionFixture = await SessionFixture.GetAsync<OverlapSessionFixture>();
+    await LeaseOverlap.AEnteredTaskCompletionSource.Task.WaitAsync(TimeSpan.FromSeconds(5));
+    LeaseOverlap.ReleaseATaskCompletionSource.TrySetResult();
+    await LeaseOverlap.AFinishedTaskCompletionSource.Task.WaitAsync(TimeSpan.FromSeconds(5));
+    if (overlapSessionFixture.Disposed)
     {
       LeaseOverlap.SawDisposed = 1;
     }

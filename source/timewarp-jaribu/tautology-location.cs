@@ -10,33 +10,29 @@ namespace TimeWarp.Jaribu;
 // does not cache. Coverage and prove mode are not the inner loop.
 #endregion
 
-/// <summary>Resolves <c>file:line</c> for a test method.</summary>
 internal static class TautologyLocation
 {
-  /// <summary>
-  /// Returns <c>path:line</c> using a 1-based line, or <c>Type.Method:0</c> when the PDB has no span.
-  /// </summary>
-  public static string Format(MethodInfo method)
+  public static string Format(MethodInfo methodInfo)
   {
-    ArgumentNullException.ThrowIfNull(method);
-    string fallback = Fallback(method);
+    ArgumentNullException.ThrowIfNull(methodInfo);
+    string fallback = Fallback(methodInfo);
     try
     {
-      string? assemblyPath = method.Module.Assembly.Location;
+      string? assemblyPath = methodInfo.Module.Assembly.Location;
       if (string.IsNullOrEmpty(assemblyPath))
       {
         return fallback;
       }
 
-      using MetadataReaderProvider? provider = Open(assemblyPath);
-      if (provider is null)
+      using MetadataReaderProvider? metadataReaderProvider = Open(assemblyPath);
+      if (metadataReaderProvider is null)
       {
         return fallback;
       }
 
-      MetadataReader reader = provider.GetMetadataReader();
-      MethodDefinitionHandle handle = MetadataTokens.MethodDefinitionHandle(method.MetadataToken);
-      return TrySpan(reader, handle) ?? fallback;
+      MetadataReader metadataReader = metadataReaderProvider.GetMetadataReader();
+      MethodDefinitionHandle methodDefinitionHandle = MetadataTokens.MethodDefinitionHandle(methodInfo.MetadataToken);
+      return TrySpan(metadataReader, methodDefinitionHandle) ?? fallback;
     }
     catch (Exception exception) when (exception is BadImageFormatException
       or IOException
@@ -49,10 +45,10 @@ internal static class TautologyLocation
     }
   }
 
-  private static string Fallback(MethodInfo method)
+  private static string Fallback(MethodInfo methodInfo)
   {
-    string typeName = method.DeclaringType?.Name ?? "method";
-    return typeName + "." + method.Name + ":0";
+    string typeName = methodInfo.DeclaringType?.Name ?? "method";
+    return typeName + "." + methodInfo.Name + ":0";
   }
 
   private static MetadataReaderProvider? Open(string assemblyPath)
@@ -60,52 +56,52 @@ internal static class TautologyLocation
     string pdbPath = Path.ChangeExtension(assemblyPath, ".pdb");
     if (File.Exists(pdbPath))
     {
-      FileStream? stream = File.OpenRead(pdbPath);
+      FileStream? currentFileStream = File.OpenRead(pdbPath);
       try
       {
-        MetadataReaderProvider provider = MetadataReaderProvider.FromPortablePdbStream(stream);
-        stream = null;
-        return provider;
+        MetadataReaderProvider metadataReaderProvider = MetadataReaderProvider.FromPortablePdbStream(currentFileStream);
+        currentFileStream = null;
+        return metadataReaderProvider;
       }
       finally
       {
-        stream?.Dispose();
+        currentFileStream?.Dispose();
       }
     }
 
-    using FileStream peStream = File.OpenRead(assemblyPath);
-    using PEReader peReader = new(peStream, PEStreamOptions.LeaveOpen);
-    foreach (DebugDirectoryEntry entry in peReader.ReadDebugDirectory())
+    using FileStream fileStream = File.OpenRead(assemblyPath);
+    using PEReader peReader = new(fileStream, PEStreamOptions.LeaveOpen);
+    foreach (DebugDirectoryEntry debugDirectoryEntry in peReader.ReadDebugDirectory())
     {
-      if (entry.Type == DebugDirectoryEntryType.EmbeddedPortablePdb)
+      if (debugDirectoryEntry.Type == DebugDirectoryEntryType.EmbeddedPortablePdb)
       {
-        return peReader.ReadEmbeddedPortablePdbDebugDirectoryData(entry);
+        return peReader.ReadEmbeddedPortablePdbDebugDirectoryData(debugDirectoryEntry);
       }
     }
 
     return null;
   }
 
-  private static string? TrySpan(MetadataReader reader, MethodDefinitionHandle handle)
+  private static string? TrySpan(MetadataReader metadataReader, MethodDefinitionHandle methodDefinitionHandle)
   {
-    MethodDebugInformation info = reader.GetMethodDebugInformation(handle);
+    MethodDebugInformation methodDebugInformation = metadataReader.GetMethodDebugInformation(methodDefinitionHandle);
     string? path = null;
     int line = 0;
-    foreach (SequencePoint point in info.GetSequencePoints())
+    foreach (SequencePoint sequencePoint in methodDebugInformation.GetSequencePoints())
     {
-      if (point.IsHidden || point.StartLine <= 0)
+      if (sequencePoint.IsHidden || sequencePoint.StartLine <= 0)
       {
         continue;
       }
 
-      if (path is null && !point.Document.IsNil)
+      if (path is null && !sequencePoint.Document.IsNil)
       {
-        path = reader.GetString(reader.GetDocument(point.Document).Name);
+        path = metadataReader.GetString(metadataReader.GetDocument(sequencePoint.Document).Name);
       }
 
-      if (line == 0 || point.StartLine < line)
+      if (line == 0 || sequencePoint.StartLine < line)
       {
-        line = point.StartLine;
+        line = sequencePoint.StartLine;
       }
     }
 

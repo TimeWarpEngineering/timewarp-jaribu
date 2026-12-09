@@ -14,25 +14,19 @@ namespace TimeWarp.Jaribu;
 // reflection order. The null-array rule still applies through the constructor.
 #endregion
 
-/// <summary>
-/// Orders <see cref="InputAttribute"/> rows by the assembly metadata table.
-/// </summary>
 internal static partial class InputRowOrder
 {
-  private static readonly ConditionalWeakTable<MethodInfo, InputList> Cache = [];
+  private static readonly ConditionalWeakTable<MethodInfo, InputList> ConditionalWeakTable = [];
 
-  /// <summary>
-  /// Returns the <see cref="InputAttribute"/> rows on <paramref name="method"/> in metadata order.
-  /// </summary>
-  public static InputAttribute[] Ordered(MethodInfo method)
+  public static InputAttribute[] Ordered(MethodInfo currentMethodInfo)
   {
-    ArgumentNullException.ThrowIfNull(method);
-    return Cache.GetValue(method, static methodInfo => new InputList(Read(methodInfo))).Inputs;
+    ArgumentNullException.ThrowIfNull(currentMethodInfo);
+    return ConditionalWeakTable.GetValue(currentMethodInfo, static methodInfo => new InputList(Read(methodInfo))).Inputs;
   }
 
-  private static InputAttribute[] Read(MethodInfo method)
+  private static InputAttribute[] Read(MethodInfo methodInfo)
   {
-    InputAttribute[] reflected = [.. method.GetCustomAttributes<InputAttribute>()];
+    InputAttribute[] reflected = [.. methodInfo.GetCustomAttributes<InputAttribute>()];
     if (reflected.Length <= 1)
     {
       return reflected;
@@ -40,7 +34,7 @@ internal static partial class InputRowOrder
 
     try
     {
-      if (TryOrderByMetadata(method, reflected, out InputAttribute[] ordered))
+      if (TryOrderByMetadata(methodInfo, reflected, out InputAttribute[] ordered))
       {
         return ordered;
       }
@@ -70,12 +64,12 @@ internal static partial class InputRowOrder
   }
 
   private static bool TryOrderByMetadata(
-    MethodInfo method,
+    MethodInfo methodInfo,
     InputAttribute[] reflected,
     out InputAttribute[] ordered)
   {
     ordered = reflected;
-    if (!TryReadDecodedArguments(method, out List<object?[]> decoded) ||
+    if (!TryReadDecodedArguments(methodInfo, out List<object?[]> decoded) ||
         decoded.Count != reflected.Length)
     {
       return false;
@@ -113,56 +107,56 @@ internal static partial class InputRowOrder
     return true;
   }
 
-  private static bool TryReadDecodedArguments(MethodInfo method, out List<object?[]> decoded)
+  private static bool TryReadDecodedArguments(MethodInfo methodInfo, out List<object?[]> decoded)
   {
     decoded = [];
 #pragma warning disable IL3000 // Single-file hosts have an empty Location. The caller keeps reflection order.
-    string location = method.Module.Assembly.Location;
+    string location = methodInfo.Module.Assembly.Location;
 #pragma warning restore IL3000
     if (string.IsNullOrEmpty(location) || !File.Exists(location))
     {
       return false;
     }
 
-    using FileStream stream = new(location, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-    using PEReader peReader = new(stream, PEStreamOptions.LeaveOpen);
+    using FileStream fileStream = new(location, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+    using PEReader peReader = new(fileStream, PEStreamOptions.LeaveOpen);
     if (!peReader.HasMetadata)
     {
       return false;
     }
 
-    MetadataReader reader = peReader.GetMetadataReader();
-    MethodDefinitionHandle handle = MetadataTokens.MethodDefinitionHandle(method.MetadataToken);
-    MethodDefinition definition = reader.GetMethodDefinition(handle);
-    foreach (CustomAttributeHandle attributeHandle in definition.GetCustomAttributes())
+    MetadataReader metadataReader = peReader.GetMetadataReader();
+    MethodDefinitionHandle methodDefinitionHandle = MetadataTokens.MethodDefinitionHandle(methodInfo.MetadataToken);
+    MethodDefinition methodDefinition = metadataReader.GetMethodDefinition(methodDefinitionHandle);
+    foreach (CustomAttributeHandle customAttributeHandle in methodDefinition.GetCustomAttributes())
     {
-      CustomAttribute attribute = reader.GetCustomAttribute(attributeHandle);
-      if (!IsInputAttribute(reader, attribute.Constructor))
+      CustomAttribute customAttribute = metadataReader.GetCustomAttribute(customAttributeHandle);
+      if (!IsInputAttribute(metadataReader, customAttribute.Constructor))
       {
         continue;
       }
 
-      BlobReader blob = reader.GetBlobReader(attribute.Value);
-      decoded.Add(ReadArguments(ref blob, method));
+      BlobReader blobReader = metadataReader.GetBlobReader(customAttribute.Value);
+      decoded.Add(ReadArguments(ref blobReader, methodInfo));
     }
 
     return true;
   }
 
-  private static bool IsInputAttribute(MetadataReader reader, EntityHandle constructor)
+  private static bool IsInputAttribute(MetadataReader metadataReader, EntityHandle entityHandle)
   {
-    switch (constructor.Kind)
+    switch (entityHandle.Kind)
     {
       case HandleKind.MethodDefinition:
-        MethodDefinition definition = reader.GetMethodDefinition((MethodDefinitionHandle)constructor);
-        TypeDefinition typeDefinition = reader.GetTypeDefinition(definition.GetDeclaringType());
-        return IsInputName(reader, typeDefinition.Namespace, typeDefinition.Name);
+        MethodDefinition methodDefinition = metadataReader.GetMethodDefinition((MethodDefinitionHandle)entityHandle);
+        TypeDefinition typeDefinition = metadataReader.GetTypeDefinition(methodDefinition.GetDeclaringType());
+        return IsInputName(metadataReader, typeDefinition.Namespace, typeDefinition.Name);
       case HandleKind.MemberReference:
-        MemberReference member = reader.GetMemberReference((MemberReferenceHandle)constructor);
-        return member.Parent.Kind switch
+        MemberReference memberReference = metadataReader.GetMemberReference((MemberReferenceHandle)entityHandle);
+        return memberReference.Parent.Kind switch
         {
-          HandleKind.TypeReference => IsTypeReference(reader, (TypeReferenceHandle)member.Parent),
-          HandleKind.TypeDefinition => IsTypeDefinition(reader, (TypeDefinitionHandle)member.Parent),
+          HandleKind.TypeReference => IsTypeReference(metadataReader, (TypeReferenceHandle)memberReference.Parent),
+          HandleKind.TypeDefinition => IsTypeDefinition(metadataReader, (TypeDefinitionHandle)memberReference.Parent),
           _ => false
         };
       default:
@@ -170,22 +164,22 @@ internal static partial class InputRowOrder
     }
   }
 
-  private static bool IsTypeReference(MetadataReader reader, TypeReferenceHandle handle)
+  private static bool IsTypeReference(MetadataReader metadataReader, TypeReferenceHandle typeReferenceHandle)
   {
-    TypeReference typeReference = reader.GetTypeReference(handle);
-    return IsInputName(reader, typeReference.Namespace, typeReference.Name);
+    TypeReference typeReference = metadataReader.GetTypeReference(typeReferenceHandle);
+    return IsInputName(metadataReader, typeReference.Namespace, typeReference.Name);
   }
 
-  private static bool IsTypeDefinition(MetadataReader reader, TypeDefinitionHandle handle)
+  private static bool IsTypeDefinition(MetadataReader metadataReader, TypeDefinitionHandle typeDefinitionHandle)
   {
-    TypeDefinition typeDefinition = reader.GetTypeDefinition(handle);
-    return IsInputName(reader, typeDefinition.Namespace, typeDefinition.Name);
+    TypeDefinition typeDefinition = metadataReader.GetTypeDefinition(typeDefinitionHandle);
+    return IsInputName(metadataReader, typeDefinition.Namespace, typeDefinition.Name);
   }
 
-  private static bool IsInputName(MetadataReader reader, StringHandle namespaceHandle, StringHandle nameHandle)
+  private static bool IsInputName(MetadataReader metadataReader, StringHandle namespaceHandleStringHandle, StringHandle nameHandleStringHandle)
   {
-    return reader.StringComparer.Equals(nameHandle, nameof(InputAttribute)) &&
-      reader.StringComparer.Equals(namespaceHandle, "TimeWarp.Jaribu");
+    return metadataReader.StringComparer.Equals(nameHandleStringHandle, nameof(InputAttribute)) &&
+      metadataReader.StringComparer.Equals(namespaceHandleStringHandle, "TimeWarp.Jaribu");
   }
 
   private static bool SameArguments(object?[] left, object?[] right)

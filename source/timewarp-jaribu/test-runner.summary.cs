@@ -16,58 +16,36 @@ namespace TimeWarp.Jaribu;
 // A resolved tag filter that executes no test exits 1 after the grand total.
 // That includes a run with no registered classes. allowEmpty does not waive it.
 // A renamed CI tag cannot turn the leg into a pass.
+
+// Synthetic session so multi-class suites share session fixtures once.
+// Cancellation already fails the run. Dispose may finish in the background.
+// On a body exception this logs instead of masking it; on the normal
+// path it folds into a failing exit code.
+// Snapshot so RegisterTests / ClearRegisteredTests during a class cannot tear the list.
+// A resolved tag still fails below. allowEmpty does not waive that.
+// Print grand total summary when multiple classes were run
 #endregion
 
 public static partial class TestRunner
 {
-  /// <summary>
-  /// Runs all public static async Task methods in the specified test class.
-  /// Uses TerminalSink internally for backward compatibility.
-  /// The .NET runfile cache is left untouched.
-  /// </summary>
-  /// <typeparam name="T">The test class containing test methods.</typeparam>
-  /// <param name="filterTag">Optional tag to filter tests.</param>
-  /// <param name="strictSignatures">
-  /// When true, each near-miss test signature fails the run. The default warns.
-  /// </param>
-  /// <param name="allowEmpty">
-  /// When true, a class with no discoverable tests succeeds. The default fails that run.
-  /// </param>
-  /// <param name="terminal">
-  /// Terminal that receives this class's output. A null value creates one for the call.
-  /// </param>
-  /// <param name="tautology">
-  /// Coverage and prove mode. Null reads the environment on this outer run.
-  /// </param>
-  /// <param name="cancellationToken">
-  /// Stops the run. Defaults to <see cref="CancellationToken.None"/> so existing callers stay source compatible.
-  /// Named use keeps a new optional parameter from shifting this token.
-  /// </param>
-  /// <param name="filterTags">More include tags. Each entry is one tag.</param>
-  /// <param name="excludeTag">One exclude tag. A test that carries it is skipped after include.</param>
-  /// <param name="excludeTags">More exclude tags. Any match skips the test.</param>
-  /// <returns>
-  /// Exit code: 0 when the run succeeded, 1 when a test failed, no tests executed, or the token fired.
-  /// Strict tautology failures count as test failures.
-  /// </returns>
   public static async Task<int> RunTests<T>(
     string? filterTag = null,
     bool strictSignatures = false,
     bool allowEmpty = false,
     ITerminal? terminal = null,
-    TautologyOptions? tautology = null,
+    [global::TimeWarp.Jaribu.TypeStemIdentifier("Shipped name")] TautologyOptions? tautology = null,
     IEnumerable<string>? filterTags = null,
     string? excludeTag = null,
     IEnumerable<string>? excludeTags = null,
     CancellationToken cancellationToken = default) where T : class
   {
     bool ownsTerminal = terminal is null;
-    ITerminal output = terminal ?? new TimeWarpTerminal();
+    ITerminal outputTerminal = terminal ?? new TimeWarpTerminal();
     try
     {
-      using TerminalSink sink = new(output);
-      TestRunStats stats = await RunTestsAsync<T>(
-        sink,
+      using TerminalSink terminalSink = new(outputTerminal);
+      TestRunStats testRunStats = await RunTestsAsync<T>(
+        terminalSink,
         filterTag,
         cancellationToken: cancellationToken,
         strictSignatures: strictSignatures,
@@ -76,42 +54,18 @@ public static partial class TestRunner
         filterTags: filterTags,
         excludeTag: excludeTag,
         excludeTags: excludeTags).ConfigureAwait(false);
-      TautologyReport.Write(output, stats.TautologyFindings);
-      return ExitCodeFor(stats, cancellationToken);
+      TautologyReport.Write(outputTerminal, testRunStats.TautologyFindings);
+      return ExitCodeFor(testRunStats, cancellationToken);
     }
     finally
     {
-      if (ownsTerminal && output is IDisposable disposable)
+      if (ownsTerminal && outputTerminal is IDisposable disposable)
       {
         disposable.Dispose();
       }
     }
   }
 
-  /// <summary>
-  /// Runs all registered test classes and returns an exit code.
-  /// This is the 1.0.0-beta.15 signature. It forwards to the overload that accepts
-  /// <see cref="RunfileCoverageOptions"/>.
-  /// </summary>
-  /// <param name="filterTag">Optional tag to filter tests.</param>
-  /// <param name="strictSignatures">
-  /// When true, each near-miss test signature fails the run. The default warns.
-  /// </param>
-  /// <param name="allowEmpty">
-  /// When true, a run with no registered classes or no discoverable tests succeeds.
-  /// The default fails that run. A resolved tag filter that executes no test still fails,
-  /// including when no classes are registered.
-  /// </param>
-  /// <param name="terminal">
-  /// Terminal for every class, the empty-registration line, session-dispose failures, and the grand total.
-  /// A null value creates one terminal for the call and disposes it.
-  /// </param>
-  /// <param name="cancellationToken">
-  /// Stops the run.
-  /// </param>
-  /// <returns>
-  /// Exit code: 0 when the run succeeded, 1 when a test failed, no tests executed, a tag filter executed nothing, the coverage tool is missing, or the token fired.
-  /// </returns>
   public static Task<int> RunAllTests(
     string? filterTag,
     bool strictSignatures,
@@ -128,51 +82,13 @@ public static partial class TestRunner
       cancellationToken: cancellationToken);
   }
 
-  /// <summary>
-  /// Runs all registered test classes and returns an exit code.
-  /// Uses TerminalSink internally for backward compatibility.
-  /// The .NET runfile cache is left untouched.
-  /// </summary>
-  /// <param name="filterTag">Optional tag to filter tests.</param>
-  /// <param name="strictSignatures">
-  /// When true, each near-miss test signature fails the run. The default warns.
-  /// </param>
-  /// <param name="allowEmpty">
-  /// When true, a run with no registered classes or no discoverable tests succeeds.
-  /// The default fails that run. A resolved tag filter that executes no test still fails,
-  /// including when no classes are registered.
-  /// </param>
-  /// <param name="terminal">
-  /// Terminal for every class, the empty-registration line, session-dispose failures, and the grand total.
-  /// A null value creates one terminal for the call and disposes it.
-  /// A coverage relaunch uses it only for the missing-tool error.
-  /// </param>
-  /// <param name="coverage">
-  /// When set, collects Cobertura by relaunching this runner under <c>dotnet-coverage</c>
-  /// unless this process is already the coverage child.
-  /// <see cref="RunfileCoverageOptions.VariableName"/> is the opt-in when this argument is omitted.
-  /// </param>
-  /// <param name="tautology">
-  /// Coverage and prove mode. Null reads the environment on this outer run.
-  /// </param>
-  /// <param name="cancellationToken">
-  /// Stops the run. Defaults to <see cref="CancellationToken.None"/> so existing callers stay source compatible.
-  /// The 1.0.0-beta.15 overload keeps a positional token on that signature.
-  /// </param>
-  /// <param name="filterTags">More include tags. Each entry is one tag.</param>
-  /// <param name="excludeTag">One exclude tag. A test that carries it is skipped after include.</param>
-  /// <param name="excludeTags">More exclude tags. Any match skips the test.</param>
-  /// <returns>
-  /// Exit code: 0 when the run succeeded, 1 when a test failed, no tests executed, a tag filter executed nothing, the coverage tool is missing, the coverage report has no classes, or the token fired.
-  /// A coverage relaunch returns the child process exit code, or 1 when that child succeeds and the report has no classes.
-  /// </returns>
   public static async Task<int> RunAllTests(
     string? filterTag = null,
     bool strictSignatures = false,
     bool allowEmpty = false,
     ITerminal? terminal = null,
-    RunfileCoverageOptions? coverage = null,
-    TautologyOptions? tautology = null,
+    [global::TimeWarp.Jaribu.TypeStemIdentifier("Shipped name")] RunfileCoverageOptions? coverage = null,
+    [global::TimeWarp.Jaribu.TypeStemIdentifier("Shipped name")] TautologyOptions? tautology = null,
     IEnumerable<string>? filterTags = null,
     string? excludeTag = null,
     IEnumerable<string>? excludeTags = null,
@@ -189,10 +105,9 @@ public static partial class TestRunner
 
     JaribuTelemetry.EnterRun();
     bool ownsTerminal = terminal is null;
-    ITerminal output = terminal ?? new TimeWarpTerminal();
+    ITerminal outputTerminal = terminal ?? new TimeWarpTerminal();
     try
     {
-      // Synthetic session so multi-class suites share session fixtures once.
       long clearEpoch = SessionFixture.BeginSession();
       bool disposeFailed = false;
       int exitCode = 1;
@@ -202,7 +117,7 @@ public static partial class TestRunner
           filterTag,
           strictSignatures,
           allowEmpty,
-          output,
+          outputTerminal,
           tautology,
           filterTags,
           excludeTag,
@@ -217,17 +132,14 @@ public static partial class TestRunner
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-          // Cancellation already fails the run. Dispose may finish in the background.
         }
 #pragma warning disable CA1031 // Host boundary: dispose failure must fail the run, not crash it
-        catch (Exception ex)
+        catch (Exception exception)
 #pragma warning restore CA1031
         {
-          // On a body exception this logs instead of masking it; on the normal
-          // path it folds into a failing exit code.
           disposeFailed = true;
 #pragma warning disable CA1849
-          output.WriteLine($"✗ Session fixture dispose failed: {ex.Message}");
+          outputTerminal.WriteLine($"✗ Session fixture dispose failed: {exception.Message}");
 #pragma warning restore CA1849
         }
       }
@@ -242,28 +154,24 @@ public static partial class TestRunner
     finally
     {
       JaribuTelemetry.ExitRun();
-      if (ownsTerminal && output is IDisposable disposable)
+      if (ownsTerminal && outputTerminal is IDisposable disposable)
       {
         disposable.Dispose();
       }
     }
   }
 
-  /// <summary>
-  /// Runs all registered test classes within the ambient session and returns the exit code.
-  /// </summary>
   private static async Task<int> RunAllTestsCore(
     string? filterTag,
     bool strictSignatures,
     bool allowEmpty,
     ITerminal terminal,
-    TautologyOptions? tautology,
+    TautologyOptions? tautologyOptions,
     IEnumerable<string>? filterTags,
     string? excludeTag,
     IEnumerable<string>? excludeTags,
     CancellationToken cancellationToken)
   {
-    // Snapshot so RegisterTests / ClearRegisteredTests during a class cannot tear the list.
     Type[] registeredClasses = [.. RegisteredTestClasses];
     if (registeredClasses.Length == 0)
     {
@@ -272,7 +180,6 @@ public static partial class TestRunner
         "⚠ No test classes registered. Use RegisterTests<T>() to register test classes. " +
         "An empty run fails unless allowEmpty is true.");
 #pragma warning restore CA1849
-      // A resolved tag still fails below. allowEmpty does not waive that.
       if (!allowEmpty || cancellationToken.IsCancellationRequested)
       {
         return 1;
@@ -282,33 +189,32 @@ public static partial class TestRunner
     List<TestRunStats> allStats = [];
     List<TautologyFinding> findings = [];
 
-    foreach (Type testClass in registeredClasses)
+    foreach (Type type in registeredClasses)
     {
       if (cancellationToken.IsCancellationRequested)
       {
         break;
       }
 
-      TestRunStats stats = await RunRegisteredClassAsync(
-        testClass,
+      TestRunStats testRunStats = await RunRegisteredClassAsync(
+        type,
         filterTag,
         strictSignatures,
         allowEmpty,
         terminal,
-        tautology,
+        tautologyOptions,
         filterTags,
         excludeTag,
         excludeTags,
         cancellationToken).ConfigureAwait(false);
-      allStats.Add(stats);
-      findings.AddRange(stats.TautologyFindings);
+      allStats.Add(testRunStats);
+      findings.AddRange(testRunStats.TautologyFindings);
     }
 
     int totalPassed = allStats.Sum(s => s.PassedCount);
     int totalFailed = allStats.Sum(s => s.FailedCount);
     int totalSkipped = allStats.Sum(s => s.SkippedCount);
 
-    // Print grand total summary when multiple classes were run
     if (allStats.Count > 1)
     {
       int totalTests = totalPassed + totalFailed + totalSkipped;
@@ -326,19 +232,19 @@ public static partial class TestRunner
             .AddColumn("Total", Alignment.Right)
             .Border(BorderStyle.Rounded);
 
-          foreach (TestRunStats classStats in allStats)
+          foreach (TestRunStats testRunStats in allStats)
           {
             table.AddRow
             (
-              classStats.ClassName,
-              classStats.PassedCount.ToString(CultureInfo.InvariantCulture).Green(),
-              classStats.FailedCount > 0
-                ? classStats.FailedCount.ToString(CultureInfo.InvariantCulture).Red()
-                : classStats.FailedCount.ToString(CultureInfo.InvariantCulture),
-              classStats.SkippedCount > 0
-                ? classStats.SkippedCount.ToString(CultureInfo.InvariantCulture).Yellow()
-                : classStats.SkippedCount.ToString(CultureInfo.InvariantCulture),
-              classStats.TotalTests.ToString(CultureInfo.InvariantCulture)
+              testRunStats.ClassName,
+              testRunStats.PassedCount.ToString(CultureInfo.InvariantCulture).Green(),
+              testRunStats.FailedCount > 0
+                ? testRunStats.FailedCount.ToString(CultureInfo.InvariantCulture).Red()
+                : testRunStats.FailedCount.ToString(CultureInfo.InvariantCulture),
+              testRunStats.SkippedCount > 0
+                ? testRunStats.SkippedCount.ToString(CultureInfo.InvariantCulture).Yellow()
+                : testRunStats.SkippedCount.ToString(CultureInfo.InvariantCulture),
+              testRunStats.TotalTests.ToString(CultureInfo.InvariantCulture)
             );
           }
         })
@@ -358,8 +264,8 @@ public static partial class TestRunner
 #pragma warning restore CA1849
     }
 
-    TagSelection selection = TestFilter.Resolve(filterTag, filterTags, excludeTag, excludeTags, TautologyDepth.Value);
-    string? resolvedTag = selection.IncludeLabel;
+    TagSelection tagSelection = TestFilter.Resolve(filterTag, filterTags, excludeTag, excludeTags, TautologyDepthAsyncLocal.Value);
+    string? resolvedTag = tagSelection.IncludeLabel;
     if (resolvedTag is not null &&
         totalPassed + totalFailed == 0 &&
         !cancellationToken.IsCancellationRequested)
@@ -374,31 +280,27 @@ public static partial class TestRunner
     return allStats.Any(s => !s.Success) ? 1 : 0;
   }
 
-  /// <summary>
-  /// Runs one registered class on a sink this method owns.
-  /// The sink stays in a straight-line using so the run disposes it on every path.
-  /// </summary>
   private static async Task<TestRunStats> RunRegisteredClassAsync(
-    Type testClass,
+    Type type,
     string? filterTag,
     bool strictSignatures,
     bool allowEmpty,
     ITerminal terminal,
-    TautologyOptions? tautology,
+    TautologyOptions? tautologyOptions,
     IEnumerable<string>? filterTags,
     string? excludeTag,
     IEnumerable<string>? excludeTags,
     CancellationToken cancellationToken)
   {
-    using TerminalSink sink = new(terminal);
+    using TerminalSink terminalSink = new(terminal);
     return await RunTestsAsync(
-      testClass,
-      sink,
+      type,
+      terminalSink,
       filterTag,
       cancellationToken: cancellationToken,
       strictSignatures: strictSignatures,
       allowEmpty: allowEmpty,
-      tautology: tautology,
+      tautology: tautologyOptions,
       filterTags: filterTags,
       excludeTag: excludeTag,
       excludeTags: excludeTags).ConfigureAwait(false);

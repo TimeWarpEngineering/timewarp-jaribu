@@ -6,6 +6,10 @@
 // Amuru does not expose the child pid. The launch sets JARIBU_BENCH_TOKEN and this
 // sampler sums VmRSS of every process that inherited it. The interval is 15 ms.
 // A launch that exits between samples reports 0.
+
+// The loop ends on cancel.
+// The process exited between the listing and the read.
+// Another user's process. It does not carry our token.
 #endregion
 
 namespace DevCli.Commands;
@@ -15,7 +19,7 @@ internal sealed class WorkingSetSampler : IDisposable
   private const int IntervalMs = 15;
   private readonly string Token;
   private long PeakBytes;
-  private CancellationTokenSource? Cts;
+  private CancellationTokenSource? CancellationTokenSource;
   private Task? Loop;
 
   internal WorkingSetSampler(string token)
@@ -25,38 +29,37 @@ internal sealed class WorkingSetSampler : IDisposable
 
   internal void Start()
   {
-    Cts = new CancellationTokenSource();
-    Loop = SampleAsync(Cts.Token);
+    CancellationTokenSource = new CancellationTokenSource();
+    Loop = SampleAsync(CancellationTokenSource.Token);
   }
 
   internal async Task<long> StopAsync()
   {
-    if (Cts is null || Loop is null)
+    if (CancellationTokenSource is null || Loop is null)
     {
       return PeakBytes;
     }
 
-    await Cts.CancelAsync();
+    await CancellationTokenSource.CancelAsync();
     try
     {
       await Loop;
     }
     catch (OperationCanceledException)
     {
-      // The loop ends on cancel.
     }
 
     Note(Scan());
-    Cts.Dispose();
-    Cts = null;
+    CancellationTokenSource.Dispose();
+    CancellationTokenSource = null;
     Loop = null;
     return PeakBytes;
   }
 
   public void Dispose()
   {
-    Cts?.Dispose();
-    Cts = null;
+    CancellationTokenSource?.Dispose();
+    CancellationTokenSource = null;
   }
 
   private async Task SampleAsync(CancellationToken cancellationToken)
@@ -109,11 +112,9 @@ internal sealed class WorkingSetSampler : IDisposable
       }
       catch (IOException)
       {
-        // The process exited between the listing and the read.
       }
       catch (UnauthorizedAccessException)
       {
-        // Another user's process. It does not carry our token.
       }
     }
 

@@ -51,12 +51,12 @@ namespace TestRunner_
     public static async Task Inputs_Should_BindAndRejectMismatches()
     {
       ParameterizedBehaviorFixture.Reset();
-      ParameterizedCollectingSink sink = new();
-      TestRunStats stats = await TestRunner.RunTestsAsync<ParameterizedBehaviorFixture>(sink);
+      ParameterizedCollectingSink parameterizedCollectingSink = new();
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<ParameterizedBehaviorFixture>(parameterizedCollectingSink);
 
-      stats.PassedCount.ShouldBe(5);
-      stats.FailedCount.ShouldBe(2);
-      stats.Success.ShouldBeFalse();
+      testRunStats.PassedCount.ShouldBe(5);
+      testRunStats.FailedCount.ShouldBe(2);
+      testRunStats.Success.ShouldBeFalse();
       ParameterizedBehaviorFixture.NoInputRuns.ShouldBe(1);
       ParameterizedBehaviorFixture.SingleBinding.ShouldBe("hello:42");
       ParameterizedBehaviorFixture.MultipleBinding.ShouldBe("first:1,second:2");
@@ -64,17 +64,17 @@ namespace TestRunner_
       ParameterizedBehaviorFixture.TypeMismatchRuns.ShouldBe(0);
       ParameterizedBehaviorFixture.ZeroParamRuns.ShouldBe(0);
 
-      TestNodeInfo mismatch = sink.Results.Single(node =>
+      TestNodeInfo mismatchTestNodeInfo = parameterizedCollectingSink.Results.Single(node =>
         node.DisplayName.StartsWith(nameof(ParameterizedBehaviorFixture.TypeMismatch_Should_FailInvocation), StringComparison.Ordinal));
-      mismatch.State.ShouldBe(TestNodeState.Error);
-      mismatch.Exception.ShouldNotBeNull();
-      mismatch.Exception.ShouldBeOfType<ArgumentException>();
+      mismatchTestNodeInfo.State.ShouldBe(TestNodeState.Error);
+      mismatchTestNodeInfo.Exception.ShouldNotBeNull();
+      mismatchTestNodeInfo.Exception.ShouldBeOfType<ArgumentException>();
 
-      TestNodeInfo zero = sink.Results.Single(node =>
+      TestNodeInfo zeroTestNodeInfo = parameterizedCollectingSink.Results.Single(node =>
         node.DisplayName == nameof(ParameterizedBehaviorFixture.ZeroParamsForMultiParam_Should_FailOrDefault));
-      zero.State.ShouldBe(TestNodeState.Error);
-      zero.Exception.ShouldNotBeNull();
-      zero.Exception.ShouldBeOfType<TargetParameterCountException>();
+      zeroTestNodeInfo.State.ShouldBe(TestNodeState.Error);
+      zeroTestNodeInfo.Exception.ShouldNotBeNull();
+      zeroTestNodeInfo.Exception.ShouldBeOfType<TargetParameterCountException>();
     }
   }
 

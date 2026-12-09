@@ -31,8 +31,8 @@ namespace TestRunner_
     {
       Should.Throw<ArgumentOutOfRangeException>(() => new TimeoutAttribute(0));
       Should.Throw<ArgumentOutOfRangeException>(() => new TimeoutAttribute(-1));
-      TimeoutAttribute created = new(15);
-      created.Milliseconds.ShouldBe(15);
+      TimeoutAttribute timeoutAttribute = new(15);
+      timeoutAttribute.Milliseconds.ShouldBe(15);
       Should.Throw<ArgumentOutOfRangeException>(() => TestRunner.DefaultHookTimeout = TimeSpan.Zero);
       Should.Throw<ArgumentOutOfRangeException>(
         () => TestRunner.DefaultHookTimeout = TimeSpan.FromMilliseconds(-1));
@@ -44,63 +44,63 @@ namespace TestRunner_
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task FastBody_Should_DisposeTheTimer()
     {
-      using ClockScope clock = new();
-      TimeoutPolicyCollectingSink sink = new();
-      TestRunStats stats = await TestRunner.RunTestsAsync<FastTimeoutFixture>(sink);
+      using ClockScope clockScope = new();
+      TimeoutPolicyCollectingSink timeoutPolicyCollectingSink = new();
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<FastTimeoutFixture>(timeoutPolicyCollectingSink);
 
-      stats.Success.ShouldBeTrue();
-      clock.Provider.TimerCount.ShouldBe(1);
-      clock.Provider.TimerAt(0).Disposed.ShouldBeTrue();
+      testRunStats.Success.ShouldBeTrue();
+      clockScope.RecordingTimeProvider.TimerCount.ShouldBe(1);
+      clockScope.RecordingTimeProvider.TimerAt(0).Disposed.ShouldBeTrue();
     }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task NoBudget_Should_NotCreateATimer()
     {
-      using ClockScope clock = new();
-      TimeoutPolicyCollectingSink sink = new();
-      TestRunStats stats = await TestRunner.RunTestsAsync<NoBudgetFixture>(sink);
+      using ClockScope clockScope = new();
+      TimeoutPolicyCollectingSink timeoutPolicyCollectingSink = new();
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<NoBudgetFixture>(timeoutPolicyCollectingSink);
 
-      stats.Success.ShouldBeTrue();
-      clock.Provider.TimerCount.ShouldBe(0);
+      testRunStats.Success.ShouldBeTrue();
+      clockScope.RecordingTimeProvider.TimerCount.ShouldBe(0);
     }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task ThrownTimeoutException_Should_StayFailed()
     {
-      TimeoutPolicyCollectingSink sink = new();
-      TestRunStats stats = await TestRunner.RunTestsAsync<ThrowsTimeoutFixture>(sink);
+      TimeoutPolicyCollectingSink timeoutPolicyCollectingSink = new();
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<ThrowsTimeoutFixture>(timeoutPolicyCollectingSink);
 
-      stats.Success.ShouldBeFalse();
-      TestNodeInfo node = sink.Results.Single();
-      node.State.ShouldBe(TestNodeState.Failed);
-      node.Exception.ShouldBeOfType<TimeoutException>();
-      node.Exception.Message.ShouldBe("body timeout");
+      testRunStats.Success.ShouldBeFalse();
+      TestNodeInfo testNodeInfo = timeoutPolicyCollectingSink.Results.Single();
+      testNodeInfo.State.ShouldBe(TestNodeState.Failed);
+      testNodeInfo.Exception.ShouldBeOfType<TimeoutException>();
+      testNodeInfo.Exception.Message.ShouldBe("body timeout");
     }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task LateFault_Should_BeTraced()
     {
       LateFaultFixture.Reset();
-      using ClockScope clock = new();
-      LineListener listener = new();
-      Trace.Listeners.Add(listener);
+      using ClockScope clockScope = new();
+      LineListener lineListener = new();
+      Trace.Listeners.Add(lineListener);
       try
       {
-        TimeoutPolicyCollectingSink sink = new();
-        Task<TestRunStats> run = TestRunner.RunTestsAsync<LateFaultFixture>(sink);
-        await WaitForTimerAsync(clock.Provider);
-        clock.Provider.FireAll();
-        TestRunStats stats = await run.WaitAsync(TimeSpan.FromSeconds(2));
+        TimeoutPolicyCollectingSink timeoutPolicyCollectingSink = new();
+        Task<TestRunStats> run = TestRunner.RunTestsAsync<LateFaultFixture>(timeoutPolicyCollectingSink);
+        await WaitForTimerAsync(clockScope.RecordingTimeProvider);
+        clockScope.RecordingTimeProvider.FireAll();
+        TestRunStats testRunStats = await run.WaitAsync(TimeSpan.FromSeconds(2));
 
-        stats.Success.ShouldBeFalse();
-        sink.Results.Single().State.ShouldBe(TestNodeState.Timeout);
-        LateFaultFixture.Gate.TrySetResult();
-        await WaitForTraceAsync(listener, "late boom");
+        testRunStats.Success.ShouldBeFalse();
+        timeoutPolicyCollectingSink.Results.Single().State.ShouldBe(TestNodeState.Timeout);
+        LateFaultFixture.TaskCompletionSource.TrySetResult();
+        await WaitForTraceAsync(lineListener, "late boom");
       }
       finally
       {
-        Trace.Listeners.Remove(listener);
-        LateFaultFixture.Gate.TrySetResult();
+        Trace.Listeners.Remove(lineListener);
+        LateFaultFixture.TaskCompletionSource.TrySetResult();
       }
     }
 
@@ -108,28 +108,28 @@ namespace TestRunner_
     public static async Task Setup_Should_TimeoutBeforeTheBody()
     {
       SetupHangFixture.Reset();
-      using ClockScope clock = new();
+      using ClockScope clockScope = new();
       try
       {
-        TimeoutPolicyCollectingSink sink = new();
-        Task<TestRunStats> run = TestRunner.RunTestsAsync<SetupHangFixture>(sink);
-        await WaitForTimerAsync(clock.Provider);
-        clock.Provider.TimerCount.ShouldBe(1);
-        clock.Provider.FireAll();
-        TestRunStats stats = await run.WaitAsync(TimeSpan.FromSeconds(2));
+        TimeoutPolicyCollectingSink timeoutPolicyCollectingSink = new();
+        Task<TestRunStats> run = TestRunner.RunTestsAsync<SetupHangFixture>(timeoutPolicyCollectingSink);
+        await WaitForTimerAsync(clockScope.RecordingTimeProvider);
+        clockScope.RecordingTimeProvider.TimerCount.ShouldBe(1);
+        clockScope.RecordingTimeProvider.FireAll();
+        TestRunStats testRunStats = await run.WaitAsync(TimeSpan.FromSeconds(2));
 
-        stats.Success.ShouldBeFalse();
-        TestNodeInfo node = sink.Results.Single();
-        node.State.ShouldBe(TestNodeState.Timeout);
-        node.Message.ShouldNotBeNull();
-        node.Message.ShouldContain("Setup");
+        testRunStats.Success.ShouldBeFalse();
+        TestNodeInfo testNodeInfo = timeoutPolicyCollectingSink.Results.Single();
+        testNodeInfo.State.ShouldBe(TestNodeState.Timeout);
+        testNodeInfo.Message.ShouldNotBeNull();
+        testNodeInfo.Message.ShouldContain("Setup");
         SetupHangFixture.Body.ShouldBe(0);
         SetupHangFixture.CleanUpCount.ShouldBe(0);
-        clock.Provider.TimerAt(0).Disposed.ShouldBeTrue();
+        clockScope.RecordingTimeProvider.TimerAt(0).Disposed.ShouldBeTrue();
       }
       finally
       {
-        SetupHangFixture.Gate.TrySetResult();
+        SetupHangFixture.TaskCompletionSource.TrySetResult();
       }
     }
 
@@ -137,26 +137,26 @@ namespace TestRunner_
     public static async Task DefaultHookTimeout_Should_TimeOutCleanUp()
     {
       CleanUpHangFixture.Reset();
-      using ClockScope clock = new(TimeSpan.FromMinutes(1));
+      using ClockScope clockScope = new(TimeSpan.FromMinutes(1));
       try
       {
-        TimeoutPolicyCollectingSink sink = new();
-        Task<TestRunStats> run = TestRunner.RunTestsAsync<CleanUpHangFixture>(sink);
-        await WaitForTimerAsync(clock.Provider);
-        clock.Provider.FireAll();
-        TestRunStats stats = await run.WaitAsync(TimeSpan.FromSeconds(2));
+        TimeoutPolicyCollectingSink timeoutPolicyCollectingSink = new();
+        Task<TestRunStats> run = TestRunner.RunTestsAsync<CleanUpHangFixture>(timeoutPolicyCollectingSink);
+        await WaitForTimerAsync(clockScope.RecordingTimeProvider);
+        clockScope.RecordingTimeProvider.FireAll();
+        TestRunStats testRunStats = await run.WaitAsync(TimeSpan.FromSeconds(2));
 
-        stats.Success.ShouldBeFalse();
-        TestNodeInfo node = sink.Results.Single();
-        node.State.ShouldBe(TestNodeState.Timeout);
-        node.Exception.ShouldBeOfType<TimeoutException>();
-        node.Message.ShouldNotBeNull();
-        node.Message.ShouldContain("CleanUp");
+        testRunStats.Success.ShouldBeFalse();
+        TestNodeInfo testNodeInfo = timeoutPolicyCollectingSink.Results.Single();
+        testNodeInfo.State.ShouldBe(TestNodeState.Timeout);
+        testNodeInfo.Exception.ShouldBeOfType<TimeoutException>();
+        testNodeInfo.Message.ShouldNotBeNull();
+        testNodeInfo.Message.ShouldContain("CleanUp");
         CleanUpHangFixture.Body.ShouldBe(1);
       }
       finally
       {
-        CleanUpHangFixture.Gate.TrySetResult();
+        CleanUpHangFixture.TaskCompletionSource.TrySetResult();
       }
     }
 
@@ -164,24 +164,24 @@ namespace TestRunner_
     public static async Task SetupOnce_Should_TimeoutEveryCase()
     {
       SetupOnceHangFixture.Reset();
-      using ClockScope clock = new();
+      using ClockScope clockScope = new();
       try
       {
-        TimeoutPolicyCollectingSink sink = new();
-        Task<TestRunStats> run = TestRunner.RunTestsAsync<SetupOnceHangFixture>(sink);
-        await WaitForTimerAsync(clock.Provider);
-        clock.Provider.FireAll();
-        TestRunStats stats = await run.WaitAsync(TimeSpan.FromSeconds(2));
+        TimeoutPolicyCollectingSink timeoutPolicyCollectingSink = new();
+        Task<TestRunStats> run = TestRunner.RunTestsAsync<SetupOnceHangFixture>(timeoutPolicyCollectingSink);
+        await WaitForTimerAsync(clockScope.RecordingTimeProvider);
+        clockScope.RecordingTimeProvider.FireAll();
+        TestRunStats testRunStats = await run.WaitAsync(TimeSpan.FromSeconds(2));
 
-        stats.Success.ShouldBeFalse();
-        stats.FailedCount.ShouldBe(2);
-        sink.Results.Count.ShouldBe(2);
-        sink.Results.ShouldAllBe(node => node.State == TestNodeState.Timeout);
+        testRunStats.Success.ShouldBeFalse();
+        testRunStats.FailedCount.ShouldBe(2);
+        timeoutPolicyCollectingSink.Results.Count.ShouldBe(2);
+        timeoutPolicyCollectingSink.Results.ShouldAllBe(node => node.State == TestNodeState.Timeout);
         SetupOnceHangFixture.Body.ShouldBe(0);
       }
       finally
       {
-        SetupOnceHangFixture.Gate.TrySetResult();
+        SetupOnceHangFixture.TaskCompletionSource.TrySetResult();
       }
     }
 
@@ -189,24 +189,24 @@ namespace TestRunner_
     public static async Task CleanUpOnce_Should_EmitTimeoutNode()
     {
       CleanUpOnceHangFixture.Reset();
-      using ClockScope clock = new();
+      using ClockScope clockScope = new();
       try
       {
-        TimeoutPolicyCollectingSink sink = new();
-        Task<TestRunStats> run = TestRunner.RunTestsAsync<CleanUpOnceHangFixture>(sink);
-        await WaitForEnteredTimerAsync(clock.Provider, () => CleanUpOnceHangFixture.Entered > 0);
-        clock.Provider.FireAll();
-        TestRunStats stats = await run.WaitAsync(TimeSpan.FromSeconds(2));
+        TimeoutPolicyCollectingSink timeoutPolicyCollectingSink = new();
+        Task<TestRunStats> run = TestRunner.RunTestsAsync<CleanUpOnceHangFixture>(timeoutPolicyCollectingSink);
+        await WaitForEnteredTimerAsync(clockScope.RecordingTimeProvider, () => CleanUpOnceHangFixture.Entered > 0);
+        clockScope.RecordingTimeProvider.FireAll();
+        TestRunStats testRunStats = await run.WaitAsync(TimeSpan.FromSeconds(2));
 
-        stats.Success.ShouldBeFalse();
-        sink.Results.Single(node => node.DisplayName == "Only").State.ShouldBe(TestNodeState.Passed);
-        TestNodeInfo synthetic = sink.Results.Single(node => node.DisplayName == "CleanUpOnce");
-        synthetic.State.ShouldBe(TestNodeState.Timeout);
-        synthetic.Exception.ShouldBeOfType<TimeoutException>();
+        testRunStats.Success.ShouldBeFalse();
+        timeoutPolicyCollectingSink.Results.Single(node => node.DisplayName == "Only").State.ShouldBe(TestNodeState.Passed);
+        TestNodeInfo testNodeInfo = timeoutPolicyCollectingSink.Results.Single(node => node.DisplayName == "CleanUpOnce");
+        testNodeInfo.State.ShouldBe(TestNodeState.Timeout);
+        testNodeInfo.Exception.ShouldBeOfType<TimeoutException>();
       }
       finally
       {
-        CleanUpOnceHangFixture.Gate.TrySetResult();
+        CleanUpOnceHangFixture.TaskCompletionSource.TrySetResult();
       }
     }
 
@@ -214,26 +214,26 @@ namespace TestRunner_
     public static async Task AlreadyFaultedAtFire_Should_ReportTheStoredFault()
     {
       FaultAtFireFixture.Reset();
-      using ClockScope clock = new();
+      using ClockScope clockScope = new();
       try
       {
-        TimeoutPolicyCollectingSink sink = new();
-        Task<TestRunStats> run = TestRunner.RunTestsAsync<FaultAtFireFixture>(sink);
-        await WaitForTimerAsync(clock.Provider);
-        clock.Provider.TimerAt(0).BeforeFire = static () =>
-          FaultAtFireFixture.Gate.TrySetException(new InvalidOperationException("stored fault"));
-        clock.Provider.FireAll();
-        TestRunStats stats = await run.WaitAsync(TimeSpan.FromSeconds(2));
+        TimeoutPolicyCollectingSink timeoutPolicyCollectingSink = new();
+        Task<TestRunStats> run = TestRunner.RunTestsAsync<FaultAtFireFixture>(timeoutPolicyCollectingSink);
+        await WaitForTimerAsync(clockScope.RecordingTimeProvider);
+        clockScope.RecordingTimeProvider.TimerAt(0).BeforeFire = static () =>
+          FaultAtFireFixture.TaskCompletionSource.TrySetException(new InvalidOperationException("stored fault"));
+        clockScope.RecordingTimeProvider.FireAll();
+        TestRunStats testRunStats = await run.WaitAsync(TimeSpan.FromSeconds(2));
 
-        stats.Success.ShouldBeFalse();
-        TestNodeInfo node = sink.Results.Single();
-        node.State.ShouldBe(TestNodeState.Failed);
-        node.Exception.ShouldBeOfType<InvalidOperationException>();
-        node.Exception.Message.ShouldBe("stored fault");
+        testRunStats.Success.ShouldBeFalse();
+        TestNodeInfo testNodeInfo = timeoutPolicyCollectingSink.Results.Single();
+        testNodeInfo.State.ShouldBe(TestNodeState.Failed);
+        testNodeInfo.Exception.ShouldBeOfType<InvalidOperationException>();
+        testNodeInfo.Exception.Message.ShouldBe("stored fault");
       }
       finally
       {
-        FaultAtFireFixture.Gate.TrySetResult();
+        FaultAtFireFixture.TaskCompletionSource.TrySetResult();
       }
     }
 
@@ -243,26 +243,26 @@ namespace TestRunner_
       RetryAfterTimeoutFixture.Reset();
       TestRunner.ClearRegisteredSessionFixtures();
       TestRunner.RegisterSessionFixture<RetryAfterTimeoutFixture>();
-      using ClockScope clock = new();
+      using ClockScope clockScope = new();
       try
       {
         TestRunner.BeginTestSession();
-        TimeoutPolicyCollectingSink sink = new();
-        Task<TestRunStats> firstRun = TestRunner.RunTestsAsync<TimesOutCreateFixture>(sink);
-        await WaitForTimerAsync(clock.Provider);
-        clock.Provider.FireAll();
-        TestRunStats first = await firstRun.WaitAsync(TimeSpan.FromSeconds(2));
-        TestRunStats second = await TestRunner.RunTestsAsync<RetriesCreateFixture>(sink);
+        TimeoutPolicyCollectingSink timeoutPolicyCollectingSink = new();
+        Task<TestRunStats> firstRun = TestRunner.RunTestsAsync<TimesOutCreateFixture>(timeoutPolicyCollectingSink);
+        await WaitForTimerAsync(clockScope.RecordingTimeProvider);
+        clockScope.RecordingTimeProvider.FireAll();
+        TestRunStats firstTestRunStats = await firstRun.WaitAsync(TimeSpan.FromSeconds(2));
+        TestRunStats secondTestRunStats = await TestRunner.RunTestsAsync<RetriesCreateFixture>(timeoutPolicyCollectingSink);
 
-        first.Success.ShouldBeFalse();
-        sink.Results.Single(node => node.DisplayName == "First").State.ShouldBe(TestNodeState.Timeout);
-        second.Success.ShouldBeTrue();
-        sink.Results.Single(node => node.DisplayName == "Second").State.ShouldBe(TestNodeState.Passed);
+        firstTestRunStats.Success.ShouldBeFalse();
+        timeoutPolicyCollectingSink.Results.Single(node => node.DisplayName == "First").State.ShouldBe(TestNodeState.Timeout);
+        secondTestRunStats.Success.ShouldBeTrue();
+        timeoutPolicyCollectingSink.Results.Single(node => node.DisplayName == "Second").State.ShouldBe(TestNodeState.Passed);
         RetryAfterTimeoutFixture.Started.ShouldBe(2);
       }
       finally
       {
-        RetryAfterTimeoutFixture.Gate.TrySetResult();
+        RetryAfterTimeoutFixture.TaskCompletionSource.TrySetResult();
         try
         {
           await TestRunner.EndTestSessionAsync();
@@ -281,27 +281,27 @@ namespace TestRunner_
       CreateHangFixture.Reset();
       TestRunner.ClearRegisteredSessionFixtures();
       TestRunner.RegisterSessionFixture<CreateHangFixture>();
-      using ClockScope clock = new();
+      using ClockScope clockScope = new();
       try
       {
-        TimeoutPolicyCollectingSink sink = new();
-        Task<TestRunStats> run = TestRunner.RunTestsAsync<UsesCreateHangFixture>(sink);
-        await WaitForTimerAsync(clock.Provider);
-        clock.Provider.FireAll();
-        TestRunStats stats = await run.WaitAsync(TimeSpan.FromSeconds(2));
+        TimeoutPolicyCollectingSink timeoutPolicyCollectingSink = new();
+        Task<TestRunStats> run = TestRunner.RunTestsAsync<UsesCreateHangFixture>(timeoutPolicyCollectingSink);
+        await WaitForTimerAsync(clockScope.RecordingTimeProvider);
+        clockScope.RecordingTimeProvider.FireAll();
+        TestRunStats testRunStats = await run.WaitAsync(TimeSpan.FromSeconds(2));
 
-        stats.Success.ShouldBeFalse();
-        TestNodeInfo node = sink.Results.Single(result => result.DisplayName == "Only");
-        node.State.ShouldBe(TestNodeState.Timeout);
-        node.Exception.ShouldBeOfType<TimeoutException>();
-        node.Message.ShouldNotBeNull();
-        node.Message.ShouldContain("CreateAsync");
-        CreateHangFixture.Gate.TrySetResult();
-        await CreateHangFixture.Disposed.Task.WaitAsync(TimeSpan.FromSeconds(2));
+        testRunStats.Success.ShouldBeFalse();
+        TestNodeInfo testNodeInfo = timeoutPolicyCollectingSink.Results.Single(result => result.DisplayName == "Only");
+        testNodeInfo.State.ShouldBe(TestNodeState.Timeout);
+        testNodeInfo.Exception.ShouldBeOfType<TimeoutException>();
+        testNodeInfo.Message.ShouldNotBeNull();
+        testNodeInfo.Message.ShouldContain("CreateAsync");
+        CreateHangFixture.GateTaskCompletionSource.TrySetResult();
+        await CreateHangFixture.DisposedTaskCompletionSource.Task.WaitAsync(TimeSpan.FromSeconds(2));
       }
       finally
       {
-        CreateHangFixture.Gate.TrySetResult();
+        CreateHangFixture.GateTaskCompletionSource.TrySetResult();
         try
         {
           await TestRunner.EndTestSessionAsync();
@@ -314,19 +314,15 @@ namespace TestRunner_
       }
     }
 
-    private static async Task WaitForTimerAsync(RecordingTimeProvider provider)
-      => await WaitForEnteredTimerAsync(provider, static () => true);
+    private static async Task WaitForTimerAsync(RecordingTimeProvider recordingTimeProvider)
+      => await WaitForEnteredTimerAsync(recordingTimeProvider, static () => true);
 
-    /// <summary>
-    /// A completed hook can leave a short-lived timer. Wait until the hanging hook
-    /// has entered and its timer is still alive.
-    /// </summary>
     private static async Task WaitForEnteredTimerAsync(
-      RecordingTimeProvider provider,
+      RecordingTimeProvider recordingTimeProvider,
       Func<bool> entered)
     {
       DateTimeOffset deadline = DateTimeOffset.UtcNow + TimeSpan.FromSeconds(2);
-      while (!entered() || !provider.HasLiveTimer())
+      while (!entered() || !recordingTimeProvider.HasLiveTimer())
       {
         if (DateTimeOffset.UtcNow > deadline)
         {
@@ -337,10 +333,10 @@ namespace TestRunner_
       }
     }
 
-    private static async Task WaitForTraceAsync(LineListener listener, string text)
+    private static async Task WaitForTraceAsync(LineListener lineListener, string text)
     {
       DateTimeOffset deadline = DateTimeOffset.UtcNow + TimeSpan.FromSeconds(2);
-      while (!listener.Text.Contains(text, StringComparison.Ordinal))
+      while (!lineListener.Text.Contains(text, StringComparison.Ordinal))
       {
         if (DateTimeOffset.UtcNow > deadline)
         {

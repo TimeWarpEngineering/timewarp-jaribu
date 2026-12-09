@@ -38,12 +38,12 @@ namespace TestRunner_
       {
         RegisterTests<DiagnosticPassingA>();
         RegisterTests<DiagnosticPassingB>();
-        using TestTerminal terminal = new();
+        using TestTerminal testTerminal = new();
 
-        int exitCode = await RunAllTests(terminal: terminal);
+        int exitCode = await RunAllTests(terminal: testTerminal);
 
         exitCode.ShouldBe(0);
-        terminal.Output.ShouldContain("Grand Total");
+        testTerminal.Output.ShouldContain("Grand Total");
       });
     }
 
@@ -52,27 +52,27 @@ namespace TestRunner_
     {
       await WithIsolatedRegistryAsync(async () =>
       {
-        using TestTerminal terminal = new();
+        using TestTerminal testTerminal = new();
 
-        int exitCode = await RunAllTests(terminal: terminal);
+        int exitCode = await RunAllTests(terminal: testTerminal);
 
         exitCode.ShouldBe(1);
-        terminal.Output.ShouldContain("No test classes registered");
+        testTerminal.Output.ShouldContain("No test classes registered");
       });
     }
 
     [Proves(typeof(TestHelpers), nameof(TestHelpers.TestSkipped))]
     public static async Task StatusHelpers_Should_WriteToSuppliedTerminal()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
 
-      TestHelpers.TestPassed(terminal);
-      TestHelpers.TestFailed(terminal, "because");
-      TestHelpers.TestSkipped(terminal, "later");
+      TestHelpers.TestPassed(testTerminal);
+      TestHelpers.TestFailed(testTerminal, "because");
+      TestHelpers.TestSkipped(testTerminal, "later");
 
-      terminal.Output.ShouldContain("PASSED");
-      terminal.Output.ShouldContain("FAILED: because");
-      terminal.Output.ShouldContain("SKIPPED: later");
+      testTerminal.Output.ShouldContain("PASSED");
+      testTerminal.Output.ShouldContain("FAILED: because");
+      testTerminal.Output.ShouldContain("SKIPPED: later");
       await Task.CompletedTask;
     }
 
@@ -86,12 +86,12 @@ namespace TestRunner_
         RegisterTests<DiagnosticUsesDisposeFixture>();
         try
         {
-          using TestTerminal terminal = new();
-          int exitCode = await RunAllTests(terminal: terminal);
+          using TestTerminal testTerminal = new();
+          int exitCode = await RunAllTests(terminal: testTerminal);
 
           exitCode.ShouldBe(1);
-          terminal.Output.ShouldContain("Session fixture dispose failed");
-          terminal.Output.ShouldContain("dispose boom");
+          testTerminal.Output.ShouldContain("Session fixture dispose failed");
+          testTerminal.Output.ShouldContain("dispose boom");
         }
         finally
         {
@@ -103,22 +103,22 @@ namespace TestRunner_
     [Proves(typeof(TestRunner), nameof(TestRunner.RunSingleTestAsync))]
     public static async Task PassingNode_Should_CarryStartAndEnd()
     {
-      DiagnosticCollectingSink sink = new();
-      TestRunStats stats = await RunTestsAsync<DiagnosticPassingA>(sink);
-      stats.Success.ShouldBeTrue();
+      DiagnosticCollectingSink diagnosticCollectingSink = new();
+      TestRunStats testRunStats = await RunTestsAsync<DiagnosticPassingA>(diagnosticCollectingSink);
+      testRunStats.Success.ShouldBeTrue();
 
-      TestNodeInfo node = sink.Results.Single();
-      DateTimeOffset start = node.StartTime.ShouldNotBeNull();
-      DateTimeOffset end = node.EndTime.ShouldNotBeNull();
-      TimeSpan duration = node.Duration.ShouldNotBeNull();
+      TestNodeInfo nodeTestNodeInfo = diagnosticCollectingSink.Results.Single();
+      DateTimeOffset start = nodeTestNodeInfo.StartTime.ShouldNotBeNull();
+      DateTimeOffset end = nodeTestNodeInfo.EndTime.ShouldNotBeNull();
+      TimeSpan duration = nodeTestNodeInfo.Duration.ShouldNotBeNull();
       end.ShouldBeGreaterThanOrEqualTo(start);
       (end - start).ShouldBe(duration);
 
-      MethodInfo method = typeof(DiagnosticPassingA).GetMethod(nameof(DiagnosticPassingA.Passes))!;
-      TestNodeInfo single = await RunSingleTestAsync(typeof(DiagnosticPassingA), method);
-      DateTimeOffset singleStart = single.StartTime.ShouldNotBeNull();
-      DateTimeOffset singleEnd = single.EndTime.ShouldNotBeNull();
-      TimeSpan singleDuration = single.Duration.ShouldNotBeNull();
+      MethodInfo methodInfo = typeof(DiagnosticPassingA).GetMethod(nameof(DiagnosticPassingA.Passes))!;
+      TestNodeInfo singleTestNodeInfo = await RunSingleTestAsync(typeof(DiagnosticPassingA), methodInfo);
+      DateTimeOffset singleStart = singleTestNodeInfo.StartTime.ShouldNotBeNull();
+      DateTimeOffset singleEnd = singleTestNodeInfo.EndTime.ShouldNotBeNull();
+      TimeSpan singleDuration = singleTestNodeInfo.Duration.ShouldNotBeNull();
       (singleEnd - singleStart).ShouldBe(singleDuration);
     }
 
@@ -133,10 +133,10 @@ namespace TestRunner_
       finally
       {
         ClearRegisteredTests();
-        MethodInfo register = typeof(TestRunner).GetMethod(nameof(RegisterTests))!;
+        MethodInfo methodInfo = typeof(TestRunner).GetMethod(nameof(RegisterTests))!;
         foreach (Type type in saved)
         {
-          register.MakeGenericMethod(type).Invoke(null, null);
+          methodInfo.MakeGenericMethod(type).Invoke(null, null);
         }
       }
     }
