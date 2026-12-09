@@ -144,7 +144,11 @@ Hand-written benchmark projects are outside `timewarp-jaribu.slnx`. After `dotne
 
 ### Review
 
-Round 1 (effort 3, roster: general) found 2 open suggestions and 0 bugs. M1: six positional records got camelCase public properties. M2: tautology fixture roles were lost with the deleted comments. The disposition is pending a fix pass. Files: `review/review-framework.md` and `review/round-1/merged.md`.
+Round 1 (effort 3, roster: general) found 2 open suggestions and 0 bugs. M1: six positional records got camelCase public properties. M2: tautology fixture roles were lost with the deleted comments. Files: `review/review-framework.md` and `review/round-1/merged.md`.
+
+Round 2 (effort 2, roster: general) reviewed fix pass 1 (`be095f4`). It verified M1 and M2 as fixed and found nothing new. Final counts: bugs 0, suggestions 2 fixed, nits 0, wontfix 0, open 0.
+
+**Review disposition: clean.** Two rounds, and no wontfix or escalation. Files: `review/review-framework.md`, `review/round-2/merged.md`, and `review/disposition.md`.
 
 ## Session
 
@@ -154,8 +158,10 @@ Round 1 (effort 3, roster: general) found 2 open suggestions and 0 bugs. M1: six
 - Review oracle round 1: claude (Opus 5.5), session 921950f7-4f2d-4311-857d-546f10beb526, effort 3, roster general, max-turns 200. Result: 2 open suggestions (M1, M2), fix pass requested (2026-12-09)
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 921950f7-4f2d-4311-857d-546f10beb526, max-turns 200, artifacts general.md, merged.md — 2026-12-09T16:20:54Z
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 5154b64c-81c6-442e-b8d8-69c1761d37b6, max-turns 500, Done — 2026-12-09T16:25:01Z
+- Review oracle round 2: claude (Opus 5.5), effort 2, roster general, max-turns 120. Result: 0 open, disposition clean (2026-12-09)
 
 ## Review
 
 - Round 1: Blocked — open M1, M2
 - Fix pass 1: M1 and M2 fixed (2026-12-09)
+- Round 2: Done
