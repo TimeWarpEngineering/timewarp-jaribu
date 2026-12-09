@@ -91,14 +91,14 @@ internal sealed class SlowTestsCommand : ICommand<Unit>
       {
         json = System.IO.File.ReadAllText(path);
       }
-      catch (IOException exception)
+      catch (IOException iOException)
       {
-        Terminal.WriteLine("Could not read " + path + ": " + exception.Message);
+        Terminal.WriteLine("Could not read " + path + ": " + iOException.Message);
         return;
       }
-      catch (UnauthorizedAccessException exception)
+      catch (UnauthorizedAccessException unauthorizedAccessException)
       {
-        Terminal.WriteLine("Could not read " + path + ": " + exception.Message);
+        Terminal.WriteLine("Could not read " + path + ": " + unauthorizedAccessException.Message);
         return;
       }
 
@@ -107,14 +107,14 @@ internal sealed class SlowTestsCommand : ICommand<Unit>
       {
         rows = SlowTestReport.Read(json);
       }
-      catch (JsonException exception)
+      catch (JsonException jsonException)
       {
-        Terminal.WriteLine("Could not parse " + path + ": " + exception.Message);
+        Terminal.WriteLine("Could not parse " + path + ": " + jsonException.Message);
         return;
       }
-      catch (InvalidOperationException exception)
+      catch (InvalidOperationException invalidOperationException)
       {
-        Terminal.WriteLine(exception.Message);
+        Terminal.WriteLine(invalidOperationException.Message);
         return;
       }
 
@@ -146,27 +146,27 @@ internal sealed class SlowTestsCommand : ICommand<Unit>
         return false;
       }
 
-      FileInfo? newest = null;
+      FileInfo? newestFileInfo = null;
       foreach (string candidate in Directory.EnumerateFiles(directory, "durations-*.json"))
       {
-        FileInfo info = new(candidate);
-        if (newest is null ||
-            info.LastWriteTimeUtc > newest.LastWriteTimeUtc ||
-            (info.LastWriteTimeUtc == newest.LastWriteTimeUtc &&
-             string.CompareOrdinal(info.Name, newest.Name) > 0))
+        FileInfo infoFileInfo = new(candidate);
+        if (newestFileInfo is null ||
+            infoFileInfo.LastWriteTimeUtc > newestFileInfo.LastWriteTimeUtc ||
+            (infoFileInfo.LastWriteTimeUtc == newestFileInfo.LastWriteTimeUtc &&
+             string.CompareOrdinal(infoFileInfo.Name, newestFileInfo.Name) > 0))
         {
-          newest = info;
+          newestFileInfo = infoFileInfo;
         }
       }
 
-      if (newest is null)
+      if (newestFileInfo is null)
       {
         path = string.Empty;
         message = "No durations file in " + directory + ". Run tests, or pass --file.";
         return false;
       }
 
-      path = newest.FullName;
+      path = newestFileInfo.FullName;
       message = null;
       return true;
     }
@@ -197,22 +197,22 @@ internal sealed class SlowTestsCommand : ICommand<Unit>
       DateTimeOffset start = end - window;
       string body = SignozSlowTests.BuildRequestJson(start.ToUnixTimeMilliseconds(), end.ToUnixTimeMilliseconds(), outcome);
       string endpoint = SignozSlowTests.Endpoint(url!);
-      using HttpRequestMessage request = new(HttpMethod.Post, endpoint);
-      request.Headers.TryAddWithoutValidation("SIGNOZ-API-KEY", key);
-      request.Content = new StringContent(body, Encoding.UTF8, "application/json");
-      using HttpClient client = new()
+      using HttpRequestMessage httpRequestMessage = new(HttpMethod.Post, endpoint);
+      httpRequestMessage.Headers.TryAddWithoutValidation("SIGNOZ-API-KEY", key);
+      httpRequestMessage.Content = new StringContent(body, Encoding.UTF8, "application/json");
+      using HttpClient httpClient = new()
       {
         Timeout = TimeSpan.FromSeconds(30)
       };
 
-      HttpResponseMessage response;
+      HttpResponseMessage httpResponseMessage;
       try
       {
-        response = await client.SendAsync(request, cancellationToken).ConfigureAwait(false);
+        httpResponseMessage = await httpClient.SendAsync(httpRequestMessage, cancellationToken).ConfigureAwait(false);
       }
-      catch (HttpRequestException exception)
+      catch (HttpRequestException httpRequestException)
       {
-        Fail("SigNoz query failed: " + exception.Message);
+        Fail("SigNoz query failed: " + httpRequestException.Message);
         return;
       }
       catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested)
@@ -221,12 +221,12 @@ internal sealed class SlowTestsCommand : ICommand<Unit>
         return;
       }
 
-      using (response)
+      using (httpResponseMessage)
       {
-        string payload = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
-        if (!response.IsSuccessStatusCode)
+        string payload = await httpResponseMessage.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+        if (!httpResponseMessage.IsSuccessStatusCode)
         {
-          Fail("SigNoz query returned HTTP " + ((int)response.StatusCode).ToString(CultureInfo.InvariantCulture) + ".");
+          Fail("SigNoz query returned HTTP " + ((int)httpResponseMessage.StatusCode).ToString(CultureInfo.InvariantCulture) + ".");
           return;
         }
 
@@ -235,14 +235,14 @@ internal sealed class SlowTestsCommand : ICommand<Unit>
         {
           groups = SignozSlowTests.ParseResponse(payload);
         }
-        catch (JsonException exception)
+        catch (JsonException jsonException)
         {
-          Fail("SigNoz response could not be parsed: " + exception.Message);
+          Fail("SigNoz response could not be parsed: " + jsonException.Message);
           return;
         }
-        catch (InvalidOperationException exception)
+        catch (InvalidOperationException invalidOperationException)
         {
-          Fail(exception.Message);
+          Fail(invalidOperationException.Message);
           return;
         }
 

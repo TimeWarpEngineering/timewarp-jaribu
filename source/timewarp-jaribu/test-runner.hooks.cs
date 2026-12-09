@@ -18,152 +18,129 @@ namespace TimeWarp.Jaribu;
 // diagnostic already holds. NoTests and HookSignature do not look a method up by those names.
 // Setup, CleanUp, SetupOnce, and CleanUpOnce each open a jaribu.hook span. A faulted
 // once-hook completes that span as failed or cancelled, then the exception leaves.
+
+// Walk from the registered test class toward object; first type that declares
+// the name wins (most-derived preference). Overloads on that type are errors.
 #endregion
 
 public static partial class TestRunner
 {
-  /// <summary>
-  /// CleanUp outcome. <see cref="Cancelled"/> means the caller token fired.
-  /// That is not a cleanup failure.
-  /// </summary>
-  private readonly record struct CleanupOutcome(Exception? Failure, bool Cancelled);
+  private readonly record struct CleanupOutcome(Exception? failureException, bool Cancelled);
 
-  /// <summary>
-  /// A started Setup task. <see cref="Task"/> is null when the type has no Setup.
-  /// <see cref="Span"/> stays open until the caller finishes waiting.
-  /// </summary>
-  private readonly record struct SetupStart(Task? Task, Activity? Span);
+  private readonly record struct SetupStart(Task? Task, Activity? activity);
 
-  /// <summary>
-  /// Invokes a Setup method already checked by <see cref="ResolveHook"/>.
-  /// Null means the type has no Setup. A throw from the method escapes to the caller.
-  /// </summary>
-  private static SetupStart StartSetup(MethodInfo? setupMethod, CancellationToken cancellationToken)
+  private static SetupStart StartSetup(MethodInfo? methodInfo, CancellationToken cancellationToken)
   {
-    if (setupMethod is null)
+    if (methodInfo is null)
     {
       return new SetupStart(null, null);
     }
 
-    Activity? span = JaribuTelemetry.StartHook(JaribuTelemetry.HookSetup);
+    Activity? activity = JaribuTelemetry.StartHook(JaribuTelemetry.HookSetup);
     try
     {
-      if (setupMethod.Invoke(null, null) is not Task task)
+      if (methodInfo.Invoke(null, null) is not Task task)
       {
         throw new InvalidOperationException(
-          $"Method '{setupMethod.DeclaringType?.FullName}.{setupMethod.Name}' did not return Task.");
+          $"Method '{methodInfo.DeclaringType?.FullName}.{methodInfo.Name}' did not return Task.");
       }
 
-      return new SetupStart(task, span);
+      return new SetupStart(task, activity);
     }
     catch (Exception exception)
     {
-      TestNodeState state = cancellationToken.IsCancellationRequested
+      TestNodeState testNodeState = cancellationToken.IsCancellationRequested
         ? TestNodeState.Cancelled
         : TestNodeState.Error;
-      JaribuTelemetry.Complete(span, state, exception);
-      span?.Dispose();
+      JaribuTelemetry.Complete(activity, testNodeState, exception);
+      activity?.Dispose();
       throw;
     }
   }
 
-  /// <summary>
-  /// Invokes a CleanUp method already checked by <see cref="ResolveHook"/>.
-  /// Null means the type has no CleanUp.
-  /// </summary>
   private static async Task<WaitKind> InvokeCleanupForType(
-    Type testClass,
-    MethodInfo? cleanupMethod,
+    Type type,
+    MethodInfo? methodInfo,
     CancellationToken cancellationToken)
   {
-    if (cleanupMethod is null)
+    if (methodInfo is null)
     {
       return WaitKind.Completed;
     }
 
-    if (cleanupMethod.Invoke(null, null) is not Task task)
+    if (methodInfo.Invoke(null, null) is not Task task)
     {
       throw new InvalidOperationException(
-        $"Method '{cleanupMethod.DeclaringType?.FullName}.{cleanupMethod.Name}' did not return Task.");
+        $"Method '{methodInfo.DeclaringType?.FullName}.{methodInfo.Name}' did not return Task.");
     }
 
     return await WaitForCompletionAsync(
       task,
-      ResolveHookTimeoutMilliseconds(testClass),
+      ResolveHookTimeoutMilliseconds(type),
       cancellationToken).ConfigureAwait(false);
   }
 
-  /// <summary>
-  /// Runs CleanUp without letting its exception escape. Failure is null when cleanup
-  /// succeeds, no conforming CleanUp exists, or the caller token cancelled the wait.
-  /// </summary>
   private static async Task<CleanupOutcome> InvokeCleanupIsolatedAsync(
-    Type testClass,
-    MethodInfo? cleanupMethod,
+    Type type,
+    MethodInfo? methodInfo,
     CancellationToken cancellationToken)
   {
-    using Activity? span = cleanupMethod is null
+    using Activity? activity = methodInfo is null
       ? null
       : JaribuTelemetry.StartHook(JaribuTelemetry.HookCleanUp);
     try
     {
-      WaitKind kind = await InvokeCleanupForType(testClass, cleanupMethod, cancellationToken)
+      WaitKind waitKind = await InvokeCleanupForType(type, methodInfo, cancellationToken)
         .ConfigureAwait(false);
-      if (kind == WaitKind.TimedOut)
+      if (waitKind == WaitKind.TimedOut)
       {
-        int milliseconds = ResolveHookTimeoutMilliseconds(testClass) ?? 0;
-        Exception timeout = FailureMark.Mark(
+        int milliseconds = ResolveHookTimeoutMilliseconds(type) ?? 0;
+        Exception exception = FailureMark.Mark(
           new TimeoutException(TimeoutAfter(milliseconds, "CleanUp")),
           FailureMark.HookTimeout);
-        JaribuTelemetry.Complete(span, TestNodeState.Timeout, timeout);
-        return new CleanupOutcome(timeout, Cancelled: false);
+        JaribuTelemetry.Complete(activity, TestNodeState.Timeout, exception);
+        return new CleanupOutcome(exception, Cancelled: false);
       }
 
       JaribuTelemetry.Complete(
-        span,
-        kind == WaitKind.Cancelled ? TestNodeState.Cancelled : TestNodeState.Passed,
+        activity,
+        waitKind == WaitKind.Cancelled ? TestNodeState.Cancelled : TestNodeState.Passed,
         exception: null);
-      return new CleanupOutcome(Failure: null, Cancelled: kind == WaitKind.Cancelled);
+      return new CleanupOutcome(failureException: null, Cancelled: waitKind == WaitKind.Cancelled);
     }
-    catch (TargetInvocationException ex) when (ex.InnerException is not null)
+    catch (TargetInvocationException targetInvocationException) when (targetInvocationException.InnerException is not null)
     {
       if (cancellationToken.IsCancellationRequested)
       {
-        JaribuTelemetry.Complete(span, TestNodeState.Cancelled, ex.InnerException);
-        return new CleanupOutcome(Failure: null, Cancelled: true);
+        JaribuTelemetry.Complete(activity, TestNodeState.Cancelled, targetInvocationException.InnerException);
+        return new CleanupOutcome(failureException: null, Cancelled: true);
       }
 
-      JaribuTelemetry.Complete(span, TestNodeState.Failed, ex.InnerException);
-      return new CleanupOutcome(ex.InnerException, Cancelled: false);
+      JaribuTelemetry.Complete(activity, TestNodeState.Failed, targetInvocationException.InnerException);
+      return new CleanupOutcome(targetInvocationException.InnerException, Cancelled: false);
     }
 #pragma warning disable CA1031 // Cleanup failure is data for the node, not a crash
-    catch (Exception ex)
+    catch (Exception exception)
 #pragma warning restore CA1031
     {
       if (cancellationToken.IsCancellationRequested)
       {
-        JaribuTelemetry.Complete(span, TestNodeState.Cancelled, ex);
-        return new CleanupOutcome(Failure: null, Cancelled: true);
+        JaribuTelemetry.Complete(activity, TestNodeState.Cancelled, exception);
+        return new CleanupOutcome(failureException: null, Cancelled: true);
       }
 
-      JaribuTelemetry.Complete(span, TestNodeState.Failed, ex);
-      return new CleanupOutcome(ex, Cancelled: false);
+      JaribuTelemetry.Complete(activity, TestNodeState.Failed, exception);
+      return new CleanupOutcome(exception, Cancelled: false);
     }
   }
 
-  /// <summary>
-  /// Prefers the body outcome. A passing body becomes Error, or Timeout when CleanUp
-  /// timed out. Any other state keeps its exception and state, and the cleanup failure
-  /// is appended to the message. Both messages name CleanUp so a passing body is not
-  /// mistaken for a body failure.
-  /// </summary>
-  private static TestNodeInfo FoldCleanupFailure(TestNodeInfo outcome, Exception cleanupException)
+  private static TestNodeInfo FoldCleanupFailure(TestNodeInfo testNodeInfo, Exception cleanupException)
   {
     string cleanupText = $"{cleanupException.GetType().Name}: {cleanupException.Message}";
-    if (outcome.State is TestNodeState.Passed &&
+    if (testNodeInfo.State is TestNodeState.Passed &&
         FailureMark.Is(cleanupException, FailureMark.HookTimeout))
     {
-      return outcome with
+      return testNodeInfo with
       {
         State = TestNodeState.Timeout,
         Exception = cleanupException,
@@ -171,9 +148,9 @@ public static partial class TestRunner
       };
     }
 
-    if (outcome.State is TestNodeState.Passed)
+    if (testNodeInfo.State is TestNodeState.Passed)
     {
-      return outcome with
+      return testNodeInfo with
       {
         State = TestNodeState.Error,
         Exception = cleanupException,
@@ -181,16 +158,13 @@ public static partial class TestRunner
       };
     }
 
-    string bodyText = outcome.Message ?? outcome.Exception?.Message ?? outcome.State.ToString();
-    return outcome with
+    string bodyText = testNodeInfo.Message ?? testNodeInfo.Exception?.Message ?? testNodeInfo.State.ToString();
+    return testNodeInfo with
     {
       Message = $"{bodyText}; CleanUp {cleanupText}"
     };
   }
 
-  /// <summary>
-  /// Ends an owned session. Returns the dispose exception instead of throwing.
-  /// </summary>
   private static async Task<Exception?> TryEndOwnedSessionAsync(
     long clearEpoch,
     CancellationToken cancellationToken)
@@ -205,21 +179,16 @@ public static partial class TestRunner
       return null;
     }
 #pragma warning disable CA1031 // Host boundary: dispose failure becomes a failed node
-    catch (Exception ex)
+    catch (Exception exception)
 #pragma warning restore CA1031
     {
-      return ex;
+      return exception;
     }
   }
 
-  /// <summary>
-  /// Ends an owned session while another exception is already in flight.
-  /// The dispose exception is logged and swallowed so it cannot replace the body exception.
-  /// Cancellation is not a dispose failure.
-  /// </summary>
   private static async Task EndOwnedSessionWithoutMaskingAsync(
     long clearEpoch,
-    ITestResultSink sink,
+    ITestResultSink testResultSink,
     CancellationToken cancellationToken)
   {
     try
@@ -230,11 +199,11 @@ public static partial class TestRunner
     {
     }
 #pragma warning disable CA1031 // Host boundary: do not replace an in-flight exception
-    catch (Exception ex)
+    catch (Exception exception)
 #pragma warning restore CA1031
     {
-      string message = $"✗ Session fixture dispose failed: {ex.Message}";
-      if (sink is TerminalSink terminalSink)
+      string message = $"✗ Session fixture dispose failed: {exception.Message}";
+      if (testResultSink is TerminalSink terminalSink)
       {
         terminalSink.WriteDiagnostic(message);
       }
@@ -245,179 +214,154 @@ public static partial class TestRunner
     }
   }
 
-  /// <summary>
-  /// Emits a synthetic failed node for a class-hook failure (e.g. CleanUpOnce)
-  /// or a session-fixture dispose failure.
-  /// </summary>
   private static async Task EmitSyntheticHookFailureAsync(
-    Type testClass,
+    Type type,
     string hookName,
     Exception exception,
-    ITestResultSink sink,
+    ITestResultSink testResultSink,
     List<TestNodeInfo> results,
     string? message = null,
-    TestNodeState state = TestNodeState.Failed,
-    MethodInfo? method = null,
+    TestNodeState testNodeState = TestNodeState.Failed,
+    MethodInfo? methodInfo = null,
     bool lookupMethod = true,
     string? uid = null)
   {
-    string nodeUid = uid ?? $"{testClass.FullName}.{hookName}";
+    string nodeUid = uid ?? $"{type.FullName}.{hookName}";
     string nodeMessage = message ?? $"{exception.GetType().Name}: {exception.Message}";
-    MethodInfo? hook = lookupMethod
-      ? testClass.GetMethod(hookName, BindingFlags.Public | BindingFlags.Static)
-      : method;
+    MethodInfo? hookMethodInfo = lookupMethod
+      ? type.GetMethod(hookName, BindingFlags.Public | BindingFlags.Static)
+      : methodInfo;
     DateTimeOffset stamp = DateTimeOffset.UtcNow;
-    TestNodeInfo failedNode = new(
+    TestNodeInfo testNodeInfo = new(
       nodeUid,
       hookName,
-      state,
+      testNodeState,
       TimeSpan.Zero,
       Exception: exception,
       Message: nodeMessage,
       Parameters: null,
-      Method: hook,
+      Method: hookMethodInfo,
       StartTime: stamp,
       EndTime: stamp
     );
-    await sink.OnTestStartedAsync(failedNode).ConfigureAwait(false);
-    await sink.OnTestCompletedAsync(failedNode).ConfigureAwait(false);
-    results.Add(failedNode);
+    await testResultSink.OnTestStartedAsync(testNodeInfo).ConfigureAwait(false);
+    await testResultSink.OnTestCompletedAsync(testNodeInfo).ConfigureAwait(false);
+    results.Add(testNodeInfo);
   }
 
-  /// <summary>
-  /// Mutable per-class state for lazy SetupOnce / CleanUpOnce invocation.
-  /// </summary>
   private sealed class ClassOnceState
   {
-    public MethodInfo? SetupOnce { get; init; }
-    public MethodInfo? CleanUpOnce { get; init; }
+    public MethodInfo? SetupOnceMethodInfo { get; init; }
+    public MethodInfo? CleanUpOnceMethodInfo { get; init; }
     public bool SetupOnceInvoked { get; set; }
-    public Exception? SetupOnceFailure { get; set; }
+    public Exception? Exception { get; set; }
   }
 
-  /// <summary>
-  /// Result of resolving a lifecycle hook by name.
-  /// Method set and ValidationError null means no hook. ValidationError set means fail-fast.
-  /// </summary>
-  internal readonly record struct HookResolveResult(MethodInfo? Method, Exception? ValidationError);
+  internal readonly record struct HookResolveResult(MethodInfo? methodInfo, Exception? validationErrorException);
 
-  /// <summary>
-  /// Resolves Setup, CleanUp, SetupOnce, or CleanUpOnce.
-  /// Fail-fast on near-miss signatures. Prefers the most-derived declaring type.
-  /// </summary>
-  private static HookResolveResult ResolveHook(Type testClass, string name)
+  private static HookResolveResult ResolveHook(Type type, string name)
   {
-    const BindingFlags Flags =
+    const BindingFlags bindingFlags =
       BindingFlags.Public |
       BindingFlags.NonPublic |
       BindingFlags.Static |
       BindingFlags.Instance |
       BindingFlags.DeclaredOnly;
 
-    // Walk from the registered test class toward object; first type that declares
-    // the name wins (most-derived preference). Overloads on that type are errors.
-    Type? current = testClass;
-    while (current is not null && current != typeof(object))
+    Type? currentType = type;
+    while (currentType is not null && currentType != typeof(object))
     {
       List<MethodInfo> candidates = [];
-      foreach (MethodInfo method in current.GetMethods(Flags))
+      foreach (MethodInfo methodInfo in currentType.GetMethods(bindingFlags))
       {
-        if (method.Name == name)
+        if (methodInfo.Name == name)
         {
-          candidates.Add(method);
+          candidates.Add(methodInfo);
         }
       }
 
       if (candidates.Count > 1)
       {
         return new HookResolveResult(
-          Method: null,
-          ValidationError: new InvalidOperationException(
-            $"Type '{current.FullName}' has multiple methods named '{name}'. " +
+          methodInfo: null,
+          validationErrorException: new InvalidOperationException(
+            $"Type '{currentType.FullName}' has multiple methods named '{name}'. " +
             "Lifecycle hooks must have exactly one method."));
       }
 
       if (candidates.Count == 1)
       {
-        MethodInfo candidate = candidates[0];
-        if (!IsValidHookSignature(candidate))
+        MethodInfo methodInfo = candidates[0];
+        if (!IsValidHookSignature(methodInfo))
         {
           return new HookResolveResult(
-            Method: null,
-            ValidationError: new InvalidOperationException(
-              $"Type '{current.FullName}' method '{name}' must be 'public static Task {name}()' " +
+            methodInfo: null,
+            validationErrorException: new InvalidOperationException(
+              $"Type '{currentType.FullName}' method '{name}' must be 'public static Task {name}()' " +
               "(parameterless, non-generic). Non-conforming signatures fail the class."));
         }
 
-        return new HookResolveResult(Method: candidate, ValidationError: null);
+        return new HookResolveResult(methodInfo: methodInfo, validationErrorException: null);
       }
 
-      current = current.BaseType;
+      currentType = currentType.BaseType;
     }
 
-    return new HookResolveResult(Method: null, ValidationError: null);
+    return new HookResolveResult(methodInfo: null, validationErrorException: null);
   }
 
-  private static bool IsValidHookSignature(MethodInfo method)
+  private static bool IsValidHookSignature(MethodInfo methodInfo)
   {
-    return method.IsPublic && method.IsStatic &&
-      method.ReturnType == typeof(Task) &&
-      !method.IsGenericMethodDefinition &&
-      method.GetParameters().Length == 0;
+    return methodInfo.IsPublic && methodInfo.IsStatic &&
+      methodInfo.ReturnType == typeof(Task) &&
+      !methodInfo.IsGenericMethodDefinition &&
+      methodInfo.GetParameters().Length == 0;
   }
 
-  /// <summary>
-  /// Invokes a resolved once-hook, awaits its Task, and returns <see cref="WaitKind.Cancelled"/> when the caller token fires.
-  /// </summary>
-  private static async Task<WaitKind> InvokeOnceHookAsync(MethodInfo method, CancellationToken cancellationToken)
+  private static async Task<WaitKind> InvokeOnceHookAsync(MethodInfo methodInfo, CancellationToken cancellationToken)
   {
-    using Activity? span = JaribuTelemetry.StartHook(method.Name);
+    using Activity? activity = JaribuTelemetry.StartHook(methodInfo.Name);
     object? result;
     try
     {
-      result = method.Invoke(null, null);
+      result = methodInfo.Invoke(null, null);
     }
-    catch (TargetInvocationException ex) when (ex.InnerException is not null)
+    catch (TargetInvocationException targetInvocationException) when (targetInvocationException.InnerException is not null)
     {
-      JaribuTelemetry.Complete(span, TestNodeState.Failed, ex.InnerException);
-      ExceptionDispatchInfo.Capture(ex.InnerException).Throw();
-      throw; // unreachable; satisfies definite-assignment analysis
+      JaribuTelemetry.Complete(activity, TestNodeState.Failed, targetInvocationException.InnerException);
+      ExceptionDispatchInfo.Capture(targetInvocationException.InnerException).Throw();
+      throw;
     }
 
     if (result is not Task task)
     {
-      JaribuTelemetry.Complete(span, TestNodeState.Passed, exception: null);
+      JaribuTelemetry.Complete(activity, TestNodeState.Passed, exception: null);
       return WaitKind.Completed;
     }
 
     try
     {
-      WaitKind kind = await WaitForCompletionAsync(
+      WaitKind waitKind = await WaitForCompletionAsync(
         task, CurrentHookTimeoutMilliseconds, cancellationToken).ConfigureAwait(false);
-      TestNodeState state = kind switch
+      TestNodeState testNodeState = waitKind switch
       {
         WaitKind.TimedOut => TestNodeState.Timeout,
         WaitKind.Cancelled => TestNodeState.Cancelled,
         _ => TestNodeState.Passed
       };
-      JaribuTelemetry.Complete(span, state, exception: null);
-      return kind;
+      JaribuTelemetry.Complete(activity, testNodeState, exception: null);
+      return waitKind;
     }
-    catch (Exception ex)
+    catch (Exception exception)
     {
-      JaribuTelemetry.Complete(span, cancellationToken.IsCancellationRequested ? TestNodeState.Cancelled : TestNodeState.Failed, ex);
+      JaribuTelemetry.Complete(activity, cancellationToken.IsCancellationRequested ? TestNodeState.Cancelled : TestNodeState.Failed, exception);
       throw;
     }
   }
 
-  /// <summary>
-  /// Idempotent: invokes SetupOnce on first call. Sets SetupOnceInvoked before await
-  /// so a throwing or cancelled SetupOnce still pairs with CleanUpOnce.
-  /// Returns true when the caller token cancelled the hook before any test runs.
-  /// </summary>
-  private static async Task<bool> EnsureSetupOnceAsync(ClassOnceState state, CancellationToken cancellationToken)
+  private static async Task<bool> EnsureSetupOnceAsync(ClassOnceState classOnceState, CancellationToken cancellationToken)
   {
-    if (state.SetupOnceInvoked || state.SetupOnce is null)
+    if (classOnceState.SetupOnceInvoked || classOnceState.SetupOnceMethodInfo is null)
     {
       return cancellationToken.IsCancellationRequested;
     }
@@ -427,70 +371,65 @@ public static partial class TestRunner
       return true;
     }
 
-    state.SetupOnceInvoked = true;
+    classOnceState.SetupOnceInvoked = true;
     try
     {
-      WaitKind kind = await InvokeOnceHookAsync(state.SetupOnce, cancellationToken).ConfigureAwait(false);
-      if (kind == WaitKind.TimedOut)
+      WaitKind waitKind = await InvokeOnceHookAsync(classOnceState.SetupOnceMethodInfo, cancellationToken).ConfigureAwait(false);
+      if (waitKind == WaitKind.TimedOut)
       {
         int milliseconds = CurrentHookTimeoutMilliseconds ?? 0;
-        state.SetupOnceFailure = FailureMark.Mark(
+        classOnceState.Exception = FailureMark.Mark(
           new TimeoutException(TimeoutAfter(milliseconds, "SetupOnce")),
           FailureMark.HookTimeout);
         return false;
       }
 
-      return kind == WaitKind.Cancelled;
+      return waitKind == WaitKind.Cancelled;
     }
     catch (Exception) when (cancellationToken.IsCancellationRequested)
     {
       return true;
     }
-    catch (Exception ex)
+    catch (Exception exception)
     {
-      state.SetupOnceFailure = ex;
+      classOnceState.Exception = exception;
       return false;
     }
   }
 
-  /// <summary>
-  /// Reports every selected case for a method with the hook outcome.
-  /// Resolution uses <see cref="TestNodeState.Error"/>. A hook body uses
-  /// <see cref="TestNodeState.Failed"/> or <see cref="TestNodeState.Timeout"/>.
-  /// </summary>
   private static async Task ReportCasesFailedDueToHookAsync(
-    Type testClass,
+    Type type,
     IReadOnlyList<ReportedTestCase> cases,
     Exception hookException,
-    TestNodeState state,
-    ITestResultSink sink,
+    TestNodeState testNodeState,
+    ITestResultSink testResultSink,
     List<TestNodeInfo> results)
   {
     string message = $"{hookException.GetType().Name}: {hookException.Message}";
     DateTimeOffset stamp = DateTimeOffset.UtcNow;
-    foreach (ReportedTestCase testCase in cases)
+    foreach (ReportedTestCase reportedTestCase in cases)
     {
-      TestNodeInfo failedNode = new(
-        testCase.Uid,
-        testCase.DisplayName,
-        state,
+      TestNodeInfo testNodeInfo = new(
+        reportedTestCase.Uid,
+        reportedTestCase.DisplayName,
+        testNodeState,
         TimeSpan.Zero,
         Exception: hookException,
         Message: message,
-        Parameters: testCase.Parameters,
-        Method: testCase.Method,
+        Parameters: reportedTestCase.Parameters,
+        Method: reportedTestCase.Method,
         StartTime: stamp,
         EndTime: stamp);
-      using Activity? span = JaribuTelemetry.StartTest(
-        testClass,
-        testCase.Method,
-        testCase.Parameters,
-        testCase.InputOrdinal);
-      JaribuTelemetry.Complete(span, state, hookException);
-      JaribuDurations.Record(testClass, testCase, state, TimeSpan.Zero);
-      await sink.OnTestStartedAsync(failedNode).ConfigureAwait(false);
-      await sink.OnTestCompletedAsync(failedNode).ConfigureAwait(false);
-      results.Add(failedNode);
+      using Activity? activity = JaribuTelemetry.StartTest(
+        type,
+        reportedTestCase.Method,
+        reportedTestCase.Parameters,
+        reportedTestCase.InputOrdinal);
+      JaribuTelemetry.Complete(activity, testNodeState, hookException);
+      JaribuDurations.Record(type, reportedTestCase, testNodeState, TimeSpan.Zero);
+      await testResultSink.OnTestStartedAsync(testNodeInfo).ConfigureAwait(false);
+      await testResultSink.OnTestCompletedAsync(testNodeInfo).ConfigureAwait(false);
+      results.Add(testNodeInfo);
     }
   }
 }

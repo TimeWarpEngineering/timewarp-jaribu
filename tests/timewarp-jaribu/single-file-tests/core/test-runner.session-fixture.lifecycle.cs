@@ -14,11 +14,11 @@ public partial class SessionFixture_Given_
     TestRunner.RegisterSessionFixture<CountingSessionFixture>();
     try
     {
-      SessionFixtureCollectingSink sink = new();
-      TestRunStats stats = await TestRunner.RunTestsAsync<UsesSessionFixtureA>(sink);
+      SessionFixtureCollectingSink sessionFixtureCollectingSink = new();
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<UsesSessionFixtureA>(sessionFixtureCollectingSink);
 
-      stats.Success.ShouldBeTrue();
-      stats.PassedCount.ShouldBe(2);
+      testRunStats.Success.ShouldBeTrue();
+      testRunStats.PassedCount.ShouldBe(2);
       CountingSessionFixture.CreateCount.ShouldBe(1);
       CountingSessionFixture.DisposeCount.ShouldBe(1);
       CountingSessionFixture.BodyUses.ShouldBe(2);
@@ -38,16 +38,16 @@ public partial class SessionFixture_Given_
     TestRunner.RegisterSessionFixture<CountingSessionFixture>();
     try
     {
-      SessionFixtureCollectingSink sinkA = new();
-      SessionFixtureCollectingSink sinkB = new();
+      SessionFixtureCollectingSink sinkASessionFixtureCollectingSink = new();
+      SessionFixtureCollectingSink sinkBSessionFixtureCollectingSink = new();
 
       TestRunner.BeginTestSession();
       try
       {
-        TestRunStats statsA = await TestRunner.RunTestsAsync<UsesSessionFixtureA>(sinkA);
-        TestRunStats statsB = await TestRunner.RunTestsAsync<UsesSessionFixtureB>(sinkB);
-        statsA.Success.ShouldBeTrue();
-        statsB.Success.ShouldBeTrue();
+        TestRunStats statsATestRunStats = await TestRunner.RunTestsAsync<UsesSessionFixtureA>(sinkASessionFixtureCollectingSink);
+        TestRunStats statsBTestRunStats = await TestRunner.RunTestsAsync<UsesSessionFixtureB>(sinkBSessionFixtureCollectingSink);
+        statsATestRunStats.Success.ShouldBeTrue();
+        statsBTestRunStats.Success.ShouldBeTrue();
         CountingSessionFixture.CreateCount.ShouldBe(1);
         CountingSessionFixture.DisposeCount.ShouldBe(0);
       }
@@ -75,14 +75,14 @@ public partial class SessionFixture_Given_
     TestRunner.RegisterSessionFixture<CountingSessionFixture>();
     try
     {
-      SessionFixtureCollectingSink sink1 = new();
-      SessionFixtureCollectingSink sink2 = new();
+      SessionFixtureCollectingSink sink1SessionFixtureCollectingSink = new();
+      SessionFixtureCollectingSink sink2SessionFixtureCollectingSink = new();
 
-      TestRunStats stats1 = await TestRunner.RunTestsAsync<UsesSessionFixtureA>(sink1);
-      TestRunStats stats2 = await TestRunner.RunTestsAsync<UsesSessionFixtureA>(sink2);
+      TestRunStats stats1TestRunStats = await TestRunner.RunTestsAsync<UsesSessionFixtureA>(sink1SessionFixtureCollectingSink);
+      TestRunStats stats2TestRunStats = await TestRunner.RunTestsAsync<UsesSessionFixtureA>(sink2SessionFixtureCollectingSink);
 
-      stats1.Success.ShouldBeTrue();
-      stats2.Success.ShouldBeTrue();
+      stats1TestRunStats.Success.ShouldBeTrue();
+      stats2TestRunStats.Success.ShouldBeTrue();
       CountingSessionFixture.CreateCount.ShouldBe(2);
       CountingSessionFixture.DisposeCount.ShouldBe(2);
     }
@@ -101,11 +101,11 @@ public partial class SessionFixture_Given_
     TestRunner.RegisterSessionFixture<CountingSessionFixture>();
     try
     {
-      SessionFixtureCollectingSink sink = new();
-      TestRunStats stats = await TestRunner.RunTestsAsync<NeverGetsSessionFixture>(sink);
+      SessionFixtureCollectingSink sessionFixtureCollectingSink = new();
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<NeverGetsSessionFixture>(sessionFixtureCollectingSink);
 
-      stats.Success.ShouldBeTrue();
-      stats.PassedCount.ShouldBe(1);
+      testRunStats.Success.ShouldBeTrue();
+      testRunStats.PassedCount.ShouldBe(1);
       CountingSessionFixture.CreateCount.ShouldBe(0);
       CountingSessionFixture.DisposeCount.ShouldBe(0);
     }
@@ -125,11 +125,11 @@ public partial class SessionFixture_Given_
     TestRunner.RegisterSessionFixture<CountingSessionFixture>();
     try
     {
-      SessionFixtureCollectingSink sink = new();
-      TestRunStats stats = await TestRunner.RunTestsAsync<AllSkipSessionFixtureUser>(sink);
+      SessionFixtureCollectingSink sessionFixtureCollectingSink = new();
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<AllSkipSessionFixtureUser>(sessionFixtureCollectingSink);
 
-      stats.Success.ShouldBeTrue();
-      stats.SkippedCount.ShouldBe(2);
+      testRunStats.Success.ShouldBeTrue();
+      testRunStats.SkippedCount.ShouldBe(2);
       CountingSessionFixture.CreateCount.ShouldBe(0);
       CountingSessionFixture.DisposeCount.ShouldBe(0);
       AllSkipSessionFixtureUser.SetupOnceCount.ShouldBe(0);
@@ -152,10 +152,10 @@ public partial class SessionFixture_Given_
     TestRunner.RegisterSessionFixture<OtherSessionFixture>();
     try
     {
-      SessionFixtureCollectingSink sink = new();
-      TestRunStats stats = await TestRunner.RunTestsAsync<UsesTwoSessionFixtures>(sink);
+      SessionFixtureCollectingSink sessionFixtureCollectingSink = new();
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<UsesTwoSessionFixtures>(sessionFixtureCollectingSink);
 
-      stats.Success.ShouldBeTrue();
+      testRunStats.Success.ShouldBeTrue();
       CountingSessionFixture.CreateCount.ShouldBe(1);
       OtherSessionFixture.CreateCount.ShouldBe(1);
       CountingSessionFixture.DisposeCount.ShouldBe(1);

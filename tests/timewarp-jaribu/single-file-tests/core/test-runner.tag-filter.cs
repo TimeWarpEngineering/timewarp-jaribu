@@ -23,128 +23,120 @@ namespace TestRunner_
   using System.Text.RegularExpressions;
   using TimeWarp.Amuru;
 
-  /// <summary>Include and exclude tag selection.</summary>
   [TestTag("Jaribu")]
   public class TagFilter_Given_
   {
     [ModuleInitializer]
     internal static void Register() => RegisterTests<TagFilter_Given_>();
 
-    /// <summary>Any include tag runs that method. Untagged methods stay.</summary>
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task IncludeAny_Should_RunAMethodThatCarriesOneTag()
     {
       TagFilterIncludeFixture.Reset();
-      (TestRunStats stats, TagFilterSink sink) = await RunAsync<TagFilterIncludeFixture>(
+      (TestRunStats testRunStats, TagFilterSink tagFilterSink) = await RunAsync<TagFilterIncludeFixture>(
         filterTags: ["ci", "smoke"]);
 
-      stats.PassedCount.ShouldBe(3);
-      stats.SkippedCount.ShouldBe(1);
-      sink.FilterLabel.ShouldBe("ci, smoke");
+      testRunStats.PassedCount.ShouldBe(3);
+      testRunStats.SkippedCount.ShouldBe(1);
+      tagFilterSink.FilterLabel.ShouldBe("ci, smoke");
       TagFilterIncludeFixture.CiRuns.ShouldBe(1);
       TagFilterIncludeFixture.SmokeRuns.ShouldBe(1);
       TagFilterIncludeFixture.PlainRuns.ShouldBe(1);
       TagFilterIncludeFixture.UnitRuns.ShouldBe(0);
-      Message(sink, nameof(TagFilterIncludeFixture.Unit)).ShouldBe("No matching tag 'ci', 'smoke'");
-      Discovered<TagFilterIncludeFixture>(filterTags: ["ci", "smoke"]).ShouldBe(CompletedUids(sink));
+      Message(tagFilterSink, nameof(TagFilterIncludeFixture.Unit)).ShouldBe("No matching tag 'ci', 'smoke'");
+      Discovered<TagFilterIncludeFixture>(filterTags: ["ci", "smoke"]).ShouldBe(CompletedUids(tagFilterSink));
       await Task.CompletedTask;
     }
 
-    /// <summary>The single-string parameter is one tag, even when it contains a comma.</summary>
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task FilterTag_Should_KeepACommaInsideOneTag()
     {
       TagFilterIncludeFixture.Reset();
-      (TestRunStats stats, TagFilterSink sink) = await RunAsync<TagFilterIncludeFixture>(
+      (TestRunStats testRunStats, TagFilterSink tagFilterSink) = await RunAsync<TagFilterIncludeFixture>(
         filterTag: "ci,smoke");
 
-      stats.PassedCount.ShouldBe(1);
-      stats.SkippedCount.ShouldBe(3);
-      sink.FilterLabel.ShouldBe("ci,smoke");
+      testRunStats.PassedCount.ShouldBe(1);
+      testRunStats.SkippedCount.ShouldBe(3);
+      tagFilterSink.FilterLabel.ShouldBe("ci,smoke");
       TagFilterIncludeFixture.PlainRuns.ShouldBe(1);
       TagFilterIncludeFixture.CiRuns.ShouldBe(0);
-      sink.Results.Where(node => node.State == TestNodeState.Skipped)
+      tagFilterSink.Results.Where(node => node.State == TestNodeState.Skipped)
         .ShouldAllBe(node => node.Message == "No matching tag 'ci,smoke'");
       await Task.CompletedTask;
     }
 
-    /// <summary>Any exclude tag skips that method and names the filter's spelling.</summary>
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task ExcludeAny_Should_SkipAMethodThatCarriesOneTag()
     {
       TagFilterExcludeFixture.Reset();
-      (TestRunStats stats, TagFilterSink sink) = await RunAsync<TagFilterExcludeFixture>(
+      (TestRunStats testRunStats, TagFilterSink tagFilterSink) = await RunAsync<TagFilterExcludeFixture>(
         excludeTags: ["Slow", "flaky"]);
 
-      stats.PassedCount.ShouldBe(1);
-      stats.SkippedCount.ShouldBe(2);
-      sink.FilterLabel.ShouldBeNull();
+      testRunStats.PassedCount.ShouldBe(1);
+      testRunStats.SkippedCount.ShouldBe(2);
+      tagFilterSink.FilterLabel.ShouldBeNull();
       TagFilterExcludeFixture.PlainRuns.ShouldBe(1);
       TagFilterExcludeFixture.SlowRuns.ShouldBe(0);
       TagFilterExcludeFixture.FlakyRuns.ShouldBe(0);
-      Message(sink, nameof(TagFilterExcludeFixture.Slow)).ShouldBe("excluded by tag \"Slow\"");
-      Message(sink, nameof(TagFilterExcludeFixture.Flaky)).ShouldBe("excluded by tag \"flaky\"");
-      Discovered<TagFilterExcludeFixture>(excludeTags: ["Slow", "flaky"]).ShouldBe(CompletedUids(sink));
+      Message(tagFilterSink, nameof(TagFilterExcludeFixture.Slow)).ShouldBe("excluded by tag \"Slow\"");
+      Message(tagFilterSink, nameof(TagFilterExcludeFixture.Flaky)).ShouldBe("excluded by tag \"flaky\"");
+      Discovered<TagFilterExcludeFixture>(excludeTags: ["Slow", "flaky"]).ShouldBe(CompletedUids(tagFilterSink));
       await Task.CompletedTask;
     }
 
-    /// <summary>Include is applied first. A method that passes include can still be excluded.</summary>
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task IncludeThenExclude_Should_SkipTheMethodThatCarriesBoth()
     {
       TagFilterBothFixture.Reset();
-      (TestRunStats stats, TagFilterSink sink) = await RunAsync<TagFilterBothFixture>(
+      (TestRunStats testRunStats, TagFilterSink tagFilterSink) = await RunAsync<TagFilterBothFixture>(
         filterTags: ["smoke"],
         excludeTags: ["slow"]);
 
-      stats.PassedCount.ShouldBe(1);
-      stats.SkippedCount.ShouldBe(2);
+      testRunStats.PassedCount.ShouldBe(1);
+      testRunStats.SkippedCount.ShouldBe(2);
       TagFilterBothFixture.SmokeRuns.ShouldBe(1);
       TagFilterBothFixture.SmokeSlowRuns.ShouldBe(0);
       TagFilterBothFixture.SlowRuns.ShouldBe(0);
-      Message(sink, nameof(TagFilterBothFixture.SmokeSlow)).ShouldBe("excluded by tag \"slow\"");
-      Message(sink, nameof(TagFilterBothFixture.Slow)).ShouldBe("No matching tag 'smoke'");
+      Message(tagFilterSink, nameof(TagFilterBothFixture.SmokeSlow)).ShouldBe("excluded by tag \"slow\"");
+      Message(tagFilterSink, nameof(TagFilterBothFixture.Slow)).ShouldBe("No matching tag 'smoke'");
       Discovered<TagFilterBothFixture>(filterTags: ["smoke"], excludeTags: ["slow"])
-        .ShouldBe(CompletedUids(sink));
+        .ShouldBe(CompletedUids(tagFilterSink));
       await Task.CompletedTask;
     }
 
-    /// <summary>A class exclude skips every method and does not run hooks.</summary>
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task ClassExclude_Should_SkipEveryMethodWithoutHooks()
     {
       TagFilterClassExcludeFixture.Reset();
-      (TestRunStats stats, TagFilterSink sink) = await RunAsync<TagFilterClassExcludeFixture>(
+      (TestRunStats testRunStats, TagFilterSink tagFilterSink) = await RunAsync<TagFilterClassExcludeFixture>(
         excludeTag: "slow");
 
-      stats.PassedCount.ShouldBe(0);
-      stats.SkippedCount.ShouldBe(2);
+      testRunStats.PassedCount.ShouldBe(0);
+      testRunStats.SkippedCount.ShouldBe(2);
       TagFilterClassExcludeFixture.BodyRuns.ShouldBe(0);
       TagFilterClassExcludeFixture.SetupOnceRuns.ShouldBe(0);
-      sink.Results.ShouldAllBe(node => node.Message == "excluded by tag \"slow\"");
-      sink.Results.ShouldAllBe(node => !node.Uid.Contains("[0]", StringComparison.Ordinal));
-      Discovered<TagFilterClassExcludeFixture>(excludeTag: "slow").ShouldBe(CompletedUids(sink));
+      tagFilterSink.Results.ShouldAllBe(node => node.Message == "excluded by tag \"slow\"");
+      tagFilterSink.Results.ShouldAllBe(node => !node.Uid.Contains("[0]", StringComparison.Ordinal));
+      Discovered<TagFilterClassExcludeFixture>(excludeTag: "slow").ShouldBe(CompletedUids(tagFilterSink));
       await Task.CompletedTask;
     }
 
-    /// <summary>A class include tag qualifies the class. The filter spelling is the skip text.</summary>
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task ClassInclude_Should_RunTheClassWhenAnyTagMatches()
     {
       TagFilterClassIncludeFixture.Reset();
-      (TestRunStats stats, TagFilterSink sink) = await RunAsync<TagFilterClassIncludeFixture>(
+      (TestRunStats testRunStats, TagFilterSink tagFilterSink) = await RunAsync<TagFilterClassIncludeFixture>(
         filterTags: ["CI", "nightly"]);
 
-      stats.PassedCount.ShouldBe(1);
-      stats.SkippedCount.ShouldBe(1);
-      sink.FilterLabel.ShouldBe("CI, nightly");
+      testRunStats.PassedCount.ShouldBe(1);
+      testRunStats.SkippedCount.ShouldBe(1);
+      tagFilterSink.FilterLabel.ShouldBe("CI, nightly");
       TagFilterClassIncludeFixture.PlainRuns.ShouldBe(1);
       TagFilterClassIncludeFixture.OtherRuns.ShouldBe(0);
-      Message(sink, nameof(TagFilterClassIncludeFixture.Other)).ShouldBe("No matching tag 'CI', 'nightly'");
+      Message(tagFilterSink, nameof(TagFilterClassIncludeFixture.Other)).ShouldBe("No matching tag 'CI', 'nightly'");
       await Task.CompletedTask;
     }
 
-    /// <summary>A nested run does not read either tag variable and does not inherit an outer filter.</summary>
     [Proves(typeof(TestRunner), nameof(TestRunner.DiscoverTestCases))]
     public static async Task NestedRun_Should_IgnoreTagEnvironment()
     {
@@ -155,18 +147,18 @@ namespace TestRunner_
         Environment.SetEnvironmentVariable("JARIBU_FILTER_TAG", "missing");
         Environment.SetEnvironmentVariable("JARIBU_EXCLUDE_TAG", "slow");
         TagFilterNestedFixture.Reset();
-        (TestRunStats stats, TagFilterSink sink) = await RunAsync<TagFilterNestedFixture>();
-        stats.PassedCount.ShouldBe(2);
-        stats.SkippedCount.ShouldBe(0);
+        (TestRunStats currentTestRunStats, TagFilterSink currentTagFilterSink) = await RunAsync<TagFilterNestedFixture>();
+        currentTestRunStats.PassedCount.ShouldBe(2);
+        currentTestRunStats.SkippedCount.ShouldBe(0);
         TagFilterNestedFixture.SlowRuns.ShouldBe(1);
-        Discovered<TagFilterNestedFixture>().ShouldBe(CompletedUids(sink));
+        Discovered<TagFilterNestedFixture>().ShouldBe(CompletedUids(currentTagFilterSink));
 
         TagFilterNestedFixture.Reset();
-        (TestRunStats excluded, TagFilterSink excludedSink) = await RunAsync<TagFilterNestedFixture>(
+        (TestRunStats excludedTestRunStats, TagFilterSink excludedSinkTagFilterSink) = await RunAsync<TagFilterNestedFixture>(
           excludeTag: "SLOW");
-        excluded.PassedCount.ShouldBe(1);
-        excluded.SkippedCount.ShouldBe(1);
-        Message(excludedSink, nameof(TagFilterNestedFixture.Slow)).ShouldBe("excluded by tag \"SLOW\"");
+        excludedTestRunStats.PassedCount.ShouldBe(1);
+        excludedTestRunStats.SkippedCount.ShouldBe(1);
+        Message(excludedSinkTagFilterSink, nameof(TagFilterNestedFixture.Slow)).ShouldBe("excluded by tag \"SLOW\"");
       }
       finally
       {
@@ -177,7 +169,6 @@ namespace TestRunner_
       await Task.CompletedTask;
     }
 
-    /// <summary>The outer process reads a comma list and trims each entry.</summary>
     [KnownTautology("child-process test")]
     public static async Task EnvironmentList_Should_TrimAndApplyIncludeThenExclude()
     {
@@ -213,14 +204,14 @@ namespace TestRunner_
       string? excludeTag = null,
       IEnumerable<string>? excludeTags = null) where T : class
     {
-      TagFilterSink sink = new();
-      TestRunStats stats = await TestRunner.RunTestsAsync<T>(
-        sink,
+      TagFilterSink tagFilterSink = new();
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<T>(
+        tagFilterSink,
         filterTag: filterTag,
         filterTags: filterTags,
         excludeTag: excludeTag,
         excludeTags: excludeTags);
-      return (stats, sink);
+      return (testRunStats, tagFilterSink);
     }
 
     private static List<string> Discovered<T>(
@@ -240,7 +231,7 @@ namespace TestRunner_
       ];
     }
 
-    private static List<string> CompletedUids(TagFilterSink sink) => [.. sink.Results.Select(node => node.Uid)];
+    private static List<string> CompletedUids(TagFilterSink tagFilterSink) => [.. tagFilterSink.Results.Select(node => node.Uid)];
 
     private static void ShouldShowOutcome(string report, string testName, string marker)
     {
@@ -259,9 +250,9 @@ namespace TestRunner_
       outcome.ShouldContain(marker);
     }
 
-    private static string Message(TagFilterSink sink, string displayName)
+    private static string Message(TagFilterSink tagFilterSink, string displayName)
     {
-      return sink.Results.Single(node => node.DisplayName == displayName).Message ?? string.Empty;
+      return tagFilterSink.Results.Single(node => node.DisplayName == displayName).Message ?? string.Empty;
     }
 
     private static async Task<string> LaunchProbeAsync(string filter, string exclude)
@@ -275,7 +266,7 @@ namespace TestRunner_
         "core",
         "fixtures",
         "tag-filter-probe.cs");
-      CommandOutput output = await DotNet.Builder()
+      CommandOutput commandOutput = await DotNet.Builder()
         .WithArguments("run", probe)
         .WithWorkingDirectory(root)
         .WithEnvironmentVariable("JARIBU_FILTER_TAG", filter)
@@ -283,22 +274,22 @@ namespace TestRunner_
         .WithNoValidation()
         .WithTimeout(TimeSpan.FromMinutes(3))
         .CaptureAsync();
-      string text = Regex.Replace(output.Combined, @"\x1b\[[0-9;]*m", string.Empty);
-      output.ExitCode.ShouldBe(0, text);
+      string text = Regex.Replace(commandOutput.Combined, @"\x1b\[[0-9;]*m", string.Empty);
+      commandOutput.ExitCode.ShouldBe(0, text);
       return text;
     }
 
     private static string FindRepoRoot()
     {
-      DirectoryInfo? directory = new(Directory.GetCurrentDirectory());
-      while (directory is not null)
+      DirectoryInfo? directoryInfo = new(Directory.GetCurrentDirectory());
+      while (directoryInfo is not null)
       {
-        if (File.Exists(Path.Combine(directory.FullName, "timewarp-jaribu.slnx")))
+        if (File.Exists(Path.Combine(directoryInfo.FullName, "timewarp-jaribu.slnx")))
         {
-          return directory.FullName;
+          return directoryInfo.FullName;
         }
 
-        directory = directory.Parent;
+        directoryInfo = directoryInfo.Parent;
       }
 
       throw new InvalidOperationException(

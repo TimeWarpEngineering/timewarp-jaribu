@@ -11,6 +11,8 @@
 // The snapshot meta-test swaps the live registration list and calls RunAllTests.
 // It restores the previous list before returning. RunAllTests and the MTP host
 // each hold their own snapshot, so the swap does not drop later classes.
+
+// Attribute arguments cannot use the null-forgiving operator. Null is the value under test.
 #endregion
 
 #if !JARIBU_MULTI
@@ -53,11 +55,11 @@ namespace TestRunner_
       names.ShouldContain("ClosedMethod_Should_Run");
       names.ShouldNotContain("OpenMethod_Should_NotBeDiscovered");
 
-      RunnerGuardsCollectingSink sink = new();
-      TestRunStats stats = await TestRunner.RunTestsAsync<OpenGenericDiscoveryFixture>(sink);
-      stats.Success.ShouldBeTrue();
-      stats.PassedCount.ShouldBe(1);
-      stats.TotalTests.ShouldBe(1);
+      RunnerGuardsCollectingSink runnerGuardsCollectingSink = new();
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<OpenGenericDiscoveryFixture>(runnerGuardsCollectingSink);
+      testRunStats.Success.ShouldBeTrue();
+      testRunStats.PassedCount.ShouldBe(1);
+      testRunStats.TotalTests.ShouldBe(1);
     }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RunAllTests))]
@@ -81,11 +83,11 @@ namespace TestRunner_
       finally
       {
         TestRunner.ClearRegisteredTests();
-        System.Reflection.MethodInfo register = typeof(TestRunner)
+        System.Reflection.MethodInfo methodInfo = typeof(TestRunner)
           .GetMethod(nameof(TestRunner.RegisterTests))!;
         foreach (Type type in saved)
         {
-          register.MakeGenericMethod(type).Invoke(null, null);
+          methodInfo.MakeGenericMethod(type).Invoke(null, null);
         }
       }
     }
@@ -108,16 +110,16 @@ namespace TestRunner_
       int passedCount = nodes.Count(node => node.State == TestNodeState.Passed);
       int failedCount = nodes.Count(node => TestRunStats.IsFailingState(node.State));
       int skippedCount = nodes.Count(node => node.State == TestNodeState.Skipped);
-      TestRunStats stats = new(
+      TestRunStats testRunStats = new(
         "Cancelled",
         DateTimeOffset.Now,
         TimeSpan.Zero,
         passedCount,
         failedCount,
         skippedCount);
-      stats.FailedCount.ShouldBe(1);
-      stats.Success.ShouldBeFalse();
-      stats.TotalTests.ShouldBe(2);
+      testRunStats.FailedCount.ShouldBe(1);
+      testRunStats.Success.ShouldBeFalse();
+      testRunStats.TotalTests.ShouldBe(2);
       await Task.CompletedTask;
     }
 
@@ -131,22 +133,22 @@ namespace TestRunner_
       new TestTagAttribute(string.Empty).Tag.ShouldBe(string.Empty);
       new TestTagAttribute(" ").Tag.ShouldBe(" ");
       new InputAttribute(null).Parameters.ShouldBe([null]);
-      InputAttribute row = new(null, 1);
-      row.Parameters.Length.ShouldBe(2);
-      row.Parameters[0].ShouldBeNull();
+      InputAttribute inputAttribute = new(null, 1);
+      inputAttribute.Parameters.Length.ShouldBe(2);
+      inputAttribute.Parameters[0].ShouldBeNull();
 
       Should.Throw<ArgumentNullException>(() => NullSink.Instance.OnTestDiscoveredAsync(null!));
       Should.Throw<ArgumentNullException>(() => NullSink.Instance.OnTestStartedAsync(null!));
       Should.Throw<ArgumentNullException>(() => NullSink.Instance.OnTestCompletedAsync(null!));
       Should.Throw<ArgumentNullException>(() => NullSink.Instance.OnRunStartedAsync(null!));
-      TestRunStats stats = new("C", DateTimeOffset.UnixEpoch, TimeSpan.Zero, 0, 0, 0);
+      TestRunStats testRunStats = new("C", DateTimeOffset.UnixEpoch, TimeSpan.Zero, 0, 0, 0);
       Should.Throw<ArgumentNullException>(() => NullSink.Instance.OnRunCompletedAsync(null!, []));
-      Should.Throw<ArgumentNullException>(() => NullSink.Instance.OnRunCompletedAsync(stats, null!));
+      Should.Throw<ArgumentNullException>(() => NullSink.Instance.OnRunCompletedAsync(testRunStats, null!));
 
-      using TerminalSink sink = new();
-      Should.Throw<ArgumentNullException>(() => sink.OnTestDiscoveredAsync(null!));
-      Should.Throw<ArgumentNullException>(() => sink.OnRunStartedAsync(null!));
-      Should.Throw<ArgumentNullException>(() => sink.OnRunCompletedAsync(stats, null!));
+      using TerminalSink terminalSink = new();
+      Should.Throw<ArgumentNullException>(() => terminalSink.OnTestDiscoveredAsync(null!));
+      Should.Throw<ArgumentNullException>(() => terminalSink.OnRunStartedAsync(null!));
+      Should.Throw<ArgumentNullException>(() => terminalSink.OnRunCompletedAsync(testRunStats, null!));
       await Task.CompletedTask;
     }
 
@@ -154,53 +156,53 @@ namespace TestRunner_
     public static async Task RejectedAttribute_Should_FailTheRun()
     {
       RejectedAttributeFixture.GoodRuns = 0;
-      RunnerGuardsCollectingSink sink = new();
-      TestRunStats stats = await TestRunner.RunTestsAsync<RejectedAttributeFixture>(sink);
-      stats.PassedCount.ShouldBe(1);
-      stats.FailedCount.ShouldBe(2);
-      stats.SkippedCount.ShouldBe(1);
-      stats.Success.ShouldBeFalse();
+      RunnerGuardsCollectingSink currentRunnerGuardsCollectingSink = new();
+      TestRunStats currentTestRunStats = await TestRunner.RunTestsAsync<RejectedAttributeFixture>(currentRunnerGuardsCollectingSink);
+      currentTestRunStats.PassedCount.ShouldBe(1);
+      currentTestRunStats.FailedCount.ShouldBe(2);
+      currentTestRunStats.SkippedCount.ShouldBe(1);
+      currentTestRunStats.Success.ShouldBeFalse();
       RejectedAttributeFixture.GoodRuns.ShouldBe(1);
 
-      TestNodeInfo timeoutError = sink.Results.Single(
+      TestNodeInfo timeoutErrorTestNodeInfo = currentRunnerGuardsCollectingSink.Results.Single(
         node => node.DisplayName == nameof(RejectedAttributeFixture.ZeroTimeout_Should_NotRun));
-      timeoutError.State.ShouldBe(TestNodeState.Error);
-      timeoutError.Message.ShouldNotBeNull();
-      timeoutError.Message.ShouldContain(nameof(TimeoutAttribute));
+      timeoutErrorTestNodeInfo.State.ShouldBe(TestNodeState.Error);
+      timeoutErrorTestNodeInfo.Message.ShouldNotBeNull();
+      timeoutErrorTestNodeInfo.Message.ShouldContain(nameof(TimeoutAttribute));
 
-      TestNodeInfo skipError = sink.Results.Single(
+      TestNodeInfo skipErrorTestNodeInfo = currentRunnerGuardsCollectingSink.Results.Single(
         node => node.DisplayName == nameof(RejectedAttributeFixture.NullSkip_Should_NotRun));
-      skipError.State.ShouldBe(TestNodeState.Error);
-      skipError.Message.ShouldNotBeNull();
-      skipError.Message.ShouldContain(nameof(SkipAttribute));
+      skipErrorTestNodeInfo.State.ShouldBe(TestNodeState.Error);
+      skipErrorTestNodeInfo.Message.ShouldNotBeNull();
+      skipErrorTestNodeInfo.Message.ShouldContain(nameof(SkipAttribute));
 
-      TestNodeInfo skipped = sink.Results.Single(node => node.State == TestNodeState.Skipped);
-      skipped.DisplayName.ShouldBe(nameof(RejectedAttributeFixture.EmptySkip_Should_Skip));
-      skipped.Message.ShouldBe(string.Empty);
+      TestNodeInfo skippedTestNodeInfo = currentRunnerGuardsCollectingSink.Results.Single(node => node.State == TestNodeState.Skipped);
+      skippedTestNodeInfo.DisplayName.ShouldBe(nameof(RejectedAttributeFixture.EmptySkip_Should_Skip));
+      skippedTestNodeInfo.Message.ShouldBe(string.Empty);
 
-      System.Reflection.MethodInfo zeroTimeout = typeof(RejectedAttributeFixture)
+      System.Reflection.MethodInfo methodInfo = typeof(RejectedAttributeFixture)
         .GetMethod(nameof(RejectedAttributeFixture.ZeroTimeout_Should_NotRun))!;
-      TestNodeInfo single = await TestRunner.RunSingleTestAsync(typeof(RejectedAttributeFixture), zeroTimeout);
-      single.State.ShouldBe(TestNodeState.Error);
-      single.Message.ShouldNotBeNull();
-      single.Message.ShouldContain(nameof(TimeoutAttribute));
+      TestNodeInfo singleTestNodeInfo = await TestRunner.RunSingleTestAsync(typeof(RejectedAttributeFixture), methodInfo);
+      singleTestNodeInfo.State.ShouldBe(TestNodeState.Error);
+      singleTestNodeInfo.Message.ShouldNotBeNull();
+      singleTestNodeInfo.Message.ShouldContain(nameof(TimeoutAttribute));
 
       int exitCode = await TestRunner.RunTests<RejectedAttributeFixture>();
       exitCode.ShouldBe(1);
       RejectedAttributeFixture.GoodRuns.ShouldBe(2);
 
       ClassTimeoutFixture.Runs = 0;
-      RunnerGuardsCollectingSink classSink = new();
-      TestRunStats classStats = await TestRunner.RunTestsAsync<ClassTimeoutFixture>(classSink);
-      classStats.Success.ShouldBeFalse();
-      classStats.PassedCount.ShouldBe(0);
-      classStats.FailedCount.ShouldBe(1);
+      RunnerGuardsCollectingSink classSinkRunnerGuardsCollectingSink = new();
+      TestRunStats classStatsTestRunStats = await TestRunner.RunTestsAsync<ClassTimeoutFixture>(classSinkRunnerGuardsCollectingSink);
+      classStatsTestRunStats.Success.ShouldBeFalse();
+      classStatsTestRunStats.PassedCount.ShouldBe(0);
+      classStatsTestRunStats.FailedCount.ShouldBe(1);
       ClassTimeoutFixture.Runs.ShouldBe(0);
-      TestNodeInfo classError = classSink.Results.Single();
-      classError.State.ShouldBe(TestNodeState.Error);
-      classError.Message.ShouldNotBeNull();
-      classError.Message.ShouldContain(nameof(TimeoutAttribute));
-      classError.Message.ShouldContain("the class");
+      TestNodeInfo classErrorTestNodeInfo = classSinkRunnerGuardsCollectingSink.Results.Single();
+      classErrorTestNodeInfo.State.ShouldBe(TestNodeState.Error);
+      classErrorTestNodeInfo.Message.ShouldNotBeNull();
+      classErrorTestNodeInfo.Message.ShouldContain(nameof(TimeoutAttribute));
+      classErrorTestNodeInfo.Message.ShouldContain("the class");
     }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTests))]
@@ -208,48 +210,48 @@ namespace TestRunner_
     {
       ClassTagMissRejectionFixture.Runs = 0;
       MethodTagMissRejectionFixture.Runs = 0;
-      RunnerGuardsCollectingSink classSink = new();
-      TestRunStats classStats = await TestRunner.RunTestsAsync<ClassTagMissRejectionFixture>(
-        classSink,
+      RunnerGuardsCollectingSink classSinkRunnerGuardsCollectingSink = new();
+      TestRunStats classStatsTestRunStats = await TestRunner.RunTestsAsync<ClassTagMissRejectionFixture>(
+        classSinkRunnerGuardsCollectingSink,
         filterTag: "B");
-      classStats.Success.ShouldBeFalse();
-      classStats.PassedCount.ShouldBe(0);
-      classStats.FailedCount.ShouldBe(1);
-      classStats.SkippedCount.ShouldBe(1);
+      classStatsTestRunStats.Success.ShouldBeFalse();
+      classStatsTestRunStats.PassedCount.ShouldBe(0);
+      classStatsTestRunStats.FailedCount.ShouldBe(1);
+      classStatsTestRunStats.SkippedCount.ShouldBe(1);
       ClassTagMissRejectionFixture.Runs.ShouldBe(0);
 
-      TestNodeInfo classError = classSink.Results.Single(
+      TestNodeInfo classErrorTestNodeInfo = classSinkRunnerGuardsCollectingSink.Results.Single(
         node => node.DisplayName == nameof(ClassTagMissRejectionFixture.ZeroTimeout_Should_NotRun));
-      classError.State.ShouldBe(TestNodeState.Error);
-      classError.Message.ShouldNotBeNull();
-      classError.Message.ShouldContain(nameof(TimeoutAttribute));
+      classErrorTestNodeInfo.State.ShouldBe(TestNodeState.Error);
+      classErrorTestNodeInfo.Message.ShouldNotBeNull();
+      classErrorTestNodeInfo.Message.ShouldContain(nameof(TimeoutAttribute));
 
-      TestNodeInfo classSkip = classSink.Results.Single(node => node.State == TestNodeState.Skipped);
-      classSkip.DisplayName.ShouldBe(nameof(ClassTagMissRejectionFixture.Sibling_Should_Skip));
-      classSkip.Message.ShouldBe("No matching tag 'B'");
+      TestNodeInfo classSkipTestNodeInfo = classSinkRunnerGuardsCollectingSink.Results.Single(node => node.State == TestNodeState.Skipped);
+      classSkipTestNodeInfo.DisplayName.ShouldBe(nameof(ClassTagMissRejectionFixture.Sibling_Should_Skip));
+      classSkipTestNodeInfo.Message.ShouldBe("No matching tag 'B'");
 
       int classExit = await TestRunner.RunTests<ClassTagMissRejectionFixture>(filterTag: "B");
       classExit.ShouldBe(1);
       ClassTagMissRejectionFixture.Runs.ShouldBe(0);
 
-      RunnerGuardsCollectingSink methodSink = new();
-      TestRunStats methodStats = await TestRunner.RunTestsAsync<MethodTagMissRejectionFixture>(
-        methodSink,
+      RunnerGuardsCollectingSink methodSinkRunnerGuardsCollectingSink = new();
+      TestRunStats methodStatsTestRunStats = await TestRunner.RunTestsAsync<MethodTagMissRejectionFixture>(
+        methodSinkRunnerGuardsCollectingSink,
         filterTag: "B");
-      methodStats.Success.ShouldBeFalse();
-      methodStats.PassedCount.ShouldBe(1);
-      methodStats.FailedCount.ShouldBe(1);
-      methodStats.SkippedCount.ShouldBe(0);
+      methodStatsTestRunStats.Success.ShouldBeFalse();
+      methodStatsTestRunStats.PassedCount.ShouldBe(1);
+      methodStatsTestRunStats.FailedCount.ShouldBe(1);
+      methodStatsTestRunStats.SkippedCount.ShouldBe(0);
       MethodTagMissRejectionFixture.Runs.ShouldBe(1);
 
-      TestNodeInfo methodError = methodSink.Results.Single(
+      TestNodeInfo methodErrorTestNodeInfo = methodSinkRunnerGuardsCollectingSink.Results.Single(
         node => node.DisplayName == nameof(MethodTagMissRejectionFixture.ZeroTimeout_Should_NotRun));
-      methodError.State.ShouldBe(TestNodeState.Error);
-      methodError.Message.ShouldNotBeNull();
-      methodError.Message.ShouldContain(nameof(TimeoutAttribute));
+      methodErrorTestNodeInfo.State.ShouldBe(TestNodeState.Error);
+      methodErrorTestNodeInfo.Message.ShouldNotBeNull();
+      methodErrorTestNodeInfo.Message.ShouldContain(nameof(TimeoutAttribute));
 
-      TestNodeInfo methodPass = methodSink.Results.Single(node => node.State == TestNodeState.Passed);
-      methodPass.DisplayName.ShouldBe(nameof(MethodTagMissRejectionFixture.Sibling_Should_Pass));
+      TestNodeInfo methodPassTestNodeInfo = methodSinkRunnerGuardsCollectingSink.Results.Single(node => node.State == TestNodeState.Passed);
+      methodPassTestNodeInfo.DisplayName.ShouldBe(nameof(MethodTagMissRejectionFixture.Sibling_Should_Pass));
 
       int methodExit = await TestRunner.RunTests<MethodTagMissRejectionFixture>(filterTag: "B");
       methodExit.ShouldBe(1);
@@ -305,7 +307,6 @@ namespace TestRunner_
     }
   }
 
-// Attribute arguments cannot use the null-forgiving operator. Null is the value under test.
 #nullable disable
   public class RejectedAttributeFixture
   {

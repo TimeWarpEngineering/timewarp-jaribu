@@ -2,9 +2,11 @@
 // Scenario fixtures for SetupOnce and CleanUpOnce. These classes are not registered.
 #endregion
 
-namespace TestRunner_;
+#region Design
+// Intentionally wrong signature (void, not Task)
+#endregion
 
-// --- Fixtures (not registered) ---
+namespace TestRunner_;
 
 public class OnceOnlyFixture
 {
@@ -248,7 +250,6 @@ public class BadSignatureVoidFixture
 
   public static void SetupOnce()
   {
-    // Intentionally wrong signature (void, not Task)
   }
 
   public static async Task CleanUpOnce()

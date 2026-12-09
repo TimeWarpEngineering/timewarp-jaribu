@@ -8,39 +8,37 @@ namespace TimeWarp.Jaribu.Analyzers;
 // The containing type decides, not the method name. Shouldly (any type in the Shouldly namespace)
 // and Assert-style types (name ends in Assert: xUnit, NUnit, MSTest) are assertion APIs.
 // Jaribu ships no assertion types. A production method named Should... is a production call.
+
+// Overload resolution failed: an assertion only when every candidate is one.
 #endregion
 
-/// <summary>
-/// Classifies invocations as assertions by their bound method's containing type.
-/// </summary>
 internal readonly struct AssertionApi
 {
-  private readonly SemanticModel model;
+  private readonly SemanticModel SemanticModel;
   private readonly CancellationToken cancellationToken;
 
-  public AssertionApi(SemanticModel model, CancellationToken cancellationToken)
+  public AssertionApi(SemanticModel semanticModel, CancellationToken cancellationToken)
   {
-    this.model = model;
+    this.SemanticModel = semanticModel;
     this.cancellationToken = cancellationToken;
   }
 
-  public bool IsAssertion(InvocationExpressionSyntax invocation)
+  public bool IsAssertion(InvocationExpressionSyntax invocationExpressionSyntax)
   {
-    SymbolInfo info = model.GetSymbolInfo(invocation, cancellationToken);
-    if (info.Symbol is IMethodSymbol method)
+    SymbolInfo symbolInfo = SemanticModel.GetSymbolInfo(invocationExpressionSyntax, cancellationToken);
+    if (symbolInfo.Symbol is IMethodSymbol methodSymbol)
     {
-      return IsAssertionType(method.ContainingType);
+      return IsAssertionType(methodSymbol.ContainingType);
     }
 
-    // Overload resolution failed: an assertion only when every candidate is one.
-    if (info.CandidateSymbols.IsDefaultOrEmpty)
+    if (symbolInfo.CandidateSymbols.IsDefaultOrEmpty)
     {
       return false;
     }
 
-    foreach (ISymbol candidate in info.CandidateSymbols)
+    foreach (ISymbol symbol in symbolInfo.CandidateSymbols)
     {
-      if (candidate is not IMethodSymbol candidateMethod || !IsAssertionType(candidateMethod.ContainingType))
+      if (symbol is not IMethodSymbol candidateMethodSymbol || !IsAssertionType(candidateMethodSymbol.ContainingType))
       {
         return false;
       }
@@ -49,22 +47,22 @@ internal readonly struct AssertionApi
     return true;
   }
 
-  private static bool IsAssertionType(INamedTypeSymbol? type)
+  private static bool IsAssertionType(INamedTypeSymbol? namedTypeSymbol)
   {
-    for (INamedTypeSymbol? current = type; current is not null; current = current.ContainingType)
+    for (INamedTypeSymbol? currentNamedTypeSymbol = namedTypeSymbol; currentNamedTypeSymbol is not null; currentNamedTypeSymbol = currentNamedTypeSymbol.ContainingType)
     {
-      if (current.Name.EndsWith("Assert", StringComparison.Ordinal))
+      if (currentNamedTypeSymbol.Name.EndsWith("Assert", StringComparison.Ordinal))
       {
         return true;
       }
     }
 
-    INamespaceSymbol? root = type?.ContainingNamespace;
-    while (root is { ContainingNamespace.IsGlobalNamespace: false })
+    INamespaceSymbol? namespaceSymbol = namedTypeSymbol?.ContainingNamespace;
+    while (namespaceSymbol is { ContainingNamespace.IsGlobalNamespace: false })
     {
-      root = root.ContainingNamespace;
+      namespaceSymbol = namespaceSymbol.ContainingNamespace;
     }
 
-    return root is { IsGlobalNamespace: false, Name: "Shouldly" };
+    return namespaceSymbol is { IsGlobalNamespace: false, Name: "Shouldly" };
   }
 }

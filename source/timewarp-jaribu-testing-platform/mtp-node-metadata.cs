@@ -15,14 +15,8 @@ namespace TimeWarp.Jaribu.TestingPlatform;
 // a value a filter can select.
 #endregion
 
-/// <summary>
-/// Shared metadata type name and parameter text for MTP node publication and tree filters.
-/// </summary>
 internal static class MtpNodeMetadata
 {
-  /// <summary>
-  /// Metadata type name without the namespace. Nested types keep <c>+</c>. Generic arity keeps the backtick.
-  /// </summary>
   public static string MetadataTypeName(Type type)
   {
     ArgumentNullException.ThrowIfNull(type);
@@ -42,9 +36,6 @@ internal static class MtpNodeMetadata
     return fullName;
   }
 
-  /// <summary>
-  /// Text form of one <see cref="InputAttribute"/> argument, matching the value a tree filter compares.
-  /// </summary>
   public static string FormatParameter(object? value)
   {
     return value switch

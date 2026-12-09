@@ -22,7 +22,6 @@ namespace Mtp_
   using System.Text.RegularExpressions;
   using TimeWarp.Amuru;
 
-  /// <summary>Include-any and exclude-any on the Microsoft.Testing.Platform path.</summary>
   [TestTag("Jaribu")]
   public partial class TagFilter_Given_
   {
@@ -33,39 +32,38 @@ namespace Mtp_
     [ModuleInitializer]
     internal static void Register() => RegisterTests<TagFilter_Given_>();
 
-    /// <summary>Repeated flags and environment comma lists skip with the filter's own text.</summary>
     [Timeout(FourChildTimeoutMilliseconds)]
     public static async Task FilterTags_Should_IncludeAnyThenExclude()
     {
-      CommandOutput includeAny = await RunValidationAsync(
+      CommandOutput includeAnyCommandOutput = await RunValidationAsync(
         ["--", "--filter-tag", "MtpValidation", "--filter-tag", "EdgeCases"]);
-      string includeText = Normalize(includeAny.Combined);
+      string includeText = Normalize(includeAnyCommandOutput.Combined);
       includeText.ShouldContain("failed FailingWithExceptionTest");
       includeText.ShouldContain("failed NullReferenceExceptionTest");
       includeText.ShouldContain("skipped SetupWasCalledTest");
       includeText.ShouldContain("No matching tag 'MtpValidation', 'EdgeCases'");
 
-      CommandOutput excluded = await RunValidationAsync(
+      CommandOutput excludedCommandOutput = await RunValidationAsync(
         ["--", "--exclude-tag", "EdgeCases", "--filter-class", "EdgeCase"]);
-      string excludedText = Normalize(excluded.Combined);
+      string excludedText = Normalize(excludedCommandOutput.Combined);
       excludedText.ShouldContain("skipped NullReferenceExceptionTest");
       excludedText.ShouldContain("excluded by tag \"EdgeCases\"");
       excludedText.ShouldNotContain("failed NullReferenceExceptionTest");
       SummaryCount(excludedText, "succeeded").ShouldBe(0);
 
-      CommandOutput both = await RunValidationAsync(
+      CommandOutput bothCommandOutput = await RunValidationAsync(
         ["--", "--filter-tag", "MtpValidation", "--exclude-tag", "MtpValidation", "--filter-class", "Basic"]);
-      string bothText = Normalize(both.Combined);
+      string bothText = Normalize(bothCommandOutput.Combined);
       bothText.ShouldContain("skipped PassingTest");
       bothText.ShouldContain("skipped FailingWithExceptionTest");
       bothText.ShouldContain("excluded by tag \"MtpValidation\"");
       bothText.ShouldNotContain("failed FailingWithExceptionTest");
 
-      CommandOutput environment = await RunValidationAsync(
+      CommandOutput environmentCommandOutput = await RunValidationAsync(
         ["--", "--filter-class", "Tests"],
         ("JARIBU_FILTER_TAG", "MtpValidation,EdgeCases"),
         ("JARIBU_EXCLUDE_TAG", "EdgeCases"));
-      string environmentText = Normalize(environment.Combined);
+      string environmentText = Normalize(environmentCommandOutput.Combined);
       environmentText.ShouldContain("failed FailingWithExceptionTest");
       environmentText.ShouldContain("skipped NullReferenceExceptionTest");
       environmentText.ShouldContain("excluded by tag \"EdgeCases\"");
@@ -106,7 +104,7 @@ namespace Mtp_
         "timewarp-jaribu-mtp-validation",
         "timewarp-jaribu-mtp-validation.csproj");
 
-      DotNetTestBuilder builder = DotNet.Test()
+      DotNetTestBuilder dotNetTestBuilder = DotNet.Test()
         .WithProject(project)
         .WithNoLogo()
         .WithArguments(arguments)
@@ -128,42 +126,42 @@ namespace Mtp_
           sawExclude = true;
         }
 
-        builder = builder.WithEnvironmentVariable(name, value);
+        dotNetTestBuilder = dotNetTestBuilder.WithEnvironmentVariable(name, value);
       }
 
       if (!sawFilter)
       {
-        builder = builder.WithEnvironmentVariable("JARIBU_FILTER_TAG", "");
+        dotNetTestBuilder = dotNetTestBuilder.WithEnvironmentVariable("JARIBU_FILTER_TAG", "");
       }
 
       if (!sawExclude)
       {
-        builder = builder.WithEnvironmentVariable("JARIBU_EXCLUDE_TAG", "");
+        dotNetTestBuilder = dotNetTestBuilder.WithEnvironmentVariable("JARIBU_EXCLUDE_TAG", "");
       }
 
-      CommandOutput output = await builder.CaptureAsync();
-      if (output.ExitCode == CommandResult.TimeoutExitCode)
+      CommandOutput commandOutput = await dotNetTestBuilder.CaptureAsync();
+      if (commandOutput.ExitCode == CommandResult.TimeoutExitCode)
       {
         throw new TimeoutException
         (
-          $"dotnet test exceeded {ChildDeadline}: {string.Join(' ', arguments)}{Environment.NewLine}{Normalize(output.Combined)}"
+          $"dotnet test exceeded {ChildDeadline}: {string.Join(' ', arguments)}{Environment.NewLine}{Normalize(commandOutput.Combined)}"
         );
       }
 
-      return output;
+      return commandOutput;
     }
 
     private static string FindRepoRoot()
     {
-      DirectoryInfo? directory = new(Directory.GetCurrentDirectory());
-      while (directory is not null)
+      DirectoryInfo? directoryInfo = new(Directory.GetCurrentDirectory());
+      while (directoryInfo is not null)
       {
-        if (File.Exists(Path.Combine(directory.FullName, "timewarp-jaribu.slnx")))
+        if (File.Exists(Path.Combine(directoryInfo.FullName, "timewarp-jaribu.slnx")))
         {
-          return directory.FullName;
+          return directoryInfo.FullName;
         }
 
-        directory = directory.Parent;
+        directoryInfo = directoryInfo.Parent;
       }
 
       throw new InvalidOperationException(

@@ -10,6 +10,8 @@
 // so a failing row is an expected result, not a suite failure.
 // A bad once-hook is an Error on the same nodes discovery lists, including one node
 // for a skipped or tag-mismatched method that also has [Input] rows.
+
+// Awaited async exceptions are Failed. FailedCount includes them.
 #endregion
 
 #if !JARIBU_MULTI
@@ -31,15 +33,15 @@ namespace TestRunner_
       List<string> again = [.. TestRunner.DiscoverTestCases(typeof(ShapeFixture)).Select(testCase => testCase.Uid)];
       again.ShouldBe(discovered);
 
-      CollectingSink sink = new();
-      TestRunStats stats = await TestRunner.RunTestsAsync<ShapeFixture>(sink);
-      List<string> ran = [.. sink.Results.Select(result => result.Uid)];
+      CollectingSink collectingSink = new();
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<ShapeFixture>(collectingSink);
+      List<string> ran = [.. collectingSink.Results.Select(result => result.Uid)];
 
       ran.ShouldBe(discovered);
-      stats.TotalTests.ShouldBe(discovered.Count);
-      stats.FailedCount.ShouldBe(1);
-      stats.PassedCount.ShouldBe(4);
-      stats.SkippedCount.ShouldBe(1);
+      testRunStats.TotalTests.ShouldBe(discovered.Count);
+      testRunStats.FailedCount.ShouldBe(1);
+      testRunStats.PassedCount.ShouldBe(4);
+      testRunStats.SkippedCount.ShouldBe(1);
 
       string prefix = $"{typeof(ShapeFixture).FullName}.";
       discovered.ShouldContain($"{prefix}Plain");
@@ -51,66 +53,65 @@ namespace TestRunner_
       discovered.ShouldContain($"{prefix}FailThenPass[0]");
       discovered.ShouldContain($"{prefix}FailThenPass[1]");
 
-      TestNodeInfo first = sink.Results.Single(result => result.Uid.EndsWith("FailThenPass[0]", StringComparison.Ordinal));
-      TestNodeInfo second = sink.Results.Single(result => result.Uid.EndsWith("FailThenPass[1]", StringComparison.Ordinal));
-      // Awaited async exceptions are Failed. FailedCount includes them.
-      first.State.ShouldBe(TestNodeState.Failed);
-      second.State.ShouldBe(TestNodeState.Passed);
-      first.Uid.ShouldNotBe(second.Uid);
+      TestNodeInfo firstTestNodeInfo = collectingSink.Results.Single(result => result.Uid.EndsWith("FailThenPass[0]", StringComparison.Ordinal));
+      TestNodeInfo secondTestNodeInfo = collectingSink.Results.Single(result => result.Uid.EndsWith("FailThenPass[1]", StringComparison.Ordinal));
+      firstTestNodeInfo.State.ShouldBe(TestNodeState.Failed);
+      secondTestNodeInfo.State.ShouldBe(TestNodeState.Passed);
+      firstTestNodeInfo.Uid.ShouldNotBe(secondTestNodeInfo.Uid);
     }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task SelectedOrdinal_Should_RunOnlyThatRow()
     {
-      CollectingSink sink = new();
+      CollectingSink collectingSink = new();
       string failingUid = $"{typeof(FailThenPassFixture).FullName}.Case[0]";
-      TestRunStats stats = await TestRunner.RunTestsAsync<FailThenPassFixture>(
-        sink,
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<FailThenPassFixture>(
+        collectingSink,
         casePredicate: testCase => testCase.Uid == failingUid);
 
-      stats.TotalTests.ShouldBe(1);
-      stats.FailedCount.ShouldBe(1);
-      stats.PassedCount.ShouldBe(0);
-      sink.Results.Single().Uid.ShouldBe(failingUid);
-      sink.Results.Single().State.ShouldBe(TestNodeState.Failed);
+      testRunStats.TotalTests.ShouldBe(1);
+      testRunStats.FailedCount.ShouldBe(1);
+      testRunStats.PassedCount.ShouldBe(0);
+      collectingSink.Results.Single().Uid.ShouldBe(failingUid);
+      collectingSink.Results.Single().State.ShouldBe(TestNodeState.Failed);
     }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task BadSetupOnce_Should_FailEachInputRow()
     {
-      CollectingSink sink = new();
-      TestRunStats stats = await TestRunner.RunTestsAsync<BadSetupOnceFixture>(sink);
+      CollectingSink collectingSink = new();
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<BadSetupOnceFixture>(collectingSink);
 
-      stats.FailedCount.ShouldBe(2);
-      stats.PassedCount.ShouldBe(0);
-      sink.Results.Count.ShouldBe(2);
-      sink.Results[0].Uid.ShouldBe($"{typeof(BadSetupOnceFixture).FullName}.Case[0]");
-      sink.Results[1].Uid.ShouldBe($"{typeof(BadSetupOnceFixture).FullName}.Case[1]");
-      sink.Results[0].State.ShouldBe(TestNodeState.Error);
-      sink.Results[1].State.ShouldBe(TestNodeState.Error);
-      sink.Results[0].Uid.ShouldNotBe(sink.Results[1].Uid);
+      testRunStats.FailedCount.ShouldBe(2);
+      testRunStats.PassedCount.ShouldBe(0);
+      collectingSink.Results.Count.ShouldBe(2);
+      collectingSink.Results[0].Uid.ShouldBe($"{typeof(BadSetupOnceFixture).FullName}.Case[0]");
+      collectingSink.Results[1].Uid.ShouldBe($"{typeof(BadSetupOnceFixture).FullName}.Case[1]");
+      collectingSink.Results[0].State.ShouldBe(TestNodeState.Error);
+      collectingSink.Results[1].State.ShouldBe(TestNodeState.Error);
+      collectingSink.Results[0].Uid.ShouldNotBe(collectingSink.Results[1].Uid);
     }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task BadHook_Should_MatchDiscoveryForSkippedAndTaggedInputs()
     {
       const string filterTag = "Wanted";
-      Type fixture = typeof(BadHookSkippedInputsFixture);
+      Type type = typeof(BadHookSkippedInputsFixture);
       List<string> discovered =
       [
-        .. TestRunner.DiscoverTestCases(fixture, filterTag).Select(testCase => testCase.Uid)
+        .. TestRunner.DiscoverTestCases(type, filterTag).Select(testCase => testCase.Uid)
       ];
 
-      CollectingSink sink = new();
-      TestRunStats stats = await TestRunner.RunTestsAsync(fixture, sink, filterTag);
-      List<string> ran = [.. sink.Results.Select(result => result.Uid)];
+      CollectingSink currentCollectingSink = new();
+      TestRunStats currentTestRunStats = await TestRunner.RunTestsAsync(type, currentCollectingSink, filterTag);
+      List<string> ran = [.. currentCollectingSink.Results.Select(result => result.Uid)];
 
       ran.ShouldBe(discovered);
-      stats.FailedCount.ShouldBe(discovered.Count);
-      stats.PassedCount.ShouldBe(0);
-      stats.SkippedCount.ShouldBe(0);
+      currentTestRunStats.FailedCount.ShouldBe(discovered.Count);
+      currentTestRunStats.PassedCount.ShouldBe(0);
+      currentTestRunStats.SkippedCount.ShouldBe(0);
 
-      string prefix = $"{fixture.FullName}.";
+      string prefix = $"{type.FullName}.";
       string skippedUid = $"{prefix}Skipped";
       string taggedUid = $"{prefix}Tagged";
       discovered.ShouldBe(
@@ -120,30 +121,29 @@ namespace TestRunner_
         $"{prefix}Live[0]",
         $"{prefix}Live[1]"
       ]);
-      sink.Results.Single(result => result.Uid == skippedUid).State.ShouldBe(TestNodeState.Error);
-      sink.Results.Single(result => result.Uid == taggedUid).State.ShouldBe(TestNodeState.Error);
+      currentCollectingSink.Results.Single(result => result.Uid == skippedUid).State.ShouldBe(TestNodeState.Error);
+      currentCollectingSink.Results.Single(result => result.Uid == taggedUid).State.ShouldBe(TestNodeState.Error);
 
-      CollectingSink selected = new();
-      TestRunStats selectedStats = await TestRunner.RunTestsAsync(
-        fixture,
-        selected,
+      CollectingSink selectedCollectingSink = new();
+      TestRunStats selectedStatsTestRunStats = await TestRunner.RunTestsAsync(
+        type,
+        selectedCollectingSink,
         filterTag,
         casePredicate: testCase => testCase.Uid == skippedUid);
-      selectedStats.TotalTests.ShouldBe(1);
-      selectedStats.FailedCount.ShouldBe(1);
-      selected.Results.Single().Uid.ShouldBe(skippedUid);
+      selectedStatsTestRunStats.TotalTests.ShouldBe(1);
+      selectedStatsTestRunStats.FailedCount.ShouldBe(1);
+      selectedCollectingSink.Results.Single().Uid.ShouldBe(skippedUid);
 
-      CollectingSink expanded = new();
-      TestRunStats expandedStats = await TestRunner.RunTestsAsync(
-        fixture,
-        expanded,
+      CollectingSink expandedCollectingSink = new();
+      TestRunStats expandedStatsTestRunStats = await TestRunner.RunTestsAsync(
+        type,
+        expandedCollectingSink,
         filterTag,
         casePredicate: testCase => testCase.Uid == $"{skippedUid}[0]");
-      expandedStats.TotalTests.ShouldBe(0);
-      expanded.Results.ShouldBeEmpty();
+      expandedStatsTestRunStats.TotalTests.ShouldBe(0);
+      expandedCollectingSink.Results.ShouldBeEmpty();
     }
 
-    /// <summary>Collects completed nodes. Local so this file runs on its own.</summary>
     private sealed class CollectingSink : ITestResultSink
     {
       public List<TestNodeInfo> Results { get; } = [];

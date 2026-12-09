@@ -6,6 +6,11 @@
 // Windows copies the fake and aliases coverage-tool-fake.* to dotnet.*, because an
 // apphost loads its dll from beside the executable. Other systems use a symlink.
 // why: task 075, split out of launch.cs to stay under the 500-line limit
+
+// A `dotnet` name next to the fake would steal the relaunch's `dotnet` lookup.
+// An apphost finds its dll beside the link, not beside the target, so copy.
+// Some apphosts load <exe-name>.* from beside the executable. The built
+// names are coverage-tool-fake.*; the relaunch executable is dotnet.exe.
 #endregion
 
 namespace TestRunner_;
@@ -14,7 +19,6 @@ public partial class RunfileCoverage_Given_
 {
     private static string LinkFakeDotnet(string toolPath)
     {
-      // A `dotnet` name next to the fake would steal the relaunch's `dotnet` lookup.
       string directory = Path.Combine(Path.GetTempPath(), "jaribu-fake-dotnet");
       System.IO.Directory.CreateDirectory(directory);
       string linkName = OperatingSystem.IsWindows() ? "dotnet.exe" : "dotnet";
@@ -28,7 +32,6 @@ public partial class RunfileCoverage_Given_
       {
         if (OperatingSystem.IsWindows())
         {
-          // An apphost finds its dll beside the link, not beside the target, so copy.
           CopyFakeBesideDotnet(toolPath, directory, link);
         }
         else
@@ -36,7 +39,7 @@ public partial class RunfileCoverage_Given_
           File.CreateSymbolicLink(link, toolPath);
         }
       }
-      catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+      catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
       {
         CopyFakeBesideDotnet(toolPath, directory, link);
       }
@@ -62,8 +65,6 @@ public partial class RunfileCoverage_Given_
         File.Copy(toolPath, link, overwrite: true);
       }
 
-      // Some apphosts load <exe-name>.* from beside the executable. The built
-      // names are coverage-tool-fake.*; the relaunch executable is dotnet.exe.
       CopyAlias(sourceDirectory, directory, ".dll");
       CopyAlias(sourceDirectory, directory, ".deps.json");
       CopyAlias(sourceDirectory, directory, ".runtimeconfig.json");

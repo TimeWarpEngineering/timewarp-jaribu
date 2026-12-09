@@ -8,6 +8,10 @@
 // The generated probe lives in a temp repo. PATH contains only the fake dotnet,
 // and JARIBU_COVERAGE_USER_TOOLS points at an empty directory, so the global
 // tool cannot hide the manifest branch.
+
+// macOS reports a temp child's working directory as /private/var/..., the
+// resolved form of the /var/... symlink Path.GetTempPath returns.
+// The assertion already ran. A leftover temp directory is not a test failure.
 #endregion
 
 namespace TestRunner_;
@@ -20,11 +24,11 @@ public partial class RunfileCoverage_Given_
     [TestTag("windows")]
     public static async Task RootManifestOutsideWorkingDirectory_Should_RelaunchFromTheManifestDirectory()
     {
-      using ManifestWorkspace workspace = ManifestWorkspace.Create(configDirectory: false, listTool: true, isRoot: true);
-      TimeWarp.Amuru.CommandOutput output = await RunManifestProbeAsync(workspace, workspace.OutsideDirectory);
+      using ManifestWorkspace manifestWorkspace = ManifestWorkspace.Create(configDirectory: false, listTool: true, isRoot: true);
+      TimeWarp.Amuru.CommandOutput commandOutput = await RunManifestProbeAsync(manifestWorkspace, manifestWorkspace.OutsideDirectory);
 
-      output.ExitCode.ShouldBe(0, output.Combined);
-      AssertManifestCommand(workspace, workspace.RepoDirectory);
+      commandOutput.ExitCode.ShouldBe(0, commandOutput.Combined);
+      AssertManifestCommand(manifestWorkspace, manifestWorkspace.RepoDirectory);
     }
 
     [Timeout(ProbeTimeoutMilliseconds)]
@@ -33,11 +37,11 @@ public partial class RunfileCoverage_Given_
     [TestTag("windows")]
     public static async Task ConfigDirectoryManifest_Should_RelaunchFromTheManifestDirectory()
     {
-      using ManifestWorkspace workspace = ManifestWorkspace.Create(configDirectory: true, listTool: true, isRoot: true);
-      TimeWarp.Amuru.CommandOutput output = await RunManifestProbeAsync(workspace, workspace.RepoDirectory);
+      using ManifestWorkspace manifestWorkspace = ManifestWorkspace.Create(configDirectory: true, listTool: true, isRoot: true);
+      TimeWarp.Amuru.CommandOutput commandOutput = await RunManifestProbeAsync(manifestWorkspace, manifestWorkspace.RepoDirectory);
 
-      output.ExitCode.ShouldBe(0, output.Combined);
-      AssertManifestCommand(workspace, workspace.RepoDirectory);
+      commandOutput.ExitCode.ShouldBe(0, commandOutput.Combined);
+      AssertManifestCommand(manifestWorkspace, manifestWorkspace.RepoDirectory);
     }
 
     [Timeout(ProbeTimeoutMilliseconds)]
@@ -46,15 +50,15 @@ public partial class RunfileCoverage_Given_
     [TestTag("windows")]
     public static async Task NestedManifest_Should_WalkToTheParentThatListsTheTool()
     {
-      using ManifestWorkspace workspace = ManifestWorkspace.Create(
+      using ManifestWorkspace manifestWorkspace = ManifestWorkspace.Create(
         configDirectory: false,
         listTool: true,
         isRoot: true,
         nestedWithoutTool: true);
-      TimeWarp.Amuru.CommandOutput output = await RunManifestProbeAsync(workspace, workspace.NestedDirectory);
+      TimeWarp.Amuru.CommandOutput commandOutput = await RunManifestProbeAsync(manifestWorkspace, manifestWorkspace.NestedDirectory);
 
-      output.ExitCode.ShouldBe(0, output.Combined);
-      AssertManifestCommand(workspace, workspace.NestedDirectory);
+      commandOutput.ExitCode.ShouldBe(0, commandOutput.Combined);
+      AssertManifestCommand(manifestWorkspace, manifestWorkspace.NestedDirectory);
     }
 
     [Timeout(ProbeTimeoutMilliseconds)]
@@ -63,19 +67,19 @@ public partial class RunfileCoverage_Given_
     [TestTag("windows")]
     public static async Task RootManifestWithoutTheTool_Should_StopAndNameTheInstallCommand()
     {
-      using ManifestWorkspace workspace = ManifestWorkspace.Create(
+      using ManifestWorkspace manifestWorkspace = ManifestWorkspace.Create(
         configDirectory: false,
         listTool: false,
         isRoot: true,
         outerManifestListsTool: true);
-      TimeWarp.Amuru.CommandOutput output = await RunManifestProbeAsync(workspace, workspace.RepoDirectory);
+      TimeWarp.Amuru.CommandOutput commandOutput = await RunManifestProbeAsync(manifestWorkspace, manifestWorkspace.RepoDirectory);
 
-      output.ExitCode.ShouldBe(1, output.Combined);
-      output.Combined.ShouldContain("dotnet tool install -g dotnet-coverage");
-      File.Exists(workspace.LogPath).ShouldBeFalse();
+      commandOutput.ExitCode.ShouldBe(1, commandOutput.Combined);
+      commandOutput.Combined.ShouldContain("dotnet tool install -g dotnet-coverage");
+      File.Exists(manifestWorkspace.LogPath).ShouldBeFalse();
     }
 
-    private static async Task<TimeWarp.Amuru.CommandOutput> RunManifestProbeAsync(ManifestWorkspace workspace, string workingDirectory)
+    private static async Task<TimeWarp.Amuru.CommandOutput> RunManifestProbeAsync(ManifestWorkspace manifestWorkspace, string workingDirectory)
     {
       _ = await EnsureFakeToolAsync();
       string? fakeDirectory = FakeDotnetDirectory;
@@ -85,12 +89,12 @@ public partial class RunfileCoverage_Given_
       }
 
       return await TimeWarp.Amuru.Shell.Builder(FindDotnet())
-        .WithArguments(workspace.ProbePath, "--", workspace.ResultsDirectory)
+        .WithArguments(manifestWorkspace.ProbePath, "--", manifestWorkspace.ResultsDirectory)
         .WithWorkingDirectory(workingDirectory)
         .WithEnvironmentVariable("PATH", fakeDirectory)
-        .WithEnvironmentVariable(RunfileCoverageOptions.UserToolsVariableName, workspace.EmptyToolsDirectory)
+        .WithEnvironmentVariable(RunfileCoverageOptions.UserToolsVariableName, manifestWorkspace.EmptyToolsDirectory)
         .WithEnvironmentVariable(RunfileCoverageOptions.ToolVariableName, string.Empty)
-        .WithEnvironmentVariable("JARIBU_COVERAGE_FAKE_LOG", workspace.LogPath)
+        .WithEnvironmentVariable("JARIBU_COVERAGE_FAKE_LOG", manifestWorkspace.LogPath)
         .WithEnvironmentVariable(RunfileCoverageOptions.ActiveVariableName, "0")
         .WithEnvironmentVariable(RunfileCoverageOptions.VariableName, "0")
         .WithEnvironmentVariable("CORECLR_ENABLE_PROFILING", "0")
@@ -106,16 +110,16 @@ public partial class RunfileCoverage_Given_
         .CaptureAsync();
     }
 
-    private static void AssertManifestCommand(ManifestWorkspace workspace, string workingDirectory)
+    private static void AssertManifestCommand(ManifestWorkspace manifestWorkspace, string workingDirectory)
     {
-      string[] lines = File.ReadAllLines(workspace.LogPath);
+      string[] lines = File.ReadAllLines(manifestWorkspace.LogPath);
       lines.ShouldContain("ACTIVE=1");
       string pwdLine = lines.Single(line => line.StartsWith("PWD=", StringComparison.Ordinal));
       CanonicalPath(pwdLine["PWD=".Length..]).ShouldBe(CanonicalPath(workingDirectory));
-      string settingsPath = Path.Combine(workspace.ResultsDirectory, RunfileCoverageOptions.SettingsFileName);
-      string outputPath = Path.Combine(workspace.ResultsDirectory, RunfileCoverageOptions.CoberturaFileName);
+      string settingsPath = Path.Combine(manifestWorkspace.ResultsDirectory, RunfileCoverageOptions.SettingsFileName);
+      string outputPath = Path.Combine(manifestWorkspace.ResultsDirectory, RunfileCoverageOptions.CoberturaFileName);
       AssertCommand(
-        ReadCommand(workspace.LogPath),
+        ReadCommand(manifestWorkspace.LogPath),
         "tool",
         "run",
         "dotnet-coverage",
@@ -129,14 +133,12 @@ public partial class RunfileCoverage_Given_
         Path.GetFullPath(settingsPath),
         "--",
         "dotnet",
-        Path.GetFullPath(workspace.ProbePath),
-        workspace.ResultsDirectory);
+        Path.GetFullPath(manifestWorkspace.ProbePath),
+        manifestWorkspace.ResultsDirectory);
     }
 
     private static string CanonicalPath(string path)
     {
-      // macOS reports a temp child's working directory as /private/var/..., the
-      // resolved form of the /var/... symlink Path.GetTempPath returns.
       string full = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
       if (OperatingSystem.IsMacOS() && full.StartsWith("/private/", StringComparison.Ordinal))
       {
@@ -253,7 +255,6 @@ public partial class RunfileCoverage_Given_
         }
         catch (IOException)
         {
-          // The assertion already ran. A leftover temp directory is not a test failure.
         }
       }
 

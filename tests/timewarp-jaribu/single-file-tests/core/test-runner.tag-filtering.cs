@@ -26,9 +26,6 @@ namespace TestRunner_
     [ModuleInitializer]
     internal static void Register() => RegisterTests<TagFiltering_Given_>();
 
-    /// <summary>
-    /// Method with matching tag - should run when filter="feature1".
-    /// </summary>
     [TestTag("feature1")]
     public static async Task MatchingTag_Should_Run()
     {
@@ -36,9 +33,6 @@ namespace TestRunner_
       await Task.CompletedTask;
     }
 
-    /// <summary>
-    /// Method with mismatched tag - should skip when filter="feature1".
-    /// </summary>
     [TestTag("other")]
     public static async Task MismatchedTag_Should_Skip()
     {
@@ -46,18 +40,12 @@ namespace TestRunner_
       await Task.CompletedTask;
     }
 
-    /// <summary>
-    /// Untagged method in filtered run - should run (implicit match).
-    /// </summary>
     public static async Task UntaggedMethod_Should_RunImplicitly()
     {
       WriteLine("UntaggedMethod_Should_RunImplicitly: Running (implicit)");
       await Task.CompletedTask;
     }
 
-    /// <summary>
-    /// Case-insensitive matching - tag "Feature1" vs filter "feature1".
-    /// </summary>
     [TestTag("Feature1")]
     public static async Task CaseInsensitiveTag_Should_Match()
     {
@@ -65,9 +53,6 @@ namespace TestRunner_
       await Task.CompletedTask;
     }
 
-    /// <summary>
-    /// Multiple tags on method - should match if any matches filter.
-    /// </summary>
     [TestTag("feature1")]
     [TestTag("extra")]
     public static async Task MultipleTags_Should_MatchAny()
@@ -76,9 +61,6 @@ namespace TestRunner_
       await Task.CompletedTask;
     }
 
-    /// <summary>
-    /// Method for env var filtering test.
-    /// </summary>
     [TestTag("envtag")]
     public static async Task EnvVarFilter_Should_Match()
     {
@@ -86,65 +68,55 @@ namespace TestRunner_
       await Task.CompletedTask;
     }
 
-    /// <summary>
-    /// methodNameContains selection omits non-matching methods (not Skipped).
-    /// </summary>
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task MethodNameContains_Should_OmitNonMatches()
     {
       MethodFilterFixture.Reset();
-      MethodFilterCollectingSink sink = new();
-      TestRunStats stats = await TestRunner.RunTestsAsync<MethodFilterFixture>(
-        sink,
+      MethodFilterCollectingSink methodFilterCollectingSink = new();
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<MethodFilterFixture>(
+        methodFilterCollectingSink,
         methodNameContains: "Alpha");
 
-      stats.Success.ShouldBeTrue();
-      stats.PassedCount.ShouldBe(1);
-      stats.SkippedCount.ShouldBe(0);
+      testRunStats.Success.ShouldBeTrue();
+      testRunStats.PassedCount.ShouldBe(1);
+      testRunStats.SkippedCount.ShouldBe(0);
       MethodFilterFixture.AlphaCount.ShouldBe(1);
       MethodFilterFixture.BetaCount.ShouldBe(0);
-      sink.Results.Count.ShouldBe(1);
-      sink.Results[0].DisplayName.ShouldBe(nameof(MethodFilterFixture.AlphaTest));
+      methodFilterCollectingSink.Results.Count.ShouldBe(1);
+      methodFilterCollectingSink.Results[0].DisplayName.ShouldBe(nameof(MethodFilterFixture.AlphaTest));
     }
 
-    /// <summary>
-    /// methodNameContains is case-insensitive substring match.
-    /// </summary>
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task MethodNameContains_Should_MatchCaseInsensitiveSubstring()
     {
       MethodFilterFixture.Reset();
-      MethodFilterCollectingSink sink = new();
-      TestRunStats stats = await TestRunner.RunTestsAsync<MethodFilterFixture>(
-        sink,
+      MethodFilterCollectingSink methodFilterCollectingSink = new();
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<MethodFilterFixture>(
+        methodFilterCollectingSink,
         methodNameContains: "beta");
 
-      stats.Success.ShouldBeTrue();
-      stats.PassedCount.ShouldBe(1);
+      testRunStats.Success.ShouldBeTrue();
+      testRunStats.PassedCount.ShouldBe(1);
       MethodFilterFixture.AlphaCount.ShouldBe(0);
       MethodFilterFixture.BetaCount.ShouldBe(1);
     }
 
-    /// <summary>
-    /// methodPredicate omits non-matching methods (selection; no Skipped nodes).
-    /// Used by MTP uid/tree filter on the run path.
-    /// </summary>
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task MethodPredicate_Should_OmitNonMatchesWithoutSkippedNodes()
     {
       MethodFilterFixture.Reset();
-      MethodFilterCollectingSink sink = new();
-      TestRunStats stats = await TestRunner.RunTestsAsync<MethodFilterFixture>(
-        sink,
+      MethodFilterCollectingSink methodFilterCollectingSink = new();
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<MethodFilterFixture>(
+        methodFilterCollectingSink,
         methodPredicate: method => method.Name == nameof(MethodFilterFixture.AlphaTest));
 
-      stats.Success.ShouldBeTrue();
-      stats.PassedCount.ShouldBe(1);
-      stats.SkippedCount.ShouldBe(0);
+      testRunStats.Success.ShouldBeTrue();
+      testRunStats.PassedCount.ShouldBe(1);
+      testRunStats.SkippedCount.ShouldBe(0);
       MethodFilterFixture.AlphaCount.ShouldBe(1);
       MethodFilterFixture.BetaCount.ShouldBe(0);
-      sink.Results.Count.ShouldBe(1);
-      sink.Results[0].DisplayName.ShouldBe(nameof(MethodFilterFixture.AlphaTest));
+      methodFilterCollectingSink.Results.Count.ShouldBe(1);
+      methodFilterCollectingSink.Results[0].DisplayName.ShouldBe(nameof(MethodFilterFixture.AlphaTest));
     }
   }
 

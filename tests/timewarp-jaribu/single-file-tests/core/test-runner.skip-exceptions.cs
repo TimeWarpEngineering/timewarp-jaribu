@@ -51,74 +51,74 @@ namespace TestRunner_
     public static async Task SkipAttribute_Should_ReportReason()
     {
       SkipExceptionsFixture.Reset();
-      SkipExceptionsCollectingSink sink = new();
-      TestRunStats stats = await TestRunner.RunTestsAsync<SkipExceptionsFixture>(sink);
+      SkipExceptionsCollectingSink skipExceptionsCollectingSink = new();
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<SkipExceptionsFixture>(skipExceptionsCollectingSink);
 
-      stats.SkippedCount.ShouldBe(1);
-      stats.PassedCount.ShouldBe(1);
-      stats.FailedCount.ShouldBe(3);
-      stats.Success.ShouldBeFalse();
+      testRunStats.SkippedCount.ShouldBe(1);
+      testRunStats.PassedCount.ShouldBe(1);
+      testRunStats.FailedCount.ShouldBe(3);
+      testRunStats.Success.ShouldBeFalse();
       SkipExceptionsFixture.SkipBodyRuns.ShouldBe(0);
 
-      TestNodeInfo skipped = sink.Results.Single(node =>
+      TestNodeInfo testNodeInfo = skipExceptionsCollectingSink.Results.Single(node =>
         node.DisplayName == nameof(SkipExceptionsFixture.SkipAttribute_Should_ReportReason));
-      skipped.State.ShouldBe(TestNodeState.Skipped);
-      skipped.Message.ShouldBe("WIP - Work in progress");
-      skipped.Exception.ShouldBeNull();
+      testNodeInfo.State.ShouldBe(TestNodeState.Skipped);
+      testNodeInfo.Message.ShouldBe("WIP - Work in progress");
+      testNodeInfo.Exception.ShouldBeNull();
     }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task RuntimeException_Should_FailWithArgumentException()
     {
-      SkipExceptionsCollectingSink sink = new();
-      await TestRunner.RunTestsAsync<SkipExceptionsFixture>(sink);
+      SkipExceptionsCollectingSink skipExceptionsCollectingSink = new();
+      await TestRunner.RunTestsAsync<SkipExceptionsFixture>(skipExceptionsCollectingSink);
 
-      TestNodeInfo node = sink.Results.Single(result =>
+      TestNodeInfo testNodeInfo = skipExceptionsCollectingSink.Results.Single(result =>
         result.DisplayName == nameof(SkipExceptionsFixture.RuntimeException_Should_Fail));
-      node.State.ShouldBe(TestNodeState.Failed);
-      node.Exception.ShouldNotBeNull();
-      node.Exception.ShouldBeOfType<ArgumentException>();
-      node.Exception.Message.ShouldContain("Intentional runtime exception");
+      testNodeInfo.State.ShouldBe(TestNodeState.Failed);
+      testNodeInfo.Exception.ShouldNotBeNull();
+      testNodeInfo.Exception.ShouldBeOfType<ArgumentException>();
+      testNodeInfo.Exception.Message.ShouldContain("Intentional runtime exception");
     }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task InvocationException_Should_UnwrapAndFail()
     {
-      SkipExceptionsCollectingSink sink = new();
-      await TestRunner.RunTestsAsync<SkipExceptionsFixture>(sink);
+      SkipExceptionsCollectingSink skipExceptionsCollectingSink = new();
+      await TestRunner.RunTestsAsync<SkipExceptionsFixture>(skipExceptionsCollectingSink);
 
-      TestNodeInfo node = sink.Results.Single(result =>
+      TestNodeInfo testNodeInfo = skipExceptionsCollectingSink.Results.Single(result =>
         result.DisplayName == nameof(SkipExceptionsFixture.InvocationException_Should_UnwrapAndFail));
-      node.State.ShouldBe(TestNodeState.Failed);
-      node.Exception.ShouldNotBeNull();
-      node.Exception.ShouldBeOfType<InvalidOperationException>();
-      node.Exception.Message.ShouldContain("Inner exception for SKIP-03");
+      testNodeInfo.State.ShouldBe(TestNodeState.Failed);
+      testNodeInfo.Exception.ShouldNotBeNull();
+      testNodeInfo.Exception.ShouldBeOfType<InvalidOperationException>();
+      testNodeInfo.Exception.Message.ShouldContain("Inner exception for SKIP-03");
     }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task AsyncException_Should_FailAfterAwait()
     {
-      SkipExceptionsCollectingSink sink = new();
-      await TestRunner.RunTestsAsync<SkipExceptionsFixture>(sink);
+      SkipExceptionsCollectingSink skipExceptionsCollectingSink = new();
+      await TestRunner.RunTestsAsync<SkipExceptionsFixture>(skipExceptionsCollectingSink);
 
-      TestNodeInfo node = sink.Results.Single(result =>
+      TestNodeInfo testNodeInfo = skipExceptionsCollectingSink.Results.Single(result =>
         result.DisplayName == nameof(SkipExceptionsFixture.AsyncException_Should_FailAfterAwait));
-      node.State.ShouldBe(TestNodeState.Failed);
-      node.Exception.ShouldNotBeNull();
-      node.Exception.ShouldBeOfType<NotSupportedException>();
-      node.Exception.Message.ShouldContain("Async exception after await");
+      testNodeInfo.State.ShouldBe(TestNodeState.Failed);
+      testNodeInfo.Exception.ShouldNotBeNull();
+      testNodeInfo.Exception.ShouldBeOfType<NotSupportedException>();
+      testNodeInfo.Exception.Message.ShouldContain("Async exception after await");
     }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task PassingMethod_Should_NotBeAffectedBySkips()
     {
       SkipExceptionsFixture.Reset();
-      SkipExceptionsCollectingSink sink = new();
-      await TestRunner.RunTestsAsync<SkipExceptionsFixture>(sink);
+      SkipExceptionsCollectingSink skipExceptionsCollectingSink = new();
+      await TestRunner.RunTestsAsync<SkipExceptionsFixture>(skipExceptionsCollectingSink);
 
-      TestNodeInfo node = sink.Results.Single(result =>
+      TestNodeInfo testNodeInfo = skipExceptionsCollectingSink.Results.Single(result =>
         result.DisplayName == nameof(SkipExceptionsFixture.PassingMethod_Should_NotBeAffectedBySkips));
-      node.State.ShouldBe(TestNodeState.Passed);
+      testNodeInfo.State.ShouldBe(TestNodeState.Passed);
       SkipExceptionsFixture.PassingRuns.ShouldBe(1);
     }
   }

@@ -7,6 +7,10 @@
 // /_/, the same PathMap ContinuousIntegrationBuild produces. The runfile
 // references this repo's Jaribu, so Amuru is loaded. The report must keep
 // Calc.cs and omit that dependency.
+
+// macOS temp roots sit behind symlinks (/var -> /private/var). Map the resolved spelling
+// too, so the compiler records /_/ whichever spelling it resolved the project path to.
+// The assertion already ran. A leftover temp directory is not a test failure.
 #endregion
 
 namespace TestRunner_;
@@ -21,18 +25,18 @@ public partial class RunfileCoverage_Given_
     [TestTag("macos")]
     public static async Task DeterministicPathMap_Should_KeepTheProductAndOmitDependencies()
     {
-      using ConsumerWorkspace workspace = ConsumerWorkspace.Create(FindRepoRoot());
-      TimeWarp.Amuru.CommandOutput init = await TimeWarp.Amuru.Shell.Builder("git")
+      using ConsumerWorkspace consumerWorkspace = ConsumerWorkspace.Create(FindRepoRoot());
+      TimeWarp.Amuru.CommandOutput initCommandOutput = await TimeWarp.Amuru.Shell.Builder("git")
         .WithArguments("init", "-q")
-        .WithWorkingDirectory(workspace.RepoDirectory)
+        .WithWorkingDirectory(consumerWorkspace.RepoDirectory)
         .WithNoValidation()
         .WithTimeout(TimeSpan.FromMinutes(1))
         .CaptureAsync();
-      init.ExitCode.ShouldBe(0, init.Combined);
+      initCommandOutput.ExitCode.ShouldBe(0, initCommandOutput.Combined);
 
-      TimeWarp.Amuru.CommandOutput output = await TimeWarp.Amuru.Shell.Builder(FindDotnet())
-        .WithArguments(workspace.ProbePath)
-        .WithWorkingDirectory(workspace.RepoDirectory)
+      TimeWarp.Amuru.CommandOutput currentCommandOutput = await TimeWarp.Amuru.Shell.Builder(FindDotnet())
+        .WithArguments(consumerWorkspace.ProbePath)
+        .WithWorkingDirectory(consumerWorkspace.RepoDirectory)
         .WithEnvironmentVariable(RunfileCoverageOptions.ToolVariableName, string.Empty)
         .WithEnvironmentVariable(RunfileCoverageOptions.ActiveVariableName, "0")
         .WithEnvironmentVariable(RunfileCoverageOptions.VariableName, "0")
@@ -47,17 +51,17 @@ public partial class RunfileCoverage_Given_
         .WithTimeout(TimeSpan.FromMinutes(4))
         .CaptureAsync();
 
-      output.ExitCode.ShouldBe(0, output.Combined);
-      string reportPath = Path.Combine(workspace.ResultsDirectory, RunfileCoverageOptions.CoberturaFileName);
-      File.Exists(reportPath).ShouldBeTrue(output.Combined);
-      XDocument document = XDocument.Load(reportPath);
+      currentCommandOutput.ExitCode.ShouldBe(0, currentCommandOutput.Combined);
+      string reportPath = Path.Combine(consumerWorkspace.ResultsDirectory, RunfileCoverageOptions.CoberturaFileName);
+      File.Exists(reportPath).ShouldBeTrue(currentCommandOutput.Combined);
+      XDocument xDocument = XDocument.Load(reportPath);
       List<string> filenames = [];
-      foreach (XElement element in document.Descendants("class"))
+      foreach (XElement xElement in xDocument.Descendants("class"))
       {
-        XAttribute? filename = element.Attribute("filename");
-        if (filename is not null)
+        XAttribute? xAttribute = xElement.Attribute("filename");
+        if (xAttribute is not null)
         {
-          filenames.Add(filename.Value);
+          filenames.Add(xAttribute.Value);
         }
       }
 
@@ -79,7 +83,7 @@ public partial class RunfileCoverage_Given_
           .ShouldBeFalse(listed);
       }
 
-      sawMappedProduct.ShouldBeTrue(listed + Environment.NewLine + output.Combined);
+      sawMappedProduct.ShouldBeTrue(listed + Environment.NewLine + currentCommandOutput.Combined);
     }
 
     private sealed class ConsumerWorkspace : IDisposable
@@ -107,8 +111,6 @@ public partial class RunfileCoverage_Given_
         string resultsDirectory = Path.Combine(root, "results");
         System.IO.Directory.CreateDirectory(Path.Combine(repoDirectory, "lib"));
         System.IO.Directory.CreateDirectory(resultsDirectory);
-        // macOS temp roots sit behind symlinks (/var -> /private/var). Map the resolved spelling
-        // too, so the compiler records /_/ whichever spelling it resolved the project path to.
         string resolvedRepo = ResolveLinks(repoDirectory);
         string pathMapExtra = string.Equals(resolvedRepo, repoDirectory, StringComparison.Ordinal)
           ? string.Empty
@@ -183,10 +185,10 @@ public partial class RunfileCoverage_Given_
         foreach (string segment in full[root.Length..].Split(Path.DirectorySeparatorChar, StringSplitOptions.RemoveEmptyEntries))
         {
           current = Path.Combine(current, segment);
-          FileSystemInfo? target = new DirectoryInfo(current).ResolveLinkTarget(returnFinalTarget: true);
-          if (target is not null)
+          FileSystemInfo? fileSystemInfo = new DirectoryInfo(current).ResolveLinkTarget(returnFinalTarget: true);
+          if (fileSystemInfo is not null)
           {
-            current = Path.GetFullPath(target.FullName);
+            current = Path.GetFullPath(fileSystemInfo.FullName);
           }
         }
 
@@ -201,11 +203,9 @@ public partial class RunfileCoverage_Given_
         }
         catch (IOException)
         {
-          // The assertion already ran. A leftover temp directory is not a test failure.
         }
         catch (UnauthorizedAccessException)
         {
-          // The assertion already ran. A leftover temp directory is not a test failure.
         }
       }
     }

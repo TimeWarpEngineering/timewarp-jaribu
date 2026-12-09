@@ -51,38 +51,38 @@ namespace TestRunner_
     public static async Task MixedResults_Should_CountPassesAndFailure()
     {
       ReportingMixedFixture.Reset();
-      ReportingCollectingSink sink = new();
-      TestRunStats stats = await TestRunner.RunTestsAsync<ReportingMixedFixture>(sink);
+      ReportingCollectingSink reportingCollectingSink = new();
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<ReportingMixedFixture>(reportingCollectingSink);
 
-      stats.Success.ShouldBeFalse();
-      stats.PassedCount.ShouldBe(2);
-      stats.FailedCount.ShouldBe(1);
-      stats.TotalTests.ShouldBe(3);
-      stats.ClassName.ShouldBe(nameof(ReportingMixedFixture));
+      testRunStats.Success.ShouldBeFalse();
+      testRunStats.PassedCount.ShouldBe(2);
+      testRunStats.FailedCount.ShouldBe(1);
+      testRunStats.TotalTests.ShouldBe(3);
+      testRunStats.ClassName.ShouldBe(nameof(ReportingMixedFixture));
       ReportingMixedFixture.CleanUpCount.ShouldBe(3);
       ReportingMixedFixture.PassCount.ShouldBe(2);
 
-      TestNodeInfo failed = sink.Results.Single(node =>
+      TestNodeInfo testNodeInfo = reportingCollectingSink.Results.Single(node =>
         node.DisplayName == nameof(ReportingMixedFixture.MixedResults_Should_CountFailingTest));
-      failed.State.ShouldBe(TestNodeState.Failed);
-      failed.Exception.ShouldNotBeNull();
-      failed.Exception.ShouldBeOfType<InvalidOperationException>();
-      failed.Exception.Message.ShouldContain("REPORT-01");
+      testNodeInfo.State.ShouldBe(TestNodeState.Failed);
+      testNodeInfo.Exception.ShouldNotBeNull();
+      testNodeInfo.Exception.ShouldBeOfType<InvalidOperationException>();
+      testNodeInfo.Exception.Message.ShouldContain("REPORT-01");
     }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task MultipleRuns_Should_NotAccumulateCounters()
     {
       ReportingMixedFixture.Reset();
-      ReportingCollectingSink firstSink = new();
-      TestRunStats first = await TestRunner.RunTestsAsync<ReportingMixedFixture>(firstSink);
-      ReportingCollectingSink secondSink = new();
-      TestRunStats second = await TestRunner.RunTestsAsync<ReportingMixedFixture>(secondSink);
+      ReportingCollectingSink firstSinkReportingCollectingSink = new();
+      TestRunStats firstTestRunStats = await TestRunner.RunTestsAsync<ReportingMixedFixture>(firstSinkReportingCollectingSink);
+      ReportingCollectingSink secondSinkReportingCollectingSink = new();
+      TestRunStats secondTestRunStats = await TestRunner.RunTestsAsync<ReportingMixedFixture>(secondSinkReportingCollectingSink);
 
-      first.PassedCount.ShouldBe(2);
-      first.FailedCount.ShouldBe(1);
-      second.PassedCount.ShouldBe(2);
-      second.FailedCount.ShouldBe(1);
+      firstTestRunStats.PassedCount.ShouldBe(2);
+      firstTestRunStats.FailedCount.ShouldBe(1);
+      secondTestRunStats.PassedCount.ShouldBe(2);
+      secondTestRunStats.FailedCount.ShouldBe(1);
       ReportingMixedFixture.CleanUpCount.ShouldBe(6);
       ReportingMixedFixture.PassCount.ShouldBe(4);
     }
@@ -91,41 +91,41 @@ namespace TestRunner_
     public static async Task FilteredContext_Should_RunUntaggedAndSkipTagged()
     {
       ReportingFilterFixture.Reset();
-      ReportingCollectingSink sink = new();
-      TestRunStats stats = await TestRunner.RunTestsAsync<ReportingFilterFixture>(sink, filterTag: "feature");
+      ReportingCollectingSink reportingCollectingSink = new();
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<ReportingFilterFixture>(reportingCollectingSink, filterTag: "feature");
 
-      stats.Success.ShouldBeTrue();
-      stats.PassedCount.ShouldBe(1);
-      stats.SkippedCount.ShouldBe(1);
+      testRunStats.Success.ShouldBeTrue();
+      testRunStats.PassedCount.ShouldBe(1);
+      testRunStats.SkippedCount.ShouldBe(1);
       ReportingFilterFixture.UntaggedRuns.ShouldBe(1);
       ReportingFilterFixture.TaggedRuns.ShouldBe(0);
 
-      TestNodeInfo skipped = sink.Results.Single(node => node.State == TestNodeState.Skipped);
-      skipped.DisplayName.ShouldBe(nameof(ReportingFilterFixture.TaggedMethod_Should_SkipWhenUnmatched));
-      skipped.Message.ShouldBe("No matching tag 'feature'");
+      TestNodeInfo testNodeInfo = reportingCollectingSink.Results.Single(node => node.State == TestNodeState.Skipped);
+      testNodeInfo.DisplayName.ShouldBe(nameof(ReportingFilterFixture.TaggedMethod_Should_SkipWhenUnmatched));
+      testNodeInfo.Message.ShouldBe("No matching tag 'feature'");
     }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task EmptyClass_Should_FailUnlessAllowEmpty()
     {
       ReportingEmptyClassFixture.CleanUpCount = 0;
-      ReportingCollectingSink sink = new();
-      TestRunStats stats = await TestRunner.RunTestsAsync<ReportingEmptyClassFixture>(sink);
+      ReportingCollectingSink currentReportingCollectingSink = new();
+      TestRunStats currentTestRunStats = await TestRunner.RunTestsAsync<ReportingEmptyClassFixture>(currentReportingCollectingSink);
 
-      stats.Success.ShouldBeFalse();
-      stats.FailedCount.ShouldBe(1);
-      stats.PassedCount.ShouldBe(0);
-      stats.ClassName.ShouldBe(nameof(ReportingEmptyClassFixture));
-      sink.Results.Single().DisplayName.ShouldBe("NoTests");
+      currentTestRunStats.Success.ShouldBeFalse();
+      currentTestRunStats.FailedCount.ShouldBe(1);
+      currentTestRunStats.PassedCount.ShouldBe(0);
+      currentTestRunStats.ClassName.ShouldBe(nameof(ReportingEmptyClassFixture));
+      currentReportingCollectingSink.Results.Single().DisplayName.ShouldBe("NoTests");
       ReportingEmptyClassFixture.CleanUpCount.ShouldBe(0);
 
-      ReportingCollectingSink allowed = new();
-      TestRunStats allowedStats = await TestRunner.RunTestsAsync<ReportingEmptyClassFixture>(
-        allowed,
+      ReportingCollectingSink allowedReportingCollectingSink = new();
+      TestRunStats allowedStatsTestRunStats = await TestRunner.RunTestsAsync<ReportingEmptyClassFixture>(
+        allowedReportingCollectingSink,
         allowEmpty: true);
-      allowedStats.Success.ShouldBeTrue();
-      allowedStats.TotalTests.ShouldBe(0);
-      allowed.Results.ShouldBeEmpty();
+      allowedStatsTestRunStats.Success.ShouldBeTrue();
+      allowedStatsTestRunStats.TotalTests.ShouldBe(0);
+      allowedReportingCollectingSink.Results.ShouldBeEmpty();
       ReportingEmptyClassFixture.CleanUpCount.ShouldBe(0);
     }
   }

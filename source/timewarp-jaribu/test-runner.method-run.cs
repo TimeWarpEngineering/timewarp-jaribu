@@ -16,24 +16,22 @@ namespace TimeWarp.Jaribu;
 // can attach a source file while the span is current. Skip and attribute
 // rejection open that span too. The body, Setup, and CleanUp run under it.
 // The same completion writes one durations record. A skip stores no duration.
+
+// Lazy class-scoped SetupOnce immediately before first real execution path
 #endregion
 
 public static partial class TestRunner
 {
-  /// <summary>
-  /// Runs a single test method with sink notifications.
-  /// Lazy SetupOnce runs after tag-skip and [Skip] short-circuits, before body/[Input].
-  /// </summary>
   private static async Task<List<TestNodeInfo>> RunTestWithSinkAsync(
-    Type testClass,
-    MethodInfo method,
-    ITestResultSink sink,
-    TagSelection tags,
-    ClassOnceState onceState,
+    Type type,
+    MethodInfo currentMethodInfo,
+    ITestResultSink testResultSink,
+    TagSelection tagSelection,
+    ClassOnceState classOnceState,
     Func<ReportedTestCase, bool>? casePredicate,
-    MethodInfo? setupMethod,
-    MethodInfo? cleanUpMethod,
-    TautologyOptions tautology,
+    MethodInfo? setupMethodInfo,
+    MethodInfo? cleanUpMethodInfo,
+    TautologyOptions tautologyOptions,
     CancellationToken cancellationToken)
   {
     List<TestNodeInfo> results = [];
@@ -42,97 +40,96 @@ public static partial class TestRunner
       return results;
     }
 
-    if (JaribuAttributeRead.TryRejectMethod(method, out JaribuAttributeRead.Rejection rejection))
+    if (JaribuAttributeRead.TryRejectMethod(currentMethodInfo, out JaribuAttributeRead.Rejection rejection))
     {
-      return await ReportAttributeRejectionAsync(testClass, method, rejection, casePredicate, sink);
+      return await ReportAttributeRejectionAsync(type, currentMethodInfo, rejection, casePredicate, testResultSink);
     }
 
-    if (TestFilter.TagSkipReason(testClass, method, tags) is string tagReason)
+    if (TestFilter.TagSkipReason(type, currentMethodInfo, tagSelection) is string tagReason)
     {
-      ReportedTestCase skipCase = TestCaseIdentity.EnumerateReportedCases(testClass, method, tags)[0];
-      return await ReportSkippedAsync(testClass, skipCase, tagReason, casePredicate, sink);
+      ReportedTestCase reportedTestCase = TestCaseIdentity.EnumerateReportedCases(type, currentMethodInfo, tagSelection)[0];
+      return await ReportSkippedAsync(type, reportedTestCase, tagReason, casePredicate, testResultSink);
     }
 
-    SkipAttribute? skipAttr = GetMethodMetadata(method).Skip;
-    if (skipAttr is not null)
+    SkipAttribute? skipAttribute = GetMethodMetadata(currentMethodInfo).CurrentSkipAttribute;
+    if (skipAttribute is not null)
     {
-      ReportedTestCase skipCase = TestCaseIdentity.EnumerateReportedCases(testClass, method, tags)[0];
-      return await ReportSkippedAsync(testClass, skipCase, skipAttr.Reason, casePredicate, sink);
+      ReportedTestCase reportedTestCase = TestCaseIdentity.EnumerateReportedCases(type, currentMethodInfo, tagSelection)[0];
+      return await ReportSkippedAsync(type, reportedTestCase, skipAttribute.Reason, casePredicate, testResultSink);
     }
 
     List<ReportedTestCase> cases = SelectCases(
-      TestCaseIdentity.ExpandInputs(testClass, method),
+      TestCaseIdentity.ExpandInputs(type, currentMethodInfo),
       casePredicate);
     if (cases.Count == 0)
     {
       return results;
     }
 
-    // Lazy class-scoped SetupOnce immediately before first real execution path
-    bool setupCancelled = await EnsureSetupOnceAsync(onceState, cancellationToken).ConfigureAwait(false);
+    bool setupCancelled = await EnsureSetupOnceAsync(classOnceState, cancellationToken).ConfigureAwait(false);
     if (setupCancelled)
     {
       return results;
     }
 
-    if (onceState.SetupOnceFailure is not null)
+    if (classOnceState.Exception is not null)
     {
-      TestNodeState state = FailureMark.StateFor(onceState.SetupOnceFailure, TestNodeState.Failed);
+      TestNodeState testNodeState = FailureMark.StateFor(classOnceState.Exception, TestNodeState.Failed);
       await ReportCasesFailedDueToHookAsync(
-        testClass,
+        type,
         cases,
-        onceState.SetupOnceFailure,
-        state,
-        sink,
+        classOnceState.Exception,
+        testNodeState,
+        testResultSink,
         results);
       return results;
     }
 
-    foreach (ReportedTestCase testCase in cases)
+    foreach (ReportedTestCase reportedTestCase in cases)
     {
       if (cancellationToken.IsCancellationRequested)
       {
         break;
       }
 
-      using Activity? span = JaribuTelemetry.StartTest(
-        testClass,
-        method,
-        testCase.Parameters,
-        testCase.InputOrdinal);
+      using Activity? activity = JaribuTelemetry.StartTest(
+        type,
+        currentMethodInfo,
+        reportedTestCase.Parameters,
+        reportedTestCase.InputOrdinal);
       DateTimeOffset startedAt = DateTimeOffset.UtcNow;
-      TestNodeInfo inProgressNode = new(
-        testCase.Uid,
-        testCase.DisplayName,
+      TestNodeInfo inProgressNodeTestNodeInfo = new(
+        reportedTestCase.Uid,
+        reportedTestCase.DisplayName,
         TestNodeState.InProgress,
-        Parameters: testCase.Parameters,
-        Method: method,
+        Parameters: reportedTestCase.Parameters,
+        Method: currentMethodInfo,
         StartTime: startedAt);
 
-      await sink.OnTestStartedAsync(inProgressNode);
+      await testResultSink.OnTestStartedAsync(inProgressNodeTestNodeInfo);
 
-      TestNodeInfo result = await RunObservedTestAsync(
-        testClass,
-        method,
-        testCase.ToParameterArray(),
-        testCase.InputOrdinal,
-        setupMethod,
-        cleanUpMethod,
+      TestNodeInfo resultTestNodeInfo = await RunObservedTestAsync(
+        type,
+        currentMethodInfo,
+        reportedTestCase.ToParameterArray(),
+        reportedTestCase.InputOrdinal,
+        setupMethodInfo,
+        cleanUpMethodInfo,
         startedAt,
-        tautology,
+        tautologyOptions,
         cancellationToken);
-      JaribuTelemetry.Complete(span, result.State, result.Exception);
+      JaribuTelemetry.Complete(activity, resultTestNodeInfo.State, resultTestNodeInfo.Exception);
       JaribuDurations.Record(
-        testClass,
-        method,
-        testCase.InputOrdinal,
-        testCase.Parameters,
-        result.State,
-        result.Duration);
+        type,
+        currentMethodInfo,
+        reportedTestCase.InputOrdinal,
+        reportedTestCase.Parameters,
+        resultTestNodeInfo.State,
+        resultTestNodeInfo.Duration);
 
-      await sink.OnTestCompletedAsync(result);
-      results.Add(result);
-      if (result.State == TestNodeState.Cancelled || cancellationToken.IsCancellationRequested)
+      await testResultSink.OnTestCompletedAsync(resultTestNodeInfo);
+      results.Add(resultTestNodeInfo);
+      if (resultTestNodeInfo.State == TestNodeState.Cancelled || cancellationToken.IsCancellationRequested)
       {
         break;
       }
@@ -141,119 +138,108 @@ public static partial class TestRunner
     return results;
   }
 
-  /// <summary>
-  /// Publishes one Skipped node unless <paramref name="casePredicate"/> rejects it.
-  /// </summary>
   private static async Task<List<TestNodeInfo>> ReportSkippedAsync(
-    Type testClass,
-    ReportedTestCase skipCase,
+    Type type,
+    ReportedTestCase reportedTestCase,
     string? message,
     Func<ReportedTestCase, bool>? casePredicate,
-    ITestResultSink sink)
+    ITestResultSink testResultSink)
   {
-    if (casePredicate is not null && !casePredicate(skipCase))
+    if (casePredicate is not null && !casePredicate(reportedTestCase))
     {
       return [];
     }
 
-    TestNodeInfo skipNode = TestFilter.SkippedNode(skipCase, message);
-    using Activity? span = JaribuTelemetry.StartTest(
-      testClass,
-      skipCase.Method,
-      skipCase.Parameters,
-      skipCase.InputOrdinal);
-    JaribuTelemetry.Complete(span, TestNodeState.Skipped, exception: null);
+    TestNodeInfo testNodeInfo = TestFilter.SkippedNode(reportedTestCase, message);
+    using Activity? activity = JaribuTelemetry.StartTest(
+      type,
+      reportedTestCase.Method,
+      reportedTestCase.Parameters,
+      reportedTestCase.InputOrdinal);
+    JaribuTelemetry.Complete(activity, TestNodeState.Skipped, exception: null);
     JaribuDurations.Record(
-      testClass,
-      skipCase.Method,
-      skipCase.InputOrdinal,
-      skipCase.Parameters,
+      type,
+      reportedTestCase.Method,
+      reportedTestCase.InputOrdinal,
+      reportedTestCase.Parameters,
       TestNodeState.Skipped,
       duration: null);
-    await sink.OnTestStartedAsync(skipNode);
-    await sink.OnTestCompletedAsync(skipNode);
-    return [skipNode];
+    await testResultSink.OnTestStartedAsync(testNodeInfo);
+    await testResultSink.OnTestCompletedAsync(testNodeInfo);
+    return [testNodeInfo];
   }
 
-  /// <summary>
-  /// Publishes one Error node unless <paramref name="casePredicate"/> rejects it.
-  /// The node is the method. Its message names the attribute.
-  /// </summary>
   private static async Task<List<TestNodeInfo>> ReportAttributeRejectionAsync(
-    Type testClass,
-    MethodInfo method,
+    Type type,
+    MethodInfo methodInfo,
     JaribuAttributeRead.Rejection rejection,
     Func<ReportedTestCase, bool>? casePredicate,
-    ITestResultSink sink)
+    ITestResultSink testResultSink)
   {
-    ReportedTestCase errorCase = TestCaseIdentity.MethodCase(testClass, method);
-    if (!JaribuAttributeRead.PredicateKeeps(casePredicate, errorCase))
+    ReportedTestCase reportedTestCase = TestCaseIdentity.MethodCase(type, methodInfo);
+    if (!JaribuAttributeRead.PredicateKeeps(casePredicate, reportedTestCase))
     {
       return [];
     }
 
-    TestNodeInfo node = AttributeRejectionNode(testClass, method, rejection);
-    using Activity? span = JaribuTelemetry.StartTest(
-      testClass,
-      method,
+    TestNodeInfo testNodeInfo = AttributeRejectionNode(type, methodInfo, rejection);
+    using Activity? activity = JaribuTelemetry.StartTest(
+      type,
+      methodInfo,
       parameters: null,
       inputOrdinal: null);
-    JaribuTelemetry.Complete(span, TestNodeState.Error, rejection.Exception);
+    JaribuTelemetry.Complete(activity, TestNodeState.Error, rejection.Exception);
     JaribuDurations.Record(
-      testClass,
-      method,
+      type,
+      methodInfo,
       caseIndex: null,
       parameters: null,
       TestNodeState.Error,
       TimeSpan.Zero);
-    await sink.OnTestStartedAsync(node);
-    await sink.OnTestCompletedAsync(node);
-    return [node];
+    await testResultSink.OnTestStartedAsync(testNodeInfo);
+    await testResultSink.OnTestCompletedAsync(testNodeInfo);
+    return [testNodeInfo];
   }
 
-  /// <summary>
-  /// Runs one case. Coverage and prove mode may attempt it more than once and attach a score.
-  /// </summary>
   private static Task<TestNodeInfo> RunObservedTestAsync(
-    Type testClass,
-    MethodInfo method,
+    Type type,
+    MethodInfo currentMethodInfo,
     object?[]? parameters,
     int? inputOrdinal,
-    MethodInfo? setupMethod,
-    MethodInfo? cleanUpMethod,
+    MethodInfo? setupMethodInfo,
+    MethodInfo? cleanUpMethodInfo,
     DateTimeOffset startedAt,
-    TautologyOptions tautology,
+    TautologyOptions tautologyOptions,
     CancellationToken cancellationToken)
   {
     Task<TestNodeInfo> RunOnce(CancellationToken token)
     {
       return RunPreparedTestAsync(
-        testClass,
-        method,
+        type,
+        currentMethodInfo,
         parameters,
         inputOrdinal,
-        setupMethod,
-        cleanUpMethod,
+        setupMethodInfo,
+        cleanUpMethodInfo,
         startedAt,
         token);
     }
 
-    return TautologyExecutor.RunAsync(RunOnce, method, tautology, cancellationToken);
+    return TautologyExecutor.RunAsync(RunOnce, currentMethodInfo, tautologyOptions, cancellationToken);
   }
 
-  /// <summary>Error node for a rejected Jaribu attribute. The message names the attribute.</summary>
   private static TestNodeInfo AttributeRejectionNode(
-    Type testClass,
-    MethodInfo method,
+    Type type,
+    MethodInfo methodInfo,
     JaribuAttributeRead.Rejection rejection)
   {
     return new TestNodeInfo(
-      TestCaseIdentity.MethodUid(testClass, method),
-      method.Name,
+      TestCaseIdentity.MethodUid(type, methodInfo),
+      methodInfo.Name,
       TestNodeState.Error,
       TimeSpan.Zero,
       rejection.Exception,
       rejection.Message,
-      Method: method);
+      Method: methodInfo);
   }
 }

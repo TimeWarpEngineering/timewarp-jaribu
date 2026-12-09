@@ -9,6 +9,8 @@
 // That marginal value assumes linear per-test cost. A host that scales with class size
 // reports a class-size-dependent number. Time-to-first-test is the earlier of the captured
 // BENCH first line and the signal file's last write. The runtime line is the test process.
+
+// Sub-millisecond runner times round to 0.0 at one decimal place.
 #endregion
 
 namespace DevCli.Commands;
@@ -28,35 +30,35 @@ internal static class BenchmarkReport
     IReadOnlyList<InProcessRow> inProcess)
   {
     string date = DateTime.UtcNow.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-    StringBuilder builder = new();
-    builder.AppendLine("# Benchmark results");
-    builder.AppendLine();
-    builder.AppendLine("Numbers from one serial run. Build time is not included in cold or warm.");
-    builder.AppendLine("The measured commit is the commit that was checked out while the processes ran.");
-    builder.AppendLine();
-    builder.AppendLine("- Measured at: `" + sha + "`");
-    builder.AppendLine("- Date (UTC): " + DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) + "Z");
-    builder.AppendLine("- Spec: " + specId);
-    builder.AppendLine("- SDK: " + sdk);
-    builder.AppendLine("- Runtime: " + (string.IsNullOrWhiteSpace(runtime) ? "n/a" : runtime));
-    builder.AppendLine("- Comparability: compare these numbers only with a run on this SDK band.");
-    builder.AppendLine("- OS: " + RuntimeInformation.OSDescription);
-    builder.AppendLine("- Processors: " + Environment.ProcessorCount.ToString(CultureInfo.InvariantCulture));
-    builder.AppendLine("- Warm launches: " + warmRuns.ToString(CultureInfo.InvariantCulture));
-    builder.AppendLine();
-    builder.AppendLine("## Versions");
-    builder.AppendLine();
-    foreach (KeyValuePair<string, string> pair in versions.OrderBy(pair => pair.Key, StringComparer.Ordinal))
+    StringBuilder stringBuilder = new();
+    stringBuilder.AppendLine("# Benchmark results");
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine("Numbers from one serial run. Build time is not included in cold or warm.");
+    stringBuilder.AppendLine("The measured commit is the commit that was checked out while the processes ran.");
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine("- Measured at: `" + sha + "`");
+    stringBuilder.AppendLine("- Date (UTC): " + DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) + "Z");
+    stringBuilder.AppendLine("- Spec: " + specId);
+    stringBuilder.AppendLine("- SDK: " + sdk);
+    stringBuilder.AppendLine("- Runtime: " + (string.IsNullOrWhiteSpace(runtime) ? "n/a" : runtime));
+    stringBuilder.AppendLine("- Comparability: compare these numbers only with a run on this SDK band.");
+    stringBuilder.AppendLine("- OS: " + RuntimeInformation.OSDescription);
+    stringBuilder.AppendLine("- Processors: " + Environment.ProcessorCount.ToString(CultureInfo.InvariantCulture));
+    stringBuilder.AppendLine("- Warm launches: " + warmRuns.ToString(CultureInfo.InvariantCulture));
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine("## Versions");
+    stringBuilder.AppendLine();
+    foreach (KeyValuePair<string, string> keyValuePair in versions.OrderBy(pair => pair.Key, StringComparer.Ordinal))
     {
-      builder.AppendLine("- " + pair.Key + " " + pair.Value);
+      stringBuilder.AppendLine("- " + keyValuePair.Key + " " + keyValuePair.Value);
     }
 
-    AppendWallClock(builder, results);
-    AppendResources(builder, results);
-    AppendMarginal(builder, results);
-    AppendInProcess(builder, inProcess);
+    AppendWallClock(stringBuilder, results);
+    AppendResources(stringBuilder, results);
+    AppendMarginal(stringBuilder, results);
+    AppendInProcess(stringBuilder, inProcess);
 
-    string text = builder.ToString();
+    string text = stringBuilder.ToString();
     string directory = Path.Combine(repo, "benchmarks", "results");
     Directory.CreateDirectory(directory);
     string path = Path.Combine(directory, date + "-" + shortSha + ".md");
@@ -65,120 +67,120 @@ internal static class BenchmarkReport
     return path;
   }
 
-  private static void AppendWallClock(StringBuilder builder, IReadOnlyList<WorkloadResult> results)
+  private static void AppendWallClock(StringBuilder stringBuilder, IReadOnlyList<WorkloadResult> results)
   {
-    builder.AppendLine();
-    builder.AppendLine("## Wall-clock");
-    builder.AppendLine();
-    builder.AppendLine("| Host | Workload | Cases | Build ms | Cold ms | Warm median ms | Warm min ms | Warm max ms | Per-test µs |");
-    builder.AppendLine("| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |");
-    foreach (WorkloadResult result in results)
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine("## Wall-clock");
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine("| Host | Workload | Cases | Build ms | Cold ms | Warm median ms | Warm min ms | Warm max ms | Per-test µs |");
+    stringBuilder.AppendLine("| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |");
+    foreach (WorkloadResult workloadResult in results)
     {
-      double[] walls = Walls(result.Warm);
+      double[] walls = Walls(workloadResult.Warm);
       double median = Median(walls);
-      double perTest = result.Cases == 0 ? 0 : median / result.Cases * 1000d;
-      builder.Append("| ").Append(result.Host);
-      builder.Append(" | ").Append(result.Workload);
-      builder.Append(" | ").Append(result.Cases.ToString(CultureInfo.InvariantCulture));
-      builder.Append(" | ").Append(Ms(result.BuildMs));
-      builder.Append(" | ").Append(Ms(result.Cold.WallMs));
-      builder.Append(" | ").Append(Ms(median));
-      builder.Append(" | ").Append(Ms(Min(walls)));
-      builder.Append(" | ").Append(Ms(Max(walls)));
-      builder.Append(" | ").Append(Us(perTest));
-      builder.AppendLine(" |");
+      double perTest = workloadResult.Cases == 0 ? 0 : median / workloadResult.Cases * 1000d;
+      stringBuilder.Append("| ").Append(workloadResult.Host);
+      stringBuilder.Append(" | ").Append(workloadResult.Workload);
+      stringBuilder.Append(" | ").Append(workloadResult.Cases.ToString(CultureInfo.InvariantCulture));
+      stringBuilder.Append(" | ").Append(Ms(workloadResult.BuildMs));
+      stringBuilder.Append(" | ").Append(Ms(workloadResult.TimedSample.WallMs));
+      stringBuilder.Append(" | ").Append(Ms(median));
+      stringBuilder.Append(" | ").Append(Ms(Min(walls)));
+      stringBuilder.Append(" | ").Append(Ms(Max(walls)));
+      stringBuilder.Append(" | ").Append(Us(perTest));
+      stringBuilder.AppendLine(" |");
     }
   }
 
-  private static void AppendResources(StringBuilder builder, IReadOnlyList<WorkloadResult> results)
+  private static void AppendResources(StringBuilder stringBuilder, IReadOnlyList<WorkloadResult> results)
   {
-    builder.AppendLine();
-    builder.AppendLine("## Time-to-first-test, working set, allocations");
-    builder.AppendLine();
-    builder.AppendLine("Time-to-first-test is the earlier of the captured `BENCH first` line and the signal file's last-write time, measured from process start (capture end minus process runtime). A negative delta is 0. When only one signal exists, that one is used.");
-    builder.AppendLine("Peak bytes are the sampled sum of `VmRSS`. A launch shorter than the 15 ms sample can report 0.");
-    builder.AppendLine("Allocated bytes are the `BENCH allocated_bytes` probe delta.");
-    builder.AppendLine();
-    builder.AppendLine("| Host | Workload | TTFT cold ms | TTFT warm median ms | Cold peak | Warm peak | Cold allocated | Warm allocated median |");
-    builder.AppendLine("| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |");
-    foreach (WorkloadResult result in results)
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine("## Time-to-first-test, working set, allocations");
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine("Time-to-first-test is the earlier of the captured `BENCH first` line and the signal file's last-write time, measured from process start (capture end minus process runtime). A negative delta is 0. When only one signal exists, that one is used.");
+    stringBuilder.AppendLine("Peak bytes are the sampled sum of `VmRSS`. A launch shorter than the 15 ms sample can report 0.");
+    stringBuilder.AppendLine("Allocated bytes are the `BENCH allocated_bytes` probe delta.");
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine("| Host | Workload | TTFT cold ms | TTFT warm median ms | Cold peak | Warm peak | Cold allocated | Warm allocated median |");
+    stringBuilder.AppendLine("| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |");
+    foreach (WorkloadResult workloadResult in results)
     {
-      builder.Append("| ").Append(result.Host);
-      builder.Append(" | ").Append(result.Workload);
-      builder.Append(" | ").Append(MsOrBlank(result.Cold.TtftMs));
-      builder.Append(" | ").Append(MsOrBlank(MedianNullable(Ttfts(result.Warm))));
-      builder.Append(" | ").Append(Bytes(result.Cold.PeakBytes));
-      builder.Append(" | ").Append(Bytes(MaxPeak(result.Warm)));
-      builder.Append(" | ").Append(BytesOrBlank(result.Cold.AllocatedBytes));
-      builder.Append(" | ").Append(BytesOrBlank(MedianNullable(Allocated(result.Warm))));
-      builder.AppendLine(" |");
+      stringBuilder.Append("| ").Append(workloadResult.Host);
+      stringBuilder.Append(" | ").Append(workloadResult.Workload);
+      stringBuilder.Append(" | ").Append(MsOrBlank(workloadResult.TimedSample.TtftMs));
+      stringBuilder.Append(" | ").Append(MsOrBlank(MedianNullable(Ttfts(workloadResult.Warm))));
+      stringBuilder.Append(" | ").Append(Bytes(workloadResult.TimedSample.PeakBytes));
+      stringBuilder.Append(" | ").Append(Bytes(MaxPeak(workloadResult.Warm)));
+      stringBuilder.Append(" | ").Append(BytesOrBlank(workloadResult.TimedSample.AllocatedBytes));
+      stringBuilder.Append(" | ").Append(BytesOrBlank(MedianNullable(Allocated(workloadResult.Warm))));
+      stringBuilder.AppendLine(" |");
     }
   }
 
-  private static void AppendMarginal(StringBuilder builder, IReadOnlyList<WorkloadResult> results)
+  private static void AppendMarginal(StringBuilder stringBuilder, IReadOnlyList<WorkloadResult> results)
   {
-    builder.AppendLine();
-    builder.AppendLine("## Marginal per-test");
-    builder.AppendLine();
-    builder.AppendLine("`(warm volume-10k − warm volume-1k) / 9000` microseconds. Shared startup drops out when per-test cost is linear. A host whose cost grows with methods per class reports a class-size-dependent value, not a constant. A host needs both volume rows.");
-    builder.AppendLine();
-    builder.AppendLine("| Host | Volume-1k warm ms | Volume-10k warm ms | Marginal µs |");
-    builder.AppendLine("| --- | ---: | ---: | ---: |");
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine("## Marginal per-test");
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine("`(warm volume-10k − warm volume-1k) / 9000` microseconds. Shared startup drops out when per-test cost is linear. A host whose cost grows with methods per class reports a class-size-dependent value, not a constant. A host needs both volume rows.");
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine("| Host | Volume-1k warm ms | Volume-10k warm ms | Marginal µs |");
+    stringBuilder.AppendLine("| --- | ---: | ---: | ---: |");
     foreach (string host in results.Select(result => result.Host).Distinct(StringComparer.Ordinal))
     {
-      WorkloadResult? small = Find(results, host, "volume-1k");
-      WorkloadResult? large = Find(results, host, "volume-10k");
-      if (small is null || large is null)
+      WorkloadResult? smallWorkloadResult = Find(results, host, "volume-1k");
+      WorkloadResult? largeWorkloadResult = Find(results, host, "volume-10k");
+      if (smallWorkloadResult is null || largeWorkloadResult is null)
       {
         continue;
       }
 
-      double smallMedian = Median(Walls(small.Warm));
-      double largeMedian = Median(Walls(large.Warm));
+      double smallMedian = Median(Walls(smallWorkloadResult.Warm));
+      double largeMedian = Median(Walls(largeWorkloadResult.Warm));
       double marginal = (largeMedian - smallMedian) / 9000d * 1000d;
-      builder.Append("| ").Append(host);
-      builder.Append(" | ").Append(Ms(smallMedian));
-      builder.Append(" | ").Append(Ms(largeMedian));
-      builder.Append(" | ").Append(Us(marginal));
-      builder.AppendLine(" |");
+      stringBuilder.Append("| ").Append(host);
+      stringBuilder.Append(" | ").Append(Ms(smallMedian));
+      stringBuilder.Append(" | ").Append(Ms(largeMedian));
+      stringBuilder.Append(" | ").Append(Us(marginal));
+      stringBuilder.AppendLine(" |");
     }
   }
 
-  private static void AppendInProcess(StringBuilder builder, IReadOnlyList<InProcessRow> inProcess)
+  private static void AppendInProcess(StringBuilder stringBuilder, IReadOnlyList<InProcessRow> inProcess)
   {
-    builder.AppendLine();
-    builder.AppendLine("## Jaribu in-process");
-    builder.AppendLine();
-    builder.AppendLine("BenchmarkDotNet `ShortRunJob` and `MemoryDiagnoser` call `RunTestsAsync` with `NullSink`. Means are milliseconds.");
-    builder.AppendLine();
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine("## Jaribu in-process");
+    stringBuilder.AppendLine();
+    stringBuilder.AppendLine("BenchmarkDotNet `ShortRunJob` and `MemoryDiagnoser` call `RunTestsAsync` with `NullSink`. Means are milliseconds.");
+    stringBuilder.AppendLine();
     if (inProcess.Count == 0)
     {
-      builder.AppendLine("Skipped.");
-      builder.AppendLine();
+      stringBuilder.AppendLine("Skipped.");
+      stringBuilder.AppendLine();
       return;
     }
 
-    builder.AppendLine("| Benchmark | Mean ms | Allocated bytes |");
-    builder.AppendLine("| --- | ---: | ---: |");
-    foreach (InProcessRow row in inProcess)
+    stringBuilder.AppendLine("| Benchmark | Mean ms | Allocated bytes |");
+    stringBuilder.AppendLine("| --- | ---: | ---: |");
+    foreach (InProcessRow inProcessRow in inProcess)
     {
-      builder.Append("| ").Append(row.Name.Replace("|", "\\|", StringComparison.Ordinal));
-      builder.Append(" | ").Append(InProcessMs(row.MeanMs));
-      builder.Append(" | ").Append(BytesOrBlank(row.AllocatedBytes));
-      builder.AppendLine(" |");
+      stringBuilder.Append("| ").Append(inProcessRow.Name.Replace("|", "\\|", StringComparison.Ordinal));
+      stringBuilder.Append(" | ").Append(InProcessMs(inProcessRow.MeanMs));
+      stringBuilder.Append(" | ").Append(BytesOrBlank(inProcessRow.AllocatedBytes));
+      stringBuilder.AppendLine(" |");
     }
 
-    builder.AppendLine();
+    stringBuilder.AppendLine();
   }
 
   private static WorkloadResult? Find(IReadOnlyList<WorkloadResult> results, string host, string workload)
   {
-    foreach (WorkloadResult result in results)
+    foreach (WorkloadResult workloadResult in results)
     {
-      if (string.Equals(result.Host, host, StringComparison.Ordinal)
-        && string.Equals(result.Workload, workload, StringComparison.Ordinal))
+      if (string.Equals(workloadResult.Host, host, StringComparison.Ordinal)
+        && string.Equals(workloadResult.Workload, workload, StringComparison.Ordinal))
       {
-        return result;
+        return workloadResult;
       }
     }
 
@@ -199,9 +201,9 @@ internal static class BenchmarkReport
   private static List<double> Ttfts(IReadOnlyList<TimedSample> samples)
   {
     List<double> values = [];
-    foreach (TimedSample sample in samples)
+    foreach (TimedSample timedSample in samples)
     {
-      if (sample.TtftMs is double value)
+      if (timedSample.TtftMs is double value)
       {
         values.Add(value);
       }
@@ -213,9 +215,9 @@ internal static class BenchmarkReport
   private static List<double> Allocated(IReadOnlyList<TimedSample> samples)
   {
     List<double> values = [];
-    foreach (TimedSample sample in samples)
+    foreach (TimedSample timedSample in samples)
     {
-      if (sample.AllocatedBytes is long bytes)
+      if (timedSample.AllocatedBytes is long bytes)
       {
         values.Add(bytes);
       }
@@ -227,11 +229,11 @@ internal static class BenchmarkReport
   private static long MaxPeak(IReadOnlyList<TimedSample> samples)
   {
     long peak = 0;
-    foreach (TimedSample sample in samples)
+    foreach (TimedSample timedSample in samples)
     {
-      if (sample.PeakBytes > peak)
+      if (timedSample.PeakBytes > peak)
       {
-        peak = sample.PeakBytes;
+        peak = timedSample.PeakBytes;
       }
     }
 
@@ -296,7 +298,6 @@ internal static class BenchmarkReport
 
   private static string Ms(double value) => value.ToString("F1", CultureInfo.InvariantCulture);
 
-  // Sub-millisecond runner times round to 0.0 at one decimal place.
   private static string InProcessMs(double value) =>
     value.ToString(value < 1d ? "F3" : "F1", CultureInfo.InvariantCulture);
 

@@ -12,24 +12,24 @@ namespace TestRunner_;
 
 public class HoldPairFixture
 {
-  public static CancellationTokenSource Cancellation = new();
-  public static TaskCompletionSource Release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+  public static CancellationTokenSource CancellationTokenSource = new();
+  public static TaskCompletionSource TaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
   public static int Entered;
   public static int Finished;
 
   public static async Task First_Should_Block()
   {
     Entered++;
-    Cancellation.Cancel();
-    await Release.Task;
+    CancellationTokenSource.Cancel();
+    await TaskCompletionSource.Task;
     Finished++;
   }
 
   public static async Task Second_Should_NotStart()
   {
     Entered++;
-    Cancellation.Cancel();
-    await Release.Task;
+    CancellationTokenSource.Cancel();
+    await TaskCompletionSource.Task;
     Finished++;
   }
 }
@@ -58,42 +58,42 @@ public class QuickFixture
 
 public class TimeoutHoldFixture
 {
-  public static TaskCompletionSource Release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+  public static TaskCompletionSource TaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
   [Timeout(150)]
   public static async Task Hold_Should_Timeout()
   {
-    await Release.Task;
+    await TaskCompletionSource.Task;
   }
 }
 
 public class CancelBeatsTimeoutFixture
 {
-  public static CancellationTokenSource Cancellation = new();
-  public static TaskCompletionSource Release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+  public static CancellationTokenSource CancellationTokenSource = new();
+  public static TaskCompletionSource TaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
   public static int Entered;
 
   [Timeout(10000)]
   public static async Task Hold_Should_BeCancelled()
   {
     Entered++;
-    Cancellation.Cancel();
-    await Release.Task;
+    CancellationTokenSource.Cancel();
+    await TaskCompletionSource.Task;
   }
 }
 
 public class SetupHoldFixture
 {
-  public static CancellationTokenSource Cancellation = new();
-  public static TaskCompletionSource Release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+  public static CancellationTokenSource CancellationTokenSource = new();
+  public static TaskCompletionSource TaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
   public static int Body;
   public static int SetupFinished;
   public static int CleanUpEntered;
 
-  public static void Bind(CancellationTokenSource cancellation, TaskCompletionSource release)
+  public static void Bind(CancellationTokenSource cancellationTokenSource, TaskCompletionSource taskCompletionSource)
   {
-    Cancellation = cancellation;
-    Release = release;
+    CancellationTokenSource = cancellationTokenSource;
+    TaskCompletionSource = taskCompletionSource;
     Body = 0;
     SetupFinished = 0;
     CleanUpEntered = 0;
@@ -101,8 +101,8 @@ public class SetupHoldFixture
 
   public static async Task Setup()
   {
-    Cancellation.Cancel();
-    await Release.Task;
+    CancellationTokenSource.Cancel();
+    await TaskCompletionSource.Task;
     SetupFinished++;
   }
 
@@ -121,23 +121,23 @@ public class SetupHoldFixture
 
 public class SetupOnceHoldFixture
 {
-  public static CancellationTokenSource Cancellation = new();
-  public static TaskCompletionSource Release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+  public static CancellationTokenSource CancellationTokenSource = new();
+  public static TaskCompletionSource TaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
   public static int Body;
   public static int CleanUpOnceEntered;
 
-  public static void Bind(CancellationTokenSource cancellation, TaskCompletionSource release)
+  public static void Bind(CancellationTokenSource cancellationTokenSource, TaskCompletionSource taskCompletionSource)
   {
-    Cancellation = cancellation;
-    Release = release;
+    CancellationTokenSource = cancellationTokenSource;
+    TaskCompletionSource = taskCompletionSource;
     Body = 0;
     CleanUpOnceEntered = 0;
   }
 
   public static async Task SetupOnce()
   {
-    Cancellation.Cancel();
-    await Release.Task;
+    CancellationTokenSource.Cancel();
+    await TaskCompletionSource.Task;
   }
 
   public static async Task CleanUpOnce()
@@ -155,13 +155,13 @@ public class SetupOnceHoldFixture
 
 public class SyncThrowCleanUpOnceFixture
 {
-  public static CancellationTokenSource Cancellation = new();
+  public static CancellationTokenSource CancellationTokenSource = new();
   public static int Body;
   public static int CleanUpOnceEntered;
 
-  public static void Bind(CancellationTokenSource cancellation)
+  public static void Bind(CancellationTokenSource cancellationTokenSource)
   {
-    Cancellation = cancellation;
+    CancellationTokenSource = cancellationTokenSource;
     Body = 0;
     CleanUpOnceEntered = 0;
   }
@@ -177,22 +177,22 @@ public class SyncThrowCleanUpOnceFixture
   public static async Task Body_Should_Cancel()
   {
     Body++;
-    Cancellation.Cancel();
+    CancellationTokenSource.Cancel();
     await Task.CompletedTask;
   }
 }
 
 public class CleanUpHoldFixture
 {
-  public static CancellationTokenSource Cancellation = new();
-  public static TaskCompletionSource Release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+  public static CancellationTokenSource CancellationTokenSource = new();
+  public static TaskCompletionSource TaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
   public static int Body;
   public static int CleanUpFinished;
 
-  public static void Bind(CancellationTokenSource cancellation, TaskCompletionSource release)
+  public static void Bind(CancellationTokenSource cancellationTokenSource, TaskCompletionSource taskCompletionSource)
   {
-    Cancellation = cancellation;
-    Release = release;
+    CancellationTokenSource = cancellationTokenSource;
+    TaskCompletionSource = taskCompletionSource;
     Body = 0;
     CleanUpFinished = 0;
   }
@@ -205,8 +205,8 @@ public class CleanUpHoldFixture
 
   public static async Task CleanUp()
   {
-    Cancellation.Cancel();
-    await Release.Task;
+    CancellationTokenSource.Cancel();
+    await TaskCompletionSource.Task;
     CleanUpFinished++;
   }
 }
@@ -215,22 +215,22 @@ public sealed class SlowCreateFixture : IAsyncDisposable
 {
   public static int Entered;
   public static int Finished;
-  public static TaskCompletionSource Started = new(TaskCreationOptions.RunContinuationsAsynchronously);
-  public static TaskCompletionSource Release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+  public static TaskCompletionSource StartedTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+  public static TaskCompletionSource ReleaseTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-  public static void Reset(TaskCompletionSource started, TaskCompletionSource release)
+  public static void Reset(TaskCompletionSource startedTaskCompletionSource, TaskCompletionSource releaseTaskCompletionSource)
   {
     Entered = 0;
     Finished = 0;
-    Started = started;
-    Release = release;
+    StartedTaskCompletionSource = startedTaskCompletionSource;
+    ReleaseTaskCompletionSource = releaseTaskCompletionSource;
   }
 
   public static async Task<SlowCreateFixture> CreateAsync()
   {
     Entered++;
-    Started.TrySetResult();
-    await Release.Task;
+    StartedTaskCompletionSource.TrySetResult();
+    await ReleaseTaskCompletionSource.Task;
     Finished++;
     return new SlowCreateFixture();
   }
@@ -242,15 +242,15 @@ public sealed class SlowDisposeFixture : IAsyncDisposable
 {
   public static int Entered;
   public static int Finished;
-  public static TaskCompletionSource Started = new(TaskCreationOptions.RunContinuationsAsynchronously);
-  public static TaskCompletionSource Release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+  public static TaskCompletionSource StartedTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+  public static TaskCompletionSource ReleaseTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-  public static void Reset(TaskCompletionSource started, TaskCompletionSource release)
+  public static void Reset(TaskCompletionSource startedTaskCompletionSource, TaskCompletionSource releaseTaskCompletionSource)
   {
     Entered = 0;
     Finished = 0;
-    Started = started;
-    Release = release;
+    StartedTaskCompletionSource = startedTaskCompletionSource;
+    ReleaseTaskCompletionSource = releaseTaskCompletionSource;
   }
 
   public static Task<SlowDisposeFixture> CreateAsync() => Task.FromResult(new SlowDisposeFixture());
@@ -258,8 +258,8 @@ public sealed class SlowDisposeFixture : IAsyncDisposable
   public async ValueTask DisposeAsync()
   {
     Entered++;
-    Started.TrySetResult();
-    await Release.Task;
+    StartedTaskCompletionSource.TrySetResult();
+    await ReleaseTaskCompletionSource.Task;
     Finished++;
   }
 }
@@ -267,14 +267,14 @@ public sealed class SlowDisposeFixture : IAsyncDisposable
 public sealed class FirstCancelledDisposeFixture : IAsyncDisposable
 {
   public static int Entered;
-  public static TaskCompletionSource Release = new(TaskCreationOptions.RunContinuationsAsynchronously);
-  public static TaskCompletionSource Finished = new(TaskCreationOptions.RunContinuationsAsynchronously);
+  public static TaskCompletionSource ReleaseTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+  public static TaskCompletionSource FinishedTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-  public static void Reset(TaskCompletionSource release, TaskCompletionSource finished)
+  public static void Reset(TaskCompletionSource releaseTaskCompletionSource, TaskCompletionSource finishedTaskCompletionSource)
   {
     Entered = 0;
-    Release = release;
-    Finished = finished;
+    ReleaseTaskCompletionSource = releaseTaskCompletionSource;
+    FinishedTaskCompletionSource = finishedTaskCompletionSource;
   }
 
   public static Task<FirstCancelledDisposeFixture> CreateAsync() =>
@@ -283,22 +283,22 @@ public sealed class FirstCancelledDisposeFixture : IAsyncDisposable
   public async ValueTask DisposeAsync()
   {
     Entered++;
-    await Release.Task;
-    Finished.TrySetResult();
+    await ReleaseTaskCompletionSource.Task;
+    FinishedTaskCompletionSource.TrySetResult();
   }
 }
 
 public sealed class SecondCancelledDisposeFixture : IAsyncDisposable
 {
   public static int Entered;
-  public static TaskCompletionSource Release = new(TaskCreationOptions.RunContinuationsAsynchronously);
-  public static TaskCompletionSource Finished = new(TaskCreationOptions.RunContinuationsAsynchronously);
+  public static TaskCompletionSource ReleaseTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+  public static TaskCompletionSource FinishedTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-  public static void Reset(TaskCompletionSource release, TaskCompletionSource finished)
+  public static void Reset(TaskCompletionSource releaseTaskCompletionSource, TaskCompletionSource finishedTaskCompletionSource)
   {
     Entered = 0;
-    Release = release;
-    Finished = finished;
+    ReleaseTaskCompletionSource = releaseTaskCompletionSource;
+    FinishedTaskCompletionSource = finishedTaskCompletionSource;
   }
 
   public static Task<SecondCancelledDisposeFixture> CreateAsync() =>
@@ -307,7 +307,7 @@ public sealed class SecondCancelledDisposeFixture : IAsyncDisposable
   public async ValueTask DisposeAsync()
   {
     Entered++;
-    await Release.Task;
-    Finished.TrySetResult();
+    await ReleaseTaskCompletionSource.Task;
+    FinishedTaskCompletionSource.TrySetResult();
   }
 }

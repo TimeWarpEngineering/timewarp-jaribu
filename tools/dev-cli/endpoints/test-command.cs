@@ -17,7 +17,7 @@ internal sealed class TestCommand : ICommand<Unit>
   internal sealed class Handler : IRequestHandler<TestCommand, Unit>
   {
     private readonly ITerminal Terminal;
-    private CancellationToken Ct;
+    private CancellationToken CancellationToken;
     private string Root = null!;
 
     public Handler(ITerminal terminal)
@@ -27,7 +27,7 @@ internal sealed class TestCommand : ICommand<Unit>
 
     public async ValueTask<Unit> Handle(TestCommand command, CancellationToken ct)
     {
-      Ct = ct;
+      CancellationToken = ct;
 
       if (!RepoRoot.TryFind(Terminal, out string root)) return Unit.Value;
       Root = root;
@@ -42,11 +42,11 @@ internal sealed class TestCommand : ICommand<Unit>
       Terminal.WriteLine("Running test suite...");
       try
       {
-        await CiTestSuite.RunAsync(Root, Ct).ConfigureAwait(false);
+        await CiTestSuite.RunAsync(Root, CancellationToken).ConfigureAwait(false);
       }
-      catch (InvalidOperationException ex)
+      catch (InvalidOperationException invalidOperationException)
       {
-        Terminal.WriteErrorLine(ex.Message.Red());
+        Terminal.WriteErrorLine(invalidOperationException.Message.Red());
         Environment.ExitCode = 1;
         return false;
       }

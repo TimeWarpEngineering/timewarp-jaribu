@@ -21,8 +21,8 @@ internal sealed class BuildCommand : ICommand<Unit>
   internal sealed class Handler : IRequestHandler<BuildCommand, Unit>
   {
     private readonly ITerminal Terminal;
-    private BuildCommand Command = null!;
-    private CancellationToken Ct;
+    private BuildCommand BuildCommand = null!;
+    private CancellationToken CancellationToken;
     private string Root = null!;
 
     public Handler(ITerminal terminal)
@@ -32,8 +32,8 @@ internal sealed class BuildCommand : ICommand<Unit>
 
     public async ValueTask<Unit> Handle(BuildCommand command, CancellationToken ct)
     {
-      Command = command;
-      Ct = ct;
+      BuildCommand = command;
+      CancellationToken = ct;
 
       if (!RepoRoot.TryFind(Terminal, out string root)) return Unit.Value;
       Root = root;
@@ -47,38 +47,38 @@ internal sealed class BuildCommand : ICommand<Unit>
 
     private async Task<bool> CleanAsync()
     {
-      if (!Command.Clean) return true;
+      if (!BuildCommand.Clean) return true;
 
       Terminal.WriteLine("\nCleaning before build...");
-      CommandOutput result = await DotNet.Clean()
+      CommandOutput commandOutput = await DotNet.Clean()
         .WithWorkingDirectory(Root)
         .WithNoValidation()
-        .CaptureAsync(Ct);
+        .CaptureAsync(CancellationToken);
 
-      return ReportResult(result, "Clean failed!");
+      return ReportResult(commandOutput, "Clean failed!");
     }
 
     private async Task<bool> BuildAsync()
     {
       Terminal.WriteLine("\nBuilding...");
-      CommandOutput result = await DotNet.Build()
+      CommandOutput commandOutput = await DotNet.Build()
         .WithConfiguration("Release")
         .WithWorkingDirectory(Root)
         .WithNoValidation()
-        .CaptureAsync(Ct);
+        .CaptureAsync(CancellationToken);
 
-      return ReportResult(result, "Build failed!");
+      return ReportResult(commandOutput, "Build failed!");
     }
 
-    private bool ReportResult(CommandOutput result, string failureMessage)
+    private bool ReportResult(CommandOutput commandOutput, string failureMessage)
     {
-      if (Command.Verbose)
-        Terminal.WriteLine(result.Combined);
+      if (BuildCommand.Verbose)
+        Terminal.WriteLine(commandOutput.Combined);
 
-      if (!result.Success)
+      if (!commandOutput.Success)
       {
-        if (!Command.Verbose)
-          Terminal.WriteErrorLine(result.Combined);
+        if (!BuildCommand.Verbose)
+          Terminal.WriteErrorLine(commandOutput.Combined);
         Terminal.WriteErrorLine(failureMessage.Red());
         Environment.ExitCode = 1;
         return false;

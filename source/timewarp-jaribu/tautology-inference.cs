@@ -15,13 +15,8 @@ namespace TimeWarp.Jaribu;
 // replace the call that started the work.
 #endregion
 
-/// <summary>Chooses the production token prove mode treats as the implied claim.</summary>
 internal static class TautologyInference
 {
-  /// <summary>
-  /// Returns the token of the most specific direct production call, or null when
-  /// <paramref name="production"/> has no candidate.
-  /// </summary>
   public static string? InferToken(List<TautologyProbe.Hit> production)
   {
     ArgumentNullException.ThrowIfNull(production);
@@ -175,20 +170,20 @@ internal static class TautologyInference
     }
 
     HashSet<string> resets = [];
-    foreach (KeyValuePair<string, List<int>> entry in positions)
+    foreach (KeyValuePair<string, List<int>> keyValuePair in positions)
     {
-      if (entry.Value.Count < 2)
+      if (keyValuePair.Value.Count < 2)
       {
         continue;
       }
 
-      int first = entry.Value[0];
-      int last = entry.Value[^1];
+      int first = keyValuePair.Value[0];
+      int last = keyValuePair.Value[^1];
       foreach (int index in candidates)
       {
-        if (index > first && index < last && production[index].Token != entry.Key)
+        if (index > first && index < last && production[index].Token != keyValuePair.Key)
         {
-          resets.Add(entry.Key);
+          resets.Add(keyValuePair.Key);
           break;
         }
       }

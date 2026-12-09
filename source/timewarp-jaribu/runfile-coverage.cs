@@ -24,9 +24,6 @@ namespace TimeWarp.Jaribu;
 // TRACEPARENT, so a coverage relaunch stays on the dev test trace.
 #endregion
 
-/// <summary>
-/// Process relaunch that collects Cobertura for a runfile <see cref="TestRunner.RunAllTests"/> call.
-/// </summary>
 internal static partial class RunfileCoverage
 {
   internal const string MissingToolMessage =
@@ -40,22 +37,18 @@ internal static partial class RunfileCoverage
 
   private const string CoverageProfilerId = "324F817A-7420-4E6D-B3C1-143FBED6D855";
 
-  /// <summary>
-  /// Relaunches under dotnet-coverage when coverage was requested and this process is not
-  /// already the child or the coverage profiler. Returns null when this process should run tests.
-  /// </summary>
   internal static async Task<int?> TryRelaunchAsync(
-    RunfileCoverageOptions? coverage,
+    RunfileCoverageOptions? runfileCoverageOptions,
     ITerminal? terminal,
     CancellationToken cancellationToken)
   {
-    if (!IsRequested(coverage) || IsAlreadyInstrumented())
+    if (!IsRequested(runfileCoverageOptions) || IsAlreadyInstrumented())
     {
       return null;
     }
 
-    CoverageRequest request = ResolveRequest(coverage);
-    string? invalidPattern = FirstInvalidPattern(request.ModuleExcludes);
+    CoverageRequest coverageRequest = ResolveRequest(runfileCoverageOptions);
+    string? invalidPattern = FirstInvalidPattern(coverageRequest.ModuleExcludes);
     if (invalidPattern is not null)
     {
       await WriteErrorAsync(
@@ -65,8 +58,8 @@ internal static partial class RunfileCoverage
       return 1;
     }
 
-    CoverageTool? located = LocateTool();
-    if (located is not CoverageTool tool)
+    CoverageTool? locatedCoverageTool = LocateTool();
+    if (locatedCoverageTool is not CoverageTool currentCoverageTool)
     {
       await WriteErrorAsync(terminal, MissingToolMessage, cancellationToken).ConfigureAwait(false);
       return 1;
@@ -82,7 +75,7 @@ internal static partial class RunfileCoverage
       return 1;
     }
 
-    string resultsDirectory = Path.GetFullPath(request.ResultsDirectory);
+    string resultsDirectory = Path.GetFullPath(coverageRequest.ResultsDirectory);
     Directory.CreateDirectory(resultsDirectory);
     string outputPath = Path.Combine(resultsDirectory, RunfileCoverageOptions.CoberturaFileName);
     string settingsPath = Path.Combine(resultsDirectory, RunfileCoverageOptions.SettingsFileName);
@@ -106,7 +99,7 @@ internal static partial class RunfileCoverage
       }
     }
 
-    string workingDirectory = tool.WorkingDirectory ?? Directory.GetCurrentDirectory();
+    string workingDirectory = currentCoverageTool.WorkingDirectory ?? Directory.GetCurrentDirectory();
     string? ownedArtifacts = null;
     try
     {
@@ -115,7 +108,7 @@ internal static partial class RunfileCoverage
       IReadOnlyList<string> runnerOptions = [];
       if (staticInstrumentation)
       {
-        StaticLaunch? prepared = await PrepareStaticLaunch(
+        StaticLaunch? staticLaunch = await PrepareStaticLaunch(
           runnerFile,
           runnerArgument,
           sourceRoot,
@@ -123,36 +116,36 @@ internal static partial class RunfileCoverage
           workingDirectory,
           terminal,
           cancellationToken).ConfigureAwait(false);
-        if (prepared is null)
+        if (staticLaunch is null)
         {
           return 1;
         }
 
-        ownedArtifacts = prepared.Value.OwnedArtifactsPath;
-        includeFiles = prepared.Value.IncludeFiles;
-        runnerOptions = prepared.Value.RunnerOptions;
-        if (!string.IsNullOrWhiteSpace(prepared.Value.RunnerFile))
+        ownedArtifacts = staticLaunch.Value.OwnedArtifactsPath;
+        includeFiles = staticLaunch.Value.IncludeFiles;
+        runnerOptions = staticLaunch.Value.RunnerOptions;
+        if (!string.IsNullOrWhiteSpace(staticLaunch.Value.RunnerFile))
         {
-          runnerFile = prepared.Value.RunnerFile;
-          runnerArgument = prepared.Value.RunnerArgument;
+          runnerFile = staticLaunch.Value.RunnerFile;
+          runnerArgument = staticLaunch.Value.RunnerArgument;
         }
       }
 
-      WriteSettings(settingsPath, request.ModuleExcludes, sourceRoot, entryPoint, staticInstrumentation);
+      WriteSettings(settingsPath, coverageRequest.ModuleExcludes, sourceRoot, entryPoint, staticInstrumentation);
       string[] command = BuildCommand(
-        tool,
+        currentCoverageTool,
         outputPath,
         settingsPath,
         runnerFile,
         runnerArgument,
         includeFiles,
         runnerOptions);
-      ShellBuilder launch = Shell.Builder(tool.FileName)
+      ShellBuilder shellBuilder = Shell.Builder(currentCoverageTool.FileName)
         .WithArguments(command)
         .WithWorkingDirectory(workingDirectory)
         .WithEnvironmentVariable(RunfileCoverageOptions.ActiveVariableName, "1");
-      launch = JaribuTelemetry.ApplyTraceContext(launch);
-      int exitCode = await launch
+      shellBuilder = JaribuTelemetry.ApplyTraceContext(shellBuilder);
+      int exitCode = await shellBuilder
         .WithNoValidation()
         .RunAsync(cancellationToken)
         .ConfigureAwait(false);
@@ -174,9 +167,9 @@ internal static partial class RunfileCoverage
     }
   }
 
-  private static bool IsRequested(RunfileCoverageOptions? coverage)
+  private static bool IsRequested(RunfileCoverageOptions? runfileCoverageOptions)
   {
-    if (coverage is not null)
+    if (runfileCoverageOptions is not null)
     {
       return true;
     }
@@ -206,16 +199,16 @@ internal static partial class RunfileCoverage
       && profiler.Contains(CoverageProfilerId, StringComparison.OrdinalIgnoreCase);
   }
 
-  private static CoverageRequest ResolveRequest(RunfileCoverageOptions? coverage)
+  private static CoverageRequest ResolveRequest(RunfileCoverageOptions? runfileCoverageOptions)
   {
     string resultsDirectory;
     string? moduleFilter;
-    if (coverage is not null)
+    if (runfileCoverageOptions is not null)
     {
-      resultsDirectory = string.IsNullOrWhiteSpace(coverage.ResultsDirectory)
+      resultsDirectory = string.IsNullOrWhiteSpace(runfileCoverageOptions.ResultsDirectory)
         ? RunfileCoverageOptions.DefaultResultsDirectory
-        : coverage.ResultsDirectory;
-      moduleFilter = coverage.ModuleFilter;
+        : runfileCoverageOptions.ResultsDirectory;
+      moduleFilter = runfileCoverageOptions.ModuleFilter;
     }
     else
     {
@@ -257,7 +250,7 @@ internal static partial class RunfileCoverage
   }
 
   private static string[] BuildCommand(
-    CoverageTool tool,
+    CoverageTool coverageTool,
     string outputPath,
     string settingsPath,
     string runnerFile,
@@ -265,7 +258,7 @@ internal static partial class RunfileCoverage
     IReadOnlyList<string> includeFiles,
     IReadOnlyList<string> runnerOptions)
   {
-    List<string> arguments = [.. tool.PrefixArguments];
+    List<string> arguments = [.. coverageTool.PrefixArguments];
     arguments.Add("collect");
     arguments.Add("-f");
     arguments.Add("cobertura");

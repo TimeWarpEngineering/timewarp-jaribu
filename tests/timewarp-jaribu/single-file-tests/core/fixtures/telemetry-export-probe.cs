@@ -15,22 +15,17 @@ using TimeWarp.Jaribu;
 
 return await TestRunner.RunTests<TelemetryExportProbe>();
 
-/// <summary>Probe class executed only by the telemetry export test.</summary>
 public class TelemetryExportProbe
 {
-  /// <summary>Per-test hook so the export includes a hook span.</summary>
   public static Task Setup() => Task.CompletedTask;
 
-  /// <summary>Per-test hook so the export includes a hook span.</summary>
   public static Task CleanUp() => Task.CompletedTask;
 
-  /// <summary>Passing case.</summary>
   public static async Task Should_Pass()
   {
     await Task.CompletedTask;
   }
 
-  /// <summary>Failing case. The run exits 1.</summary>
   public static Task Should_Fail()
   {
     throw new InvalidOperationException("telemetry export failure");

@@ -24,23 +24,23 @@ internal static class ReleasePromotion
     CancellationToken cancellationToken
   )
   {
-    CommandOutput headResult = await Shell.Builder("git")
+    CommandOutput headResultCommandOutput = await Shell.Builder("git")
       .WithArguments("rev-parse", "HEAD")
       .WithWorkingDirectory(repoRoot)
       .WithNoValidation()
       .CaptureAsync(cancellationToken)
       .ConfigureAwait(false);
-    if (headResult.ExitCode != 0)
+    if (headResultCommandOutput.ExitCode != 0)
     {
-      throw new InvalidOperationException($"Could not determine HEAD commit: {headResult.Stderr.Trim()}");
+      throw new InvalidOperationException($"Could not determine HEAD commit: {headResultCommandOutput.Stderr.Trim()}");
     }
 
-    string headSha = headResult.Stdout.Trim();
+    string headSha = headResultCommandOutput.Stdout.Trim();
 
-    CommandOutput runListResult;
+    CommandOutput runListResultCommandOutput;
     try
     {
-      runListResult = await Gh.Run().List()
+      runListResultCommandOutput = await Gh.Run().List()
         .WithWorkflow("workflow.yml")
         .WithCommit(headSha)
         .WithStatus("success")
@@ -50,19 +50,19 @@ internal static class ReleasePromotion
         .CaptureAsync(cancellationToken)
         .ConfigureAwait(false);
     }
-    catch (System.ComponentModel.Win32Exception ex)
+    catch (System.ComponentModel.Win32Exception win32Exception)
     {
       throw new InvalidOperationException(
         "Release promotes CI-built packages and needs the gh CLI. workflow.yml provides GH_TOKEN on the runner.",
-        ex);
+        win32Exception);
     }
 
-    if (runListResult.ExitCode != 0)
+    if (runListResultCommandOutput.ExitCode != 0)
     {
-      throw new InvalidOperationException($"gh run list failed: {runListResult.Stderr.Trim()}");
+      throw new InvalidOperationException($"gh run list failed: {runListResultCommandOutput.Stderr.Trim()}");
     }
 
-    List<CiRunSummary>? runs = JsonSerializer.Deserialize(runListResult.Stdout, DevCliJsonContext.Default.ListCiRunSummary);
+    List<CiRunSummary>? runs = JsonSerializer.Deserialize(runListResultCommandOutput.Stdout, DevCliJsonContext.Default.ListCiRunSummary);
     IReadOnlyList<CiRunSummary> candidateRuns = CiRunPromotion.OrderCandidateRuns(runs ?? [], headSha);
     if (candidateRuns.Count == 0)
     {
@@ -84,44 +84,44 @@ internal static class ReleasePromotion
   )
   {
     List<string> skipped = [];
-    foreach (CiRunSummary run in candidateRuns)
+    foreach (CiRunSummary ciRunSummary in candidateRuns)
     {
-      CommandOutput artifactsResult = await Gh.Api($"repos/{{owner}}/{{repo}}/actions/runs/{run.DatabaseId}/artifacts")
+      CommandOutput commandOutput = await Gh.Api($"repos/{{owner}}/{{repo}}/actions/runs/{ciRunSummary.DatabaseId}/artifacts")
         .WithWorkingDirectory(repoRoot)
         .WithNoValidation()
         .CaptureAsync(cancellationToken)
         .ConfigureAwait(false);
-      if (artifactsResult.ExitCode != 0)
+      if (commandOutput.ExitCode != 0)
       {
         throw new InvalidOperationException(
-          $"Failed to list artifacts for run {run.DatabaseId}: {artifactsResult.Stderr.Trim()}");
+          $"Failed to list artifacts for run {ciRunSummary.DatabaseId}: {commandOutput.Stderr.Trim()}");
       }
 
-      RunArtifactListResponse? artifactList = JsonSerializer.Deserialize(
-        artifactsResult.Stdout,
+      RunArtifactListResponse? runArtifactListResponse = JsonSerializer.Deserialize(
+        commandOutput.Stdout,
         DevCliJsonContext.Default.RunArtifactListResponse);
-      IReadOnlyList<RunArtifact> artifacts = artifactList?.Artifacts ?? [];
-      string? skip = CiRunPromotion.DescribeUnreleasableRun(run, artifacts);
+      IReadOnlyList<RunArtifact> artifacts = runArtifactListResponse?.Artifacts ?? [];
+      string? skip = CiRunPromotion.DescribeUnreleasableRun(ciRunSummary, artifacts);
       if (skip is not null)
       {
         skipped.Add(skip);
         continue;
       }
 
-      RunArtifact artifact = CiRunPromotion.SelectPackagesArtifact(artifacts).RunArtifact!;
+      RunArtifact runArtifact = CiRunPromotion.SelectPackagesArtifact(artifacts).RunArtifact!;
       ReleaseGate.ClearPackageDirectory(artifactsDir);
-      terminal.WriteLine($"Downloading '{artifact.Name}' from run {run.DatabaseId} ({run.Event})...");
+      terminal.WriteLine($"Downloading '{runArtifact.Name}' from run {ciRunSummary.DatabaseId} ({ciRunSummary.Event})...");
 
       int exitCode = await Gh.Run()
-        .Download(run.DatabaseId.ToString(System.Globalization.CultureInfo.InvariantCulture))
-        .WithName(artifact.Name)
+        .Download(ciRunSummary.DatabaseId.ToString(System.Globalization.CultureInfo.InvariantCulture))
+        .WithName(runArtifact.Name)
         .WithDirectory(artifactsDir)
         .WithWorkingDirectory(repoRoot)
         .RunAsync(cancellationToken)
         .ConfigureAwait(false);
       if (exitCode != 0)
       {
-        throw new InvalidOperationException($"Failed to download '{artifact.Name}' from run {run.DatabaseId}.");
+        throw new InvalidOperationException($"Failed to download '{runArtifact.Name}' from run {ciRunSummary.DatabaseId}.");
       }
 
       return;

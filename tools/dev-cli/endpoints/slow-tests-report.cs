@@ -105,8 +105,8 @@ internal static class SlowTestReport
       throw new InvalidOperationException("Durations file is empty.");
     }
 
-    using JsonDocument document = JsonDocument.Parse(json);
-    if (!document.RootElement.TryGetProperty("records", out JsonElement records) ||
+    using JsonDocument jsonDocument = JsonDocument.Parse(json);
+    if (!jsonDocument.RootElement.TryGetProperty("records", out JsonElement records) ||
         records.ValueKind != JsonValueKind.Array)
     {
       throw new InvalidOperationException("Durations file has no records array.");
@@ -140,19 +140,19 @@ internal static class SlowTestReport
     ArgumentOutOfRangeException.ThrowIfLessThan(top, 1);
 
     List<DurationRow> filtered = [];
-    foreach (DurationRow row in rows)
+    foreach (DurationRow durationRow in rows)
     {
-      if (outcome is null || row.Outcome.Equals(outcome, StringComparison.Ordinal))
+      if (outcome is null || durationRow.Outcome.Equals(outcome, StringComparison.Ordinal))
       {
-        filtered.Add(row);
+        filtered.Add(durationRow);
       }
     }
 
     filtered.Sort(Compare);
     double total = 0;
-    foreach (DurationRow row in filtered)
+    foreach (DurationRow durationRow in filtered)
     {
-      if (row.DurationMilliseconds is double milliseconds)
+      if (durationRow.DurationMilliseconds is double milliseconds)
       {
         total += milliseconds;
       }
@@ -168,46 +168,46 @@ internal static class SlowTestReport
       }
     }
 
-    StringBuilder builder = new();
+    StringBuilder stringBuilder = new();
     if (!string.IsNullOrEmpty(source))
     {
-      builder.Append("Source: ").AppendLine(source);
+      stringBuilder.Append("Source: ").AppendLine(source);
     }
 
-    builder.AppendLine(ShareLine(shown, filtered.Count, topDuration, total));
+    stringBuilder.AppendLine(ShareLine(shown, filtered.Count, topDuration, total));
     if (markdown)
     {
-      AppendMarkdown(builder, filtered, shown, total);
+      AppendMarkdown(stringBuilder, filtered, shown, total);
     }
     else
     {
-      AppendText(builder, filtered, shown, total);
+      AppendText(stringBuilder, filtered, shown, total);
     }
 
-    return builder.ToString();
+    return stringBuilder.ToString();
   }
 
-  private static int Compare(DurationRow left, DurationRow right)
+  private static int Compare(DurationRow leftDurationRow, DurationRow rightDurationRow)
   {
-    int duration = Nullable.Compare(right.DurationMilliseconds, left.DurationMilliseconds);
+    int duration = Nullable.Compare(rightDurationRow.DurationMilliseconds, leftDurationRow.DurationMilliseconds);
     if (duration != 0)
     {
       return duration;
     }
 
-    int className = string.CompareOrdinal(left.ClassName, right.ClassName);
+    int className = string.CompareOrdinal(leftDurationRow.ClassName, rightDurationRow.ClassName);
     if (className != 0)
     {
       return className;
     }
 
-    int method = string.CompareOrdinal(left.Method, right.Method);
+    int method = string.CompareOrdinal(leftDurationRow.Method, rightDurationRow.Method);
     if (method != 0)
     {
       return method;
     }
 
-    return Nullable.Compare(left.CaseIndex, right.CaseIndex);
+    return Nullable.Compare(leftDurationRow.CaseIndex, rightDurationRow.CaseIndex);
   }
 
   private static string ShareLine(int shown, int count, double topDuration, double total)
@@ -225,65 +225,65 @@ internal static class SlowTestReport
       " ms.");
   }
 
-  private static void AppendMarkdown(StringBuilder builder, List<DurationRow> rows, int shown, double total)
+  private static void AppendMarkdown(StringBuilder stringBuilder, List<DurationRow> rows, int shown, double total)
   {
-    builder.AppendLine("| Class | Method | Case | Arguments | Outcome | Duration ms | Cumulative | Tags |");
-    builder.AppendLine("| --- | --- | --- | --- | --- | ---: | ---: | --- |");
+    stringBuilder.AppendLine("| Class | Method | Case | Arguments | Outcome | Duration ms | Cumulative | Tags |");
+    stringBuilder.AppendLine("| --- | --- | --- | --- | --- | ---: | ---: | --- |");
     double running = 0;
     for (int index = 0; index < shown; index++)
     {
-      DurationRow row = rows[index];
-      string cumulative = Cumulative(row, ref running, total);
-      builder
+      DurationRow durationRow = rows[index];
+      string cumulative = Cumulative(durationRow, ref running, total);
+      stringBuilder
         .Append("| ")
-        .Append(Cell(row.ClassName))
+        .Append(Cell(durationRow.ClassName))
         .Append(" | ")
-        .Append(Cell(row.Method))
+        .Append(Cell(durationRow.Method))
         .Append(" | ")
-        .Append(Cell(CaseText(row.CaseIndex)))
+        .Append(Cell(CaseText(durationRow.CaseIndex)))
         .Append(" | ")
-        .Append(Cell(row.Arguments ?? string.Empty))
+        .Append(Cell(durationRow.Arguments ?? string.Empty))
         .Append(" | ")
-        .Append(Cell(row.Outcome))
+        .Append(Cell(durationRow.Outcome))
         .Append(" | ")
-        .Append(Cell(DurationText(row.DurationMilliseconds)))
+        .Append(Cell(DurationText(durationRow.DurationMilliseconds)))
         .Append(" | ")
         .Append(Cell(cumulative))
         .Append(" | ")
-        .Append(Cell(string.Join(", ", row.Tags)))
+        .Append(Cell(string.Join(", ", durationRow.Tags)))
         .AppendLine(" |");
     }
   }
 
-  private static void AppendText(StringBuilder builder, List<DurationRow> rows, int shown, double total)
+  private static void AppendText(StringBuilder stringBuilder, List<DurationRow> rows, int shown, double total)
   {
-    builder.AppendLine("Class  Method  Case  Arguments  Outcome  Duration ms  Cumulative  Tags");
+    stringBuilder.AppendLine("Class  Method  Case  Arguments  Outcome  Duration ms  Cumulative  Tags");
     double running = 0;
     for (int index = 0; index < shown; index++)
     {
-      DurationRow row = rows[index];
-      builder
-        .Append(row.ClassName)
+      DurationRow durationRow = rows[index];
+      stringBuilder
+        .Append(durationRow.ClassName)
         .Append("  ")
-        .Append(row.Method)
+        .Append(durationRow.Method)
         .Append("  ")
-        .Append(CaseText(row.CaseIndex))
+        .Append(CaseText(durationRow.CaseIndex))
         .Append("  ")
-        .Append(row.Arguments ?? "-")
+        .Append(durationRow.Arguments ?? "-")
         .Append("  ")
-        .Append(row.Outcome)
+        .Append(durationRow.Outcome)
         .Append("  ")
-        .Append(DurationText(row.DurationMilliseconds))
+        .Append(DurationText(durationRow.DurationMilliseconds))
         .Append("  ")
-        .Append(Cumulative(row, ref running, total))
+        .Append(Cumulative(durationRow, ref running, total))
         .Append("  ")
-        .AppendLine(row.Tags.Count == 0 ? "-" : string.Join(",", row.Tags));
+        .AppendLine(durationRow.Tags.Count == 0 ? "-" : string.Join(",", durationRow.Tags));
     }
   }
 
-  private static string Cumulative(DurationRow row, ref double running, double total)
+  private static string Cumulative(DurationRow durationRow, ref double running, double total)
   {
-    if (row.DurationMilliseconds is not double milliseconds)
+    if (durationRow.DurationMilliseconds is not double milliseconds)
     {
       return string.Empty;
     }

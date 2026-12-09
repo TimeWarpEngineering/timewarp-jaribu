@@ -31,31 +31,31 @@ namespace TestRunner_
     [Proves(typeof(TestCaseIdentity), nameof(TestCaseIdentity.FormatReportedName))]
     public static async Task Overloads_Should_KeepDistinctUids()
     {
-      Type overloaded = typeof(OverloadFixture);
-      List<ReportedTestCase> discovered = [.. TestRunner.DiscoverTestCases(overloaded)];
+      Type overloadedType = typeof(OverloadFixture);
+      List<ReportedTestCase> discovered = [.. TestRunner.DiscoverTestCases(overloadedType)];
       discovered.Count.ShouldBe(2);
-      string intUid = $"{overloaded.FullName}.Sum(System.Int32)[0]";
-      string stringUid = $"{overloaded.FullName}.Sum(System.String)[0]";
+      string intUid = $"{overloadedType.FullName}.Sum(System.Int32)[0]";
+      string stringUid = $"{overloadedType.FullName}.Sum(System.String)[0]";
       discovered.ShouldContain(testCase => testCase.Uid == intUid);
       discovered.ShouldContain(testCase => testCase.Uid == stringUid);
       discovered.ShouldNotContain(testCase => testCase.Uid.EndsWith(".Sum[0]", StringComparison.Ordinal));
 
-      ReportedTestCase intCase = discovered.Single(testCase => testCase.Uid == intUid);
-      ReportedTestCase stringCase = discovered.Single(testCase => testCase.Uid == stringUid);
-      intCase.DisplayName.ShouldBe("Sum(System.Int32)(2)");
-      stringCase.DisplayName.ShouldBe("Sum(System.String)(\"two\")");
+      ReportedTestCase intCaseReportedTestCase = discovered.Single(testCase => testCase.Uid == intUid);
+      ReportedTestCase stringCaseReportedTestCase = discovered.Single(testCase => testCase.Uid == stringUid);
+      intCaseReportedTestCase.DisplayName.ShouldBe("Sum(System.Int32)(2)");
+      stringCaseReportedTestCase.DisplayName.ShouldBe("Sum(System.String)(\"two\")");
 
-      CollectingSink sink = new();
-      TestRunStats stats = await TestRunner.RunTestsAsync(overloaded, sink);
-      stats.PassedCount.ShouldBe(2);
-      stats.FailedCount.ShouldBe(0);
-      sink.Results.Single(node => node.Uid == intUid).DisplayName.ShouldBe(intCase.DisplayName);
-      sink.Results.Single(node => node.Uid == stringUid).DisplayName.ShouldBe(stringCase.DisplayName);
+      CollectingSink collectingSink = new();
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync(overloadedType, collectingSink);
+      testRunStats.PassedCount.ShouldBe(2);
+      testRunStats.FailedCount.ShouldBe(0);
+      collectingSink.Results.Single(node => node.Uid == intUid).DisplayName.ShouldBe(intCaseReportedTestCase.DisplayName);
+      collectingSink.Results.Single(node => node.Uid == stringUid).DisplayName.ShouldBe(stringCaseReportedTestCase.DisplayName);
 
-      Type single = typeof(SingleSumFixture);
-      MethodInfo method = single.GetMethod(nameof(SingleSumFixture.Sum))!;
-      TestCaseIdentity.MethodUid(single, method).ShouldBe($"{single.FullName}.Sum");
-      TestCaseIdentity.FormatReportedName(single, method, parameters: null).ShouldBe(nameof(SingleSumFixture.Sum));
+      Type singleType = typeof(SingleSumFixture);
+      MethodInfo methodInfo = singleType.GetMethod(nameof(SingleSumFixture.Sum))!;
+      TestCaseIdentity.MethodUid(singleType, methodInfo).ShouldBe($"{singleType.FullName}.Sum");
+      TestCaseIdentity.FormatReportedName(singleType, methodInfo, parameters: null).ShouldBe(nameof(SingleSumFixture.Sum));
     }
 
     [Proves(typeof(TestCaseIdentity), nameof(TestCaseIdentity.MethodUid))]
@@ -75,13 +75,13 @@ namespace TestRunner_
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task Arguments_Should_FormatInvariantlyUnderGermanCulture()
     {
-      CultureInfo original = CultureInfo.CurrentCulture;
-      CultureInfo originalUi = CultureInfo.CurrentUICulture;
+      CultureInfo originalCultureInfo = CultureInfo.CurrentCulture;
+      CultureInfo originalUiCultureInfo = CultureInfo.CurrentUICulture;
       try
       {
-        CultureInfo german = CultureInfo.GetCultureInfo("de-DE");
-        CultureInfo.CurrentCulture = german;
-        CultureInfo.CurrentUICulture = german;
+        CultureInfo cultureInfo = CultureInfo.GetCultureInfo("de-DE");
+        CultureInfo.CurrentCulture = cultureInfo;
+        CultureInfo.CurrentUICulture = cultureInfo;
 
         string direct = TestCaseIdentity.FormatDisplayName(
           "AddsNumbers",
@@ -90,8 +90,8 @@ namespace TestRunner_
         direct.ShouldNotContain("1234,5");
         direct.ShouldNotContain("System.Int32[]");
 
-        Type fixture = typeof(FormatFixture);
-        List<ReportedTestCase> discovered = [.. TestRunner.DiscoverTestCases(fixture)];
+        Type type = typeof(FormatFixture);
+        List<ReportedTestCase> discovered = [.. TestRunner.DiscoverTestCases(type)];
         discovered.Select(testCase => testCase.DisplayName).ShouldBe(
         [
           "Show(1234.5)",
@@ -100,20 +100,20 @@ namespace TestRunner_
           "Show([1, 2])"
         ]);
 
-        MethodInfo method = fixture.GetMethod(nameof(FormatFixture.Show))!;
-        string fallback = TestCaseIdentity.CaseUid(fixture, method, inputOrdinal: null, [1234.5, "1"]);
-        fallback.ShouldBe($"{fixture.FullName}.Show(1234.5, \"1\")");
+        MethodInfo methodInfo = type.GetMethod(nameof(FormatFixture.Show))!;
+        string fallback = TestCaseIdentity.CaseUid(type, methodInfo, inputOrdinal: null, [1234.5, "1"]);
+        fallback.ShouldBe($"{type.FullName}.Show(1234.5, \"1\")");
 
-        CollectingSink sink = new();
-        TestRunStats stats = await TestRunner.RunTestsAsync(fixture, sink);
-        stats.PassedCount.ShouldBe(4);
-        stats.FailedCount.ShouldBe(0);
-        sink.Results.Select(node => node.DisplayName).ShouldBe(discovered.Select(testCase => testCase.DisplayName));
+        CollectingSink collectingSink = new();
+        TestRunStats testRunStats = await TestRunner.RunTestsAsync(type, collectingSink);
+        testRunStats.PassedCount.ShouldBe(4);
+        testRunStats.FailedCount.ShouldBe(0);
+        collectingSink.Results.Select(node => node.DisplayName).ShouldBe(discovered.Select(testCase => testCase.DisplayName));
       }
       finally
       {
-        CultureInfo.CurrentCulture = original;
-        CultureInfo.CurrentUICulture = originalUi;
+        CultureInfo.CurrentCulture = originalCultureInfo;
+        CultureInfo.CurrentUICulture = originalUiCultureInfo;
       }
     }
 
@@ -124,41 +124,41 @@ namespace TestRunner_
       TestHelpers.FormatTestName("Method(Foo, Bar)").ShouldBe("Method(Foo, Bar)");
       TestHelpers.FormatTestName("AddsNumbers(Foo, Bar)").ShouldBe("Adds Numbers(Foo, Bar)");
 
-      using TimeWarp.Terminal.TestTerminal terminal = new();
-      using TerminalSink sink = new(terminal);
-      await sink.OnTestStartedAsync(new TestNodeInfo(
+      using TimeWarp.Terminal.TestTerminal testTerminal = new();
+      using TerminalSink terminalSink = new(testTerminal);
+      await terminalSink.OnTestStartedAsync(new TestNodeInfo(
         "uid",
         "AddsNumbers(Foo, Bar)",
         TestNodeState.InProgress));
-      terminal.Output.ShouldContain("Adds Numbers(Foo, Bar)");
-      terminal.Output.ShouldNotContain("Adds Numbers( Foo");
+      testTerminal.Output.ShouldContain("Adds Numbers(Foo, Bar)");
+      testTerminal.Output.ShouldNotContain("Adds Numbers( Foo");
     }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task NullInput_Should_BindOneNullArgument()
     {
-      Type fixture = typeof(NullInputFixture);
-      List<ReportedTestCase> discovered = [.. TestRunner.DiscoverTestCases(fixture)];
+      Type type = typeof(NullInputFixture);
+      List<ReportedTestCase> discovered = [.. TestRunner.DiscoverTestCases(type)];
       discovered.Count.ShouldBe(1);
-      discovered[0].Uid.ShouldBe($"{fixture.FullName}.OneNull[0]");
+      discovered[0].Uid.ShouldBe($"{type.FullName}.OneNull[0]");
       discovered[0].DisplayName.ShouldBe("OneNull(null)");
       discovered[0].Parameters.ShouldNotBeNull();
       discovered[0].Parameters!.Count.ShouldBe(1);
       discovered[0].Parameters![0].ShouldBeNull();
 
-      CollectingSink sink = new();
-      TestRunStats stats = await TestRunner.RunTestsAsync(fixture, sink);
-      stats.PassedCount.ShouldBe(1);
-      stats.FailedCount.ShouldBe(0);
-      sink.Results.Single().DisplayName.ShouldBe("OneNull(null)");
+      CollectingSink collectingSink = new();
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync(type, collectingSink);
+      testRunStats.PassedCount.ShouldBe(1);
+      testRunStats.FailedCount.ShouldBe(0);
+      collectingSink.Results.Single().DisplayName.ShouldBe("OneNull(null)");
       NullInputFixture.SawNull.ShouldBeTrue();
     }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task InputOrder_Should_FollowSourceOrder()
     {
-      Type fixture = typeof(OrderFixture);
-      List<ReportedTestCase> discovered = [.. TestRunner.DiscoverTestCases(fixture)];
+      Type type = typeof(OrderFixture);
+      List<ReportedTestCase> discovered = [.. TestRunner.DiscoverTestCases(type)];
       discovered.Count.ShouldBe(4);
       discovered[0].Uid.ShouldEndWith("Letters[0]");
       discovered[1].Uid.ShouldEndWith("Letters[1]");
@@ -172,12 +172,12 @@ namespace TestRunner_
       discovered[2].DisplayName.ShouldBe("Paint(Blue)");
       discovered[3].DisplayName.ShouldBe("Paint(Red)");
 
-      CollectingSink sink = new();
-      TestRunStats stats = await TestRunner.RunTestsAsync(fixture, sink);
-      stats.PassedCount.ShouldBe(4);
-      stats.FailedCount.ShouldBe(0);
-      sink.Results[0].Uid.ShouldBe(discovered[0].Uid);
-      sink.Results[2].State.ShouldBe(TestNodeState.Passed);
+      CollectingSink collectingSink = new();
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync(type, collectingSink);
+      testRunStats.PassedCount.ShouldBe(4);
+      testRunStats.FailedCount.ShouldBe(0);
+      collectingSink.Results[0].Uid.ShouldBe(discovered[0].Uid);
+      collectingSink.Results[2].State.ShouldBe(TestNodeState.Passed);
     }
 
     private sealed class CollectingSink : ITestResultSink
@@ -286,11 +286,11 @@ namespace TestRunner_
 
       [Input(SampleColor.Blue)]
       [Input(SampleColor.Red)]
-      public static async Task Paint(SampleColor color)
+      public static async Task Paint(SampleColor sampleColor)
       {
-        if (color is not SampleColor.Blue and not SampleColor.Red)
+        if (sampleColor is not SampleColor.Blue and not SampleColor.Red)
         {
-          throw new InvalidOperationException(color.ToString());
+          throw new InvalidOperationException(sampleColor.ToString());
         }
 
         await Task.CompletedTask;

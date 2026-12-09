@@ -13,38 +13,18 @@ namespace TimeWarp.Jaribu;
 // Host end and run-lease end share that dispose path. Either one disposes only
 // when both depths are zero. A clear-epoch mismatch means Clear() already
 // abandoned that begin, so the end returns.
+
+// Sticky create failures are session-scoped; clear when the session fully ends.
+// DisposeAsync threw before it returned a task. The loop starts every remaining fixture.
 #endregion
 
 public static partial class SessionFixture
 {
-  /// <summary>
-  /// Ends a host session. When host depth and run depth are both zero, disposes
-  /// created fixtures in reverse creation order and clears instance references
-  /// (registrations are kept).
-  /// A cancelled token starts every dispose, observes each task, and then throws.
-  /// </summary>
-  /// <param name="cancellationToken">
-  /// Stops waiting for fixture disposal.
-  /// </param>
-  /// <exception cref="InvalidOperationException">
-  /// Thrown when no host session is active.
-  /// </exception>
-  /// <exception cref="OperationCanceledException">
-  /// Thrown when <paramref name="cancellationToken"/> is already cancelled, or fires
-  /// while dispose is still in flight, after every created fixture has been started.
-  /// </exception>
   internal static Task EndSessionAsync(CancellationToken cancellationToken = default)
   {
     return EndHostAsync(clearEpoch: null, cancellationToken);
   }
 
-  /// <summary>
-  /// Ends the host session that captured <paramref name="clearEpoch"/>.
-  /// When <see cref="Clear"/> has run since that begin, returns without throwing
-  /// and without disposing.
-  /// </summary>
-  /// <param name="clearEpoch">Epoch returned by <see cref="BeginSession"/>.</param>
-  /// <param name="cancellationToken">Stops waiting for fixture disposal.</param>
   internal static Task EndHostSessionAsync(
     long clearEpoch,
     CancellationToken cancellationToken = default)
@@ -52,11 +32,6 @@ public static partial class SessionFixture
     return EndHostAsync(clearEpoch, cancellationToken);
   }
 
-  /// <summary>
-  /// Ends one run lease. Disposes when this lease was the last open depth.
-  /// A stale <paramref name="clearEpoch"/> means <see cref="Clear"/> already
-  /// abandoned the lease.
-  /// </summary>
   internal static Task EndRunLeaseAsync(
     long clearEpoch,
     CancellationToken cancellationToken = default)
@@ -134,9 +109,6 @@ public static partial class SessionFixture
     }
   }
 
-  /// <summary>
-  /// Caller holds <see cref="RegistryLock"/>.
-  /// </summary>
   private static List<(Type Type, IAsyncDisposable Instance)> TakeDisposeList()
   {
     Generation++;
@@ -144,28 +116,27 @@ public static partial class SessionFixture
     for (int index = CreationOrder.Count - 1; index >= 0; index--)
     {
       Type type = CreationOrder[index];
-      if (!Registry.TryGetValue(type, out FixtureEntry? entry))
+      if (!Registry.TryGetValue(type, out FixtureEntry? fixtureEntry))
       {
         continue;
       }
 
-      if (entry.Instance is IAsyncDisposable disposable)
+      if (fixtureEntry.Instance is IAsyncDisposable asyncDisposable)
       {
-        toDispose.Add((type, disposable));
-        entry.Instance = null;
+        toDispose.Add((type, asyncDisposable));
+        fixtureEntry.Instance = null;
       }
     }
 
     CreationOrder.Clear();
 
-    foreach (KeyValuePair<Type, FixtureEntry> pair in Registry)
+    foreach (KeyValuePair<Type, FixtureEntry> keyValuePair in Registry)
     {
-      // Sticky create failures are session-scoped; clear when the session fully ends.
-      pair.Value.CreateFailure = null;
-      if (pair.Value.Instance is IAsyncDisposable disposable)
+      keyValuePair.Value.Exception = null;
+      if (keyValuePair.Value.Instance is IAsyncDisposable asyncDisposable)
       {
-        toDispose.Add((pair.Key, disposable));
-        pair.Value.Instance = null;
+        toDispose.Add((keyValuePair.Key, asyncDisposable));
+        keyValuePair.Value.Instance = null;
       }
     }
 
@@ -178,15 +149,14 @@ public static partial class SessionFixture
   {
     List<Exception> errors = [];
     List<(Type Type, Task DisposeTask)> pending = [with(capacity: toDispose.Count)];
-    foreach ((Type type, IAsyncDisposable instance) in toDispose)
+    foreach ((Type type, IAsyncDisposable asyncDisposable) in toDispose)
     {
       try
       {
-        pending.Add((type, instance.DisposeAsync().AsTask()));
+        pending.Add((type, asyncDisposable.DisposeAsync().AsTask()));
       }
       catch (Exception exception)
       {
-        // DisposeAsync threw before it returned a task. The loop starts every remaining fixture.
         errors.Add(WrapDisposeFailure(type, exception));
       }
     }
@@ -198,7 +168,7 @@ public static partial class SessionFixture
       throw new OperationCanceledException(cancellationToken);
     }
 
-    Exception? waitFailure = null;
+    Exception? waitFailureException = null;
     try
     {
       if (pending.Count > 0)
@@ -222,7 +192,7 @@ public static partial class SessionFixture
     }
     catch (Exception exception)
     {
-      waitFailure = exception;
+      waitFailureException = exception;
     }
 
     foreach ((Type type, Task disposeTask) in pending)
@@ -232,18 +202,18 @@ public static partial class SessionFixture
         continue;
       }
 
-      AggregateException aggregate = disposeTask.Exception!;
-      Exception thrown = aggregate.InnerExceptions.Count == 1
-        ? aggregate.InnerExceptions[0]
-        : aggregate;
-      errors.Add(WrapDisposeFailure(type, thrown));
+      AggregateException aggregateException = disposeTask.Exception!;
+      Exception thrownException = aggregateException.InnerExceptions.Count == 1
+        ? aggregateException.InnerExceptions[0]
+        : aggregateException;
+      errors.Add(WrapDisposeFailure(type, thrownException));
     }
 
-    if (errors.Count == 0 && waitFailure is not null)
+    if (errors.Count == 0 && waitFailureException is not null)
     {
       errors.Add(new InvalidOperationException(
         "Session fixture dispose failed.",
-        waitFailure));
+        waitFailureException));
     }
 
     if (errors.Count == 1)

@@ -20,19 +20,20 @@ namespace TimeWarp.Jaribu;
 // A tag filter that selects nothing is not an empty class: the caller passes
 // classHadTests from discovery before selection. The displayed class name
 // drops one trailing "Tests" only when characters remain before that suffix.
+
+// An unselected class has produced no nodes. Skip the strict Errors so a
+// predicate filter does not fail the run on a class it did not choose.
+// A method-name filter is not a predicate filter and still reports them.
 #endregion
 
 public static partial class TestRunner
 {
-  private readonly record struct NearMiss(MethodInfo Method, string Message);
+  private readonly record struct NearMiss(MethodInfo methodInfo, string Message);
 
-  /// <summary>
-  /// Class name shown on the sink. Strips one trailing <c>Tests</c> suffix.
-  /// </summary>
-  private static string ReportedClassName(Type testClass)
+  private static string ReportedClassName(Type type)
   {
     const string Suffix = "Tests";
-    string name = testClass.Name;
+    string name = type.Name;
     if (name.Length > Suffix.Length && name.EndsWith(Suffix, StringComparison.Ordinal))
     {
       return name[..^Suffix.Length];
@@ -41,35 +42,29 @@ public static partial class TestRunner
     return name;
   }
 
-  /// <summary>
-  /// Public static methods that look like tests and are not discovered.
-  /// </summary>
-  private static List<NearMiss> DescribeNearMissTests(Type testClass)
+  private static List<NearMiss> DescribeNearMissTests(Type type)
   {
     List<NearMiss> nearMisses = [];
-    foreach (MethodInfo method in testClass.GetMethods(BindingFlags.Public | BindingFlags.Static))
+    foreach (MethodInfo methodInfo in type.GetMethods(BindingFlags.Public | BindingFlags.Static))
     {
-      if (!IsNearMissTest(method))
+      if (!IsNearMissTest(methodInfo))
       {
         continue;
       }
 
-      string declaringType = method.DeclaringType?.FullName ?? testClass.FullName ?? testClass.Name;
-      string returned = DescribeNearMissReturn(method);
+      string declaringType = methodInfo.DeclaringType?.FullName ?? type.FullName ?? type.Name;
+      string returned = DescribeNearMissReturn(methodInfo);
       nearMisses.Add(new NearMiss(
-        method,
-        $"Near-miss test '{declaringType}.{method.Name}' returns '{returned}'. " +
+        methodInfo,
+        $"Near-miss test '{declaringType}.{methodInfo.Name}' returns '{returned}'. " +
         "Tests must be public static non-generic Task."));
     }
 
     return nearMisses;
   }
 
-  /// <summary>
-  /// Records strict signature failures and the empty-run failure.
-  /// </summary>
   private static async Task ApplySignatureDiagnosticsAsync(
-    Type testClass,
+    Type type,
     IReadOnlyList<NearMiss> nearMisses,
     bool classHadTests,
     bool strictSignatures,
@@ -77,12 +72,9 @@ public static partial class TestRunner
     bool selectionFilterActive,
     bool predicateFilterActive,
     bool cancellationRequested,
-    ITestResultSink sink,
+    ITestResultSink testResultSink,
     List<TestNodeInfo> results)
   {
-    // An unselected class has produced no nodes. Skip the strict Errors so a
-    // predicate filter does not fail the run on a class it did not choose.
-    // A method-name filter is not a predicate filter and still reports them.
     bool skipUnselectedStrictNodes = predicateFilterActive && results.Count == 0;
     if (!cancellationRequested && strictSignatures && !skipUnselectedStrictNodes)
     {
@@ -90,22 +82,22 @@ public static partial class TestRunner
       {
         NearMiss nearMiss = nearMisses[index];
         string indexText = index.ToString(CultureInfo.InvariantCulture);
-        string displayName = nearMiss.Method.Name;
+        string displayName = nearMiss.methodInfo.Name;
         if (results.Exists(node => node.DisplayName == displayName))
         {
           displayName = $"{displayName}#{indexText}";
         }
 
-        string uid = $"{testClass.FullName}.{nearMiss.Method.Name}#near-miss-{indexText}";
+        string uid = $"{type.FullName}.{nearMiss.methodInfo.Name}#near-miss-{indexText}";
         await EmitSyntheticHookFailureAsync(
-          testClass,
+          type,
           displayName,
           new InvalidOperationException(nearMiss.Message),
-          sink,
+          testResultSink,
           results,
           nearMiss.Message,
           TestNodeState.Error,
-          method: nearMiss.Method,
+          methodInfo: nearMiss.methodInfo,
           lookupMethod: false,
           uid: uid).ConfigureAwait(false);
       }
@@ -117,48 +109,48 @@ public static partial class TestRunner
       return;
     }
 
-    InvalidOperationException empty = new(
+    InvalidOperationException invalidOperationException = new(
       "No tests executed. Pass allowEmpty: true to allow an empty run.");
     await EmitSyntheticHookFailureAsync(
-      testClass,
+      type,
       "NoTests",
-      empty,
-      sink,
+      invalidOperationException,
+      testResultSink,
       results,
-      empty.Message,
+      invalidOperationException.Message,
       TestNodeState.Error,
       lookupMethod: false).ConfigureAwait(false);
   }
 
-  private static bool IsNearMissTest(MethodInfo method)
+  private static bool IsNearMissTest(MethodInfo methodInfo)
   {
-    if (method.IsSpecialName || !method.IsPublic || !method.IsStatic || IsHookName(method.Name))
+    if (methodInfo.IsSpecialName || !methodInfo.IsPublic || !methodInfo.IsStatic || IsHookName(methodInfo.Name))
     {
       return false;
     }
 
-    if (IsAsyncVoid(method))
+    if (IsAsyncVoid(methodInfo))
     {
       return true;
     }
 
-    if (method.ReturnType == typeof(Task))
+    if (methodInfo.ReturnType == typeof(Task))
     {
-      return method.IsGenericMethodDefinition;
+      return methodInfo.IsGenericMethodDefinition;
     }
 
-    if (method.ReturnType == typeof(ValueTask))
+    if (methodInfo.ReturnType == typeof(ValueTask))
     {
       return true;
     }
 
-    if (!method.ReturnType.IsGenericType)
+    if (!methodInfo.ReturnType.IsGenericType)
     {
       return false;
     }
 
-    Type definition = method.ReturnType.GetGenericTypeDefinition();
-    return definition == typeof(Task<>) || definition == typeof(ValueTask<>);
+    Type type = methodInfo.ReturnType.GetGenericTypeDefinition();
+    return type == typeof(Task<>) || type == typeof(ValueTask<>);
   }
 
   private static bool IsHookName(string name)
@@ -166,25 +158,25 @@ public static partial class TestRunner
     return name is "Setup" or "CleanUp" or "SetupOnce" or "CleanUpOnce";
   }
 
-  private static bool IsAsyncVoid(MethodInfo method)
+  private static bool IsAsyncVoid(MethodInfo methodInfo)
   {
-    return method.ReturnType == typeof(void) &&
-      method.GetCustomAttribute<AsyncStateMachineAttribute>() is not null;
+    return methodInfo.ReturnType == typeof(void) &&
+      methodInfo.GetCustomAttribute<AsyncStateMachineAttribute>() is not null;
   }
 
-  private static string DescribeNearMissReturn(MethodInfo method)
+  private static string DescribeNearMissReturn(MethodInfo methodInfo)
   {
-    if (IsAsyncVoid(method))
+    if (IsAsyncVoid(methodInfo))
     {
       return "async void";
     }
 
-    if (method.IsGenericMethodDefinition && method.ReturnType == typeof(Task))
+    if (methodInfo.IsGenericMethodDefinition && methodInfo.ReturnType == typeof(Task))
     {
       return "open generic Task";
     }
 
-    return FormatReturnType(method.ReturnType);
+    return FormatReturnType(methodInfo.ReturnType);
   }
 
   private static string FormatReturnType(Type returnType)
@@ -194,10 +186,10 @@ public static partial class TestRunner
       return returnType.Name;
     }
 
-    Type definition = returnType.GetGenericTypeDefinition();
-    string name = definition == typeof(Task<>) ? "Task"
-      : definition == typeof(ValueTask<>) ? "ValueTask"
-      : definition.Name;
+    Type type = returnType.GetGenericTypeDefinition();
+    string name = type == typeof(Task<>) ? "Task"
+      : type == typeof(ValueTask<>) ? "ValueTask"
+      : type.Name;
     string arguments = string.Join(
       ", ",
       returnType.GetGenericArguments().Select(FormatReturnType));

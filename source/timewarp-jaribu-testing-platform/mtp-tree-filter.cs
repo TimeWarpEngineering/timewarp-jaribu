@@ -18,75 +18,61 @@ namespace TimeWarp.Jaribu.TestingPlatform;
 // uid. An empty list matches nothing. That compare stays in this assembly.
 #endregion
 
-/// <summary>
-/// Matches one reported case against the MTP execution filter.
-/// </summary>
 internal static class MtpTreeFilter
 {
-  /// <summary>Metadata key for a <see cref="TestTagAttribute"/> value.</summary>
   public const string TestTagKey = "TestTag";
 
-  /// <summary>Metadata key prefix for one <see cref="InputAttribute"/> argument.</summary>
   public const string ParameterKeyPrefix = "jaribu.parameter.";
 
-  /// <summary>
-  /// Returns whether <paramref name="filter"/> selects <paramref name="testCase"/>.
-  /// </summary>
-  public static bool Matches(Type testClass, ReportedTestCase testCase, ITestExecutionFilter filter)
+  public static bool Matches(Type type, ReportedTestCase reportedTestCase, ITestExecutionFilter testExecutionFilter)
   {
-    ArgumentNullException.ThrowIfNull(testClass);
-    ArgumentNullException.ThrowIfNull(filter);
+    ArgumentNullException.ThrowIfNull(type);
+    ArgumentNullException.ThrowIfNull(testExecutionFilter);
 
 #pragma warning disable TPEXP // TreeNodeFilter is experimental
-    return filter switch
+    return testExecutionFilter switch
     {
       NopFilter => true,
-      TestNodeUidListFilter uidFilter =>
-        uidFilter.TestNodeUids.Any(uid => string.Equals(uid.Value, testCase.Uid, StringComparison.Ordinal)),
-      TreeNodeFilter treeFilter =>
-        treeFilter.MatchesFilter(BuildPath(testClass, testCase.Method), BuildProperties(testClass, testCase)),
+      TestNodeUidListFilter testNodeUidListFilter =>
+        testNodeUidListFilter.TestNodeUids.Any(uid => string.Equals(uid.Value, reportedTestCase.Uid, StringComparison.Ordinal)),
+      TreeNodeFilter treeNodeFilter =>
+        treeNodeFilter.MatchesFilter(BuildPath(type, reportedTestCase.Method), BuildProperties(type, reportedTestCase)),
       _ => throw new NotSupportedException(
-        $"Unsupported MTP filter type '{filter.GetType().FullName}'.")
+        $"Unsupported MTP filter type '{testExecutionFilter.GetType().FullName}'.")
     };
 #pragma warning restore TPEXP
   }
 
-  /// <summary>
-  /// Builds <c>/Assembly/Namespace/Type/Method</c> for <paramref name="method"/>.
-  /// </summary>
-  public static string BuildPath(Type testClass, MethodInfo method)
+  public static string BuildPath(Type type, MethodInfo methodInfo)
   {
-    ArgumentNullException.ThrowIfNull(testClass);
-    ArgumentNullException.ThrowIfNull(method);
+    ArgumentNullException.ThrowIfNull(type);
+    ArgumentNullException.ThrowIfNull(methodInfo);
 
-    string assemblyName = testClass.Assembly.GetName().Name ?? string.Empty;
-    string namespaceName = testClass.Namespace ?? string.Empty;
+    string assemblyName = type.Assembly.GetName().Name ?? string.Empty;
+    string namespaceName = type.Namespace ?? string.Empty;
     return string.Concat(
       "/",
       EncodeSegment(assemblyName),
       "/",
       EncodeSegment(namespaceName),
       "/",
-      EncodeSegment(MtpNodeMetadata.MetadataTypeName(testClass)),
+      EncodeSegment(MtpNodeMetadata.MetadataTypeName(type)),
       "/",
-      EncodeSegment(method.Name));
+      EncodeSegment(methodInfo.Name));
   }
 
-  /// <summary>
-  /// Builds the property bag property filters evaluate for <paramref name="testCase"/>.
-  /// </summary>
-  public static PropertyBag BuildProperties(Type testClass, ReportedTestCase testCase)
+  public static PropertyBag BuildProperties(Type type, ReportedTestCase reportedTestCase)
   {
-    ArgumentNullException.ThrowIfNull(testClass);
+    ArgumentNullException.ThrowIfNull(type);
 
-    PropertyBag bag = new();
-    AddTags(bag, testClass);
-    AddTags(bag, testCase.Method);
+    PropertyBag propertyBag = new();
+    AddTags(propertyBag, type);
+    AddTags(propertyBag, reportedTestCase.Method);
 
-    IReadOnlyList<object?>? parameters = testCase.Parameters;
+    IReadOnlyList<object?>? parameters = reportedTestCase.Parameters;
     if (parameters is not { Count: > 0 })
     {
-      return bag;
+      return propertyBag;
     }
 
     for (int index = 0; index < parameters.Count; index++)
@@ -94,22 +80,22 @@ internal static class MtpTreeFilter
       string key = string.Concat(
         ParameterKeyPrefix,
         index.ToString(CultureInfo.InvariantCulture));
-      bag.Add(new TestMetadataProperty(key, MtpNodeMetadata.FormatParameter(parameters[index])));
+      propertyBag.Add(new TestMetadataProperty(key, MtpNodeMetadata.FormatParameter(parameters[index])));
     }
 
-    return bag;
+    return propertyBag;
   }
 
-  private static void AddTags(PropertyBag bag, MemberInfo member)
+  private static void AddTags(PropertyBag propertyBag, MemberInfo memberInfo)
   {
-    foreach (TestTagAttribute tag in member.GetCustomAttributes<TestTagAttribute>())
+    foreach (TestTagAttribute testTagAttribute in memberInfo.GetCustomAttributes<TestTagAttribute>())
     {
-      if (string.IsNullOrEmpty(tag.Tag))
+      if (string.IsNullOrEmpty(testTagAttribute.Tag))
       {
         continue;
       }
 
-      bag.Add(new TestMetadataProperty(TestTagKey, tag.Tag));
+      propertyBag.Add(new TestMetadataProperty(TestTagKey, testTagAttribute.Tag));
     }
   }
 

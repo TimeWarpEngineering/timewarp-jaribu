@@ -3,6 +3,12 @@
 // and concurrent begin/end.
 #endregion
 
+#region Design
+// Outer session so dispose happens on EndTestSessionAsync (not swallowed by
+// RunTestsAsyncCore when reporting test success).
+// The session already ended, or dispose failed after the instance was cleared.
+#endregion
+
 namespace TestRunner_;
 
 public partial class SessionFixture_Given_
@@ -15,13 +21,13 @@ public partial class SessionFixture_Given_
     TestRunner.RegisterSessionFixture<FailingCreateSessionFixture>();
     try
     {
-      SessionFixtureCollectingSink sink = new();
-      TestRunStats stats = await TestRunner.RunTestsAsync<UsesFailingCreateFixture>(sink);
+      SessionFixtureCollectingSink sessionFixtureCollectingSink = new();
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<UsesFailingCreateFixture>(sessionFixtureCollectingSink);
 
-      stats.Success.ShouldBeFalse();
-      stats.FailedCount.ShouldBeGreaterThanOrEqualTo(1);
+      testRunStats.Success.ShouldBeFalse();
+      testRunStats.FailedCount.ShouldBeGreaterThanOrEqualTo(1);
       FailingCreateSessionFixture.CreateCount.ShouldBe(1);
-      sink.Results.Any(r =>
+      sessionFixtureCollectingSink.Results.Any(r =>
         r.State == TestNodeState.Error &&
         r.Exception?.Message.Contains("create boom", StringComparison.Ordinal) == true).ShouldBeTrue();
     }
@@ -32,9 +38,6 @@ public partial class SessionFixture_Given_
     }
   }
 
-  /// <summary>
-  /// Failed CreateAsync must not be retried on a later GetAsync in the same session.
-  /// </summary>
   [Proves(typeof(TestRunner), nameof(TestRunner.BeginTestSession))]
   public static async Task CreateFailure_Should_BeStickyAcrossClassesInSession()
   {
@@ -43,15 +46,15 @@ public partial class SessionFixture_Given_
     TestRunner.RegisterSessionFixture<FailingCreateSessionFixture>();
     try
     {
-      SessionFixtureCollectingSink sink = new();
+      SessionFixtureCollectingSink sessionFixtureCollectingSink = new();
       TestRunner.BeginTestSession();
       try
       {
-        TestRunStats first = await TestRunner.RunTestsAsync<UsesFailingCreateFixture>(sink);
-        TestRunStats second = await TestRunner.RunTestsAsync<UsesFailingCreateFixtureB>(sink);
+        TestRunStats firstTestRunStats = await TestRunner.RunTestsAsync<UsesFailingCreateFixture>(sessionFixtureCollectingSink);
+        TestRunStats secondTestRunStats = await TestRunner.RunTestsAsync<UsesFailingCreateFixtureB>(sessionFixtureCollectingSink);
 
-        first.Success.ShouldBeFalse();
-        second.Success.ShouldBeFalse();
+        firstTestRunStats.Success.ShouldBeFalse();
+        secondTestRunStats.Success.ShouldBeFalse();
         FailingCreateSessionFixture.CreateCount.ShouldBe(1);
       }
       finally
@@ -74,16 +77,14 @@ public partial class SessionFixture_Given_
     TestRunner.RegisterSessionFixture<FailingDisposeSessionFixture>();
     try
     {
-      SessionFixtureCollectingSink sink = new();
-      InvalidOperationException? disposeEx = null;
+      SessionFixtureCollectingSink sessionFixtureCollectingSink = new();
+      InvalidOperationException? invalidOperationException = null;
 
-      // Outer session so dispose happens on EndTestSessionAsync (not swallowed by
-      // RunTestsAsyncCore when reporting test success).
       TestRunner.BeginTestSession();
       try
       {
-        TestRunStats stats = await TestRunner.RunTestsAsync<UsesFailingDisposeFixture>(sink);
-        stats.Success.ShouldBeTrue();
+        TestRunStats testRunStats = await TestRunner.RunTestsAsync<UsesFailingDisposeFixture>(sessionFixtureCollectingSink);
+        testRunStats.Success.ShouldBeTrue();
         FailingDisposeSessionFixture.CreateCount.ShouldBe(1);
         FailingDisposeSessionFixture.DisposeCount.ShouldBe(0);
       }
@@ -93,14 +94,14 @@ public partial class SessionFixture_Given_
         {
           await TestRunner.EndTestSessionAsync();
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException exInvalidOperationException)
         {
-          disposeEx = ex;
+          invalidOperationException = exInvalidOperationException;
         }
       }
 
-      disposeEx.ShouldNotBeNull();
-      disposeEx.Message.ShouldContain("DisposeAsync");
+      invalidOperationException.ShouldNotBeNull();
+      invalidOperationException.Message.ShouldContain("DisposeAsync");
       FailingDisposeSessionFixture.DisposeCount.ShouldBe(1);
     }
     finally
@@ -110,10 +111,6 @@ public partial class SessionFixture_Given_
     }
   }
 
-  /// <summary>
-  /// A CreateAsync completing after the session fully ended must not cache the
-  /// instance for a later session — the orphan is disposed and GetAsync throws.
-  /// </summary>
   [Proves(typeof(TestRunner), nameof(TestRunner.EndTestSessionAsync))]
   public static async Task SessionEndDuringCreate_Should_DisposeOrphanAndThrow()
   {
@@ -124,13 +121,13 @@ public partial class SessionFixture_Given_
     {
       TestRunner.BeginTestSession();
       Task<BlockedCreateSessionFixture> getTask = SessionFixture.GetAsync<BlockedCreateSessionFixture>();
-      await BlockedCreateSessionFixture.CreateStarted.Task;
+      await BlockedCreateSessionFixture.CreateStartedTaskCompletionSource.Task;
 
       await TestRunner.EndTestSessionAsync();
-      BlockedCreateSessionFixture.ReleaseCreate.SetResult();
+      BlockedCreateSessionFixture.ReleaseCreateTaskCompletionSource.SetResult();
 
-      InvalidOperationException ex = await Should.ThrowAsync<InvalidOperationException>(async () => await getTask);
-      ex.Message.ShouldContain("ended while");
+      InvalidOperationException invalidOperationException = await Should.ThrowAsync<InvalidOperationException>(async () => await getTask);
+      invalidOperationException.Message.ShouldContain("ended while");
       BlockedCreateSessionFixture.DisposeCount.ShouldBe(1);
     }
     finally
@@ -149,23 +146,23 @@ public partial class SessionFixture_Given_
     try
     {
       TestRunner.BeginTestSession();
-      SessionFixtureCollectingSink sink = new();
-      Task<TestRunStats> run = TestRunner.RunTestsAsync<UsesBlockedCreateFromBody>(sink);
-      await BlockedCreateSessionFixture.CreateStarted.Task.WaitAsync(TimeSpan.FromSeconds(2));
+      SessionFixtureCollectingSink sessionFixtureCollectingSink = new();
+      Task<TestRunStats> run = TestRunner.RunTestsAsync<UsesBlockedCreateFromBody>(sessionFixtureCollectingSink);
+      await BlockedCreateSessionFixture.CreateStartedTaskCompletionSource.Task.WaitAsync(TimeSpan.FromSeconds(2));
       await TestRunner.EndTestSessionAsync();
-      BlockedCreateSessionFixture.ReleaseCreate.TrySetResult();
-      TestRunStats stats = await run.WaitAsync(TimeSpan.FromSeconds(2));
+      BlockedCreateSessionFixture.ReleaseCreateTaskCompletionSource.TrySetResult();
+      TestRunStats testRunStats = await run.WaitAsync(TimeSpan.FromSeconds(2));
 
-      stats.Success.ShouldBeFalse();
-      TestNodeInfo node = sink.Results.Single(result => result.DisplayName == "OnlyTest");
-      node.State.ShouldBe(TestNodeState.Error);
-      node.Exception.ShouldBeOfType<InvalidOperationException>();
-      node.Exception.Message.ShouldContain("ended while");
+      testRunStats.Success.ShouldBeFalse();
+      TestNodeInfo testNodeInfo = sessionFixtureCollectingSink.Results.Single(result => result.DisplayName == "OnlyTest");
+      testNodeInfo.State.ShouldBe(TestNodeState.Error);
+      testNodeInfo.Exception.ShouldBeOfType<InvalidOperationException>();
+      testNodeInfo.Exception.Message.ShouldContain("ended while");
       BlockedCreateSessionFixture.DisposeCount.ShouldBe(1);
     }
     finally
     {
-      BlockedCreateSessionFixture.ReleaseCreate.TrySetResult();
+      BlockedCreateSessionFixture.ReleaseCreateTaskCompletionSource.TrySetResult();
       await EndLeftoverSessionAsync();
       TestRunner.ClearRegisteredSessionFixtures();
       BlockedCreateSessionFixture.Reset();
@@ -180,21 +177,21 @@ public partial class SessionFixture_Given_
     TestRunner.RegisterSessionFixture<FailingDisposeSessionFixture>();
     try
     {
-      SessionFixtureCollectingSink sink = new();
-      TestRunStats stats = await TestRunner.RunTestsAsync<UsesFailingDisposeFixture>(sink);
+      SessionFixtureCollectingSink sessionFixtureCollectingSink = new();
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<UsesFailingDisposeFixture>(sessionFixtureCollectingSink);
 
-      stats.Success.ShouldBeFalse();
-      stats.PassedCount.ShouldBe(1);
-      stats.FailedCount.ShouldBeGreaterThanOrEqualTo(1);
+      testRunStats.Success.ShouldBeFalse();
+      testRunStats.PassedCount.ShouldBe(1);
+      testRunStats.FailedCount.ShouldBeGreaterThanOrEqualTo(1);
       FailingDisposeSessionFixture.DisposeCount.ShouldBe(1);
 
-      TestNodeInfo body = sink.Results.Single(node => node.DisplayName == "OnlyTest");
-      body.State.ShouldBe(TestNodeState.Passed);
+      TestNodeInfo bodyTestNodeInfo = sessionFixtureCollectingSink.Results.Single(node => node.DisplayName == "OnlyTest");
+      bodyTestNodeInfo.State.ShouldBe(TestNodeState.Passed);
 
-      TestNodeInfo disposeNode = sink.Results.Single(node => node.DisplayName == "SessionFixtureDispose");
-      disposeNode.State.ShouldBe(TestNodeState.Failed);
-      disposeNode.Message.ShouldNotBeNull();
-      disposeNode.Message.ShouldContain("dispose boom");
+      TestNodeInfo disposeNodeTestNodeInfo = sessionFixtureCollectingSink.Results.Single(node => node.DisplayName == "SessionFixtureDispose");
+      disposeNodeTestNodeInfo.State.ShouldBe(TestNodeState.Failed);
+      disposeNodeTestNodeInfo.Message.ShouldNotBeNull();
+      disposeNodeTestNodeInfo.Message.ShouldContain("dispose boom");
     }
     finally
     {
@@ -232,15 +229,15 @@ public partial class SessionFixture_Given_
     TestRunner.RegisterSessionFixture<FailingDisposeSessionFixture>();
     try
     {
-      SessionFixtureCollectingSink sink = new();
-      TestRunStats stats = await TestRunner.RunTestsAsync<UsesFailingDisposeAndFailingBody>(sink);
+      SessionFixtureCollectingSink sessionFixtureCollectingSink = new();
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<UsesFailingDisposeAndFailingBody>(sessionFixtureCollectingSink);
 
-      stats.Success.ShouldBeFalse();
-      TestNodeInfo body = sink.Results.Single(node => node.DisplayName == "OnlyTest");
-      body.State.ShouldBe(TestNodeState.Failed);
-      body.Exception.ShouldBeOfType<ArgumentException>();
-      body.Exception.Message.ShouldBe("body boom");
-      sink.Results.Any(node => node.DisplayName == "SessionFixtureDispose").ShouldBeTrue();
+      testRunStats.Success.ShouldBeFalse();
+      TestNodeInfo testNodeInfo = sessionFixtureCollectingSink.Results.Single(node => node.DisplayName == "OnlyTest");
+      testNodeInfo.State.ShouldBe(TestNodeState.Failed);
+      testNodeInfo.Exception.ShouldBeOfType<ArgumentException>();
+      testNodeInfo.Exception.Message.ShouldBe("body boom");
+      sessionFixtureCollectingSink.Results.Any(node => node.DisplayName == "SessionFixtureDispose").ShouldBeTrue();
       FailingDisposeSessionFixture.DisposeCount.ShouldBe(1);
     }
     finally
@@ -259,9 +256,9 @@ public partial class SessionFixture_Given_
     TestRunner.RegisterSessionFixture<FailingDisposeSessionFixture>();
     try
     {
-      InvalidOperationException ex = await Should.ThrowAsync<InvalidOperationException>(
+      InvalidOperationException invalidOperationException = await Should.ThrowAsync<InvalidOperationException>(
         () => TestRunner.RunTestsAsync<UsesFailingDisposeFixture>(new SessionDisposeThrowingSink()));
-      ex.Message.ShouldContain("sink boom");
+      invalidOperationException.Message.ShouldContain("sink boom");
       FailingDisposeSessionFixture.DisposeCount.ShouldBe(1);
     }
     finally
@@ -313,19 +310,19 @@ public partial class SessionFixture_Given_
     {
       TestRunner.BeginTestSession();
       Task<BlockedCreateSessionFixture> getTask = SessionFixture.GetAsync<BlockedCreateSessionFixture>();
-      await BlockedCreateSessionFixture.CreateStarted.Task;
+      await BlockedCreateSessionFixture.CreateStartedTaskCompletionSource.Task;
 
       Task endTask = TestRunner.EndTestSessionAsync();
-      BlockedCreateSessionFixture.ReleaseCreate.TrySetResult();
+      BlockedCreateSessionFixture.ReleaseCreateTaskCompletionSource.TrySetResult();
       await endTask;
       try
       {
-        BlockedCreateSessionFixture fixture = await getTask;
-        fixture.ShouldNotBeNull();
+        BlockedCreateSessionFixture blockedCreateSessionFixture = await getTask;
+        blockedCreateSessionFixture.ShouldNotBeNull();
       }
-      catch (InvalidOperationException ex)
+      catch (InvalidOperationException invalidOperationException)
       {
-        ex.Message.ShouldContain("ended while");
+        invalidOperationException.Message.ShouldContain("ended while");
       }
 
       BlockedCreateSessionFixture.DisposeCount.ShouldBe(1);
@@ -333,7 +330,7 @@ public partial class SessionFixture_Given_
     }
     finally
     {
-      BlockedCreateSessionFixture.ReleaseCreate.TrySetResult();
+      BlockedCreateSessionFixture.ReleaseCreateTaskCompletionSource.TrySetResult();
       await EndLeftoverSessionAsync();
       TestRunner.ClearRegisteredSessionFixtures();
       BlockedCreateSessionFixture.Reset();
@@ -386,7 +383,6 @@ public partial class SessionFixture_Given_
     }
     catch (InvalidOperationException)
     {
-      // The session already ended, or dispose failed after the instance was cleared.
     }
   }
 }

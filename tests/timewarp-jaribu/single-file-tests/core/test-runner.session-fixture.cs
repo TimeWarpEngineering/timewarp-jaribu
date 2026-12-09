@@ -23,6 +23,8 @@
 // within the line cap. Single-file runs include those siblings.
 // Multi-class share uses BeginTestSession + two RunTestsAsync without mutating
 // global RegisteredTestClasses.
+
+// Should not throw after clear
 #endregion
 
 #if !JARIBU_MULTI
@@ -31,9 +33,6 @@ return await RunAllTests();
 
 namespace TestRunner_
 {
-  /// <summary>
-  /// Collects completed test nodes for session-fixture meta-test assertions.
-  /// </summary>
   sealed class SessionFixtureCollectingSink : ITestResultSink
   {
     public List<TestNodeInfo> Results { get; } = [];
@@ -51,9 +50,6 @@ namespace TestRunner_
     public Task OnRunCompletedAsync(TestRunStats stats, IReadOnlyList<TestNodeInfo> results) => Task.CompletedTask;
   }
 
-  /// <summary>
-  /// Throws from OnTestCompleted so a session dispose failure can be checked for masking.
-  /// </summary>
   sealed class SessionDisposeThrowingSink : ITestResultSink
   {
     public Task OnTestDiscoveredAsync(TestNodeInfo node) => Task.CompletedTask;
@@ -81,9 +77,9 @@ namespace TestRunner_
       try
       {
         TestRunner.RegisterSessionFixture<CountingSessionFixture>();
-        InvalidOperationException ex = Should.Throw<InvalidOperationException>(
+        InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>(
           TestRunner.RegisterSessionFixture<CountingSessionFixture>);
-        ex.Message.ShouldContain("already registered");
+        invalidOperationException.Message.ShouldContain("already registered");
       }
       finally
       {
@@ -99,9 +95,9 @@ namespace TestRunner_
       TestRunner.ClearRegisteredSessionFixtures();
       try
       {
-        InvalidOperationException ex = Should.Throw<InvalidOperationException>(
+        InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>(
           TestRunner.RegisterSessionFixture<MissingCreateAsyncFixture>);
-        ex.Message.ShouldContain("CreateAsync");
+        invalidOperationException.Message.ShouldContain("CreateAsync");
       }
       finally
       {
@@ -117,9 +113,9 @@ namespace TestRunner_
       TestRunner.ClearRegisteredSessionFixtures();
       try
       {
-        InvalidOperationException ex = Should.Throw<InvalidOperationException>(
+        InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>(
           TestRunner.RegisterSessionFixture<BadCreateAsyncSignatureFixture>);
-        ex.Message.ShouldContain("CreateAsync");
+        invalidOperationException.Message.ShouldContain("CreateAsync");
       }
       finally
       {
@@ -136,10 +132,10 @@ namespace TestRunner_
       TestRunner.BeginTestSession();
       try
       {
-        InvalidOperationException ex = await Should.ThrowAsync<InvalidOperationException>(
+        InvalidOperationException invalidOperationException = await Should.ThrowAsync<InvalidOperationException>(
           async () => await SessionFixture.GetAsync<CountingSessionFixture>());
-        ex.Message.ShouldContain("is not registered");
-        ex.Message.ShouldContain("RegisterSessionFixture");
+        invalidOperationException.Message.ShouldContain("is not registered");
+        invalidOperationException.Message.ShouldContain("RegisterSessionFixture");
       }
       finally
       {
@@ -159,9 +155,9 @@ namespace TestRunner_
       {
         _ = await SessionFixture.GetAsync<CountingSessionFixture>();
 
-        InvalidOperationException ex = Should.Throw<InvalidOperationException>(
+        InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>(
           TestRunner.ClearRegisteredSessionFixtures);
-        ex.Message.ShouldContain("live instance");
+        invalidOperationException.Message.ShouldContain("live instance");
       }
       finally
       {
@@ -179,7 +175,6 @@ namespace TestRunner_
       {
         TestRunner.RegisterSessionFixture<CountingSessionFixture>();
         TestRunner.ClearRegisteredSessionFixtures();
-        // Should not throw after clear
         TestRunner.RegisterSessionFixture<CountingSessionFixture>();
       }
       finally

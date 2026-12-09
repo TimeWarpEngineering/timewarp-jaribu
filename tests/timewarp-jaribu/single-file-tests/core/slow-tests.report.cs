@@ -63,9 +63,9 @@ namespace SlowTests_
 
     public static async Task EmptyFile_Should_ThrowInvalidOperation()
     {
-      InvalidOperationException exception = Should.Throw<InvalidOperationException>(
+      InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>(
         () => SlowTestReport.Read(string.Empty));
-      exception.Message.ShouldBe("Durations file is empty.");
+      invalidOperationException.Message.ShouldBe("Durations file is empty.");
       SlowTestReport.Read("""{"records":[]}""").Count.ShouldBe(0);
       await Task.CompletedTask;
     }
@@ -84,16 +84,16 @@ namespace SlowTests_
       request.ShouldContain("\"fieldContext\":\"attribute\"");
       request.ShouldContain("jaribu.test.case.index");
       request.ShouldContain("1000");
-      QueryParts durations = Query(request, "A");
-      durations.Filter.ShouldContain("jaribu.test.outcome = 'passed'");
-      durations.Order.ShouldBe("p50");
-      QueryParts failures = Query(request, "B");
-      failures.Filter.ShouldContain("jaribu.test.outcome IN ('failed', 'timed_out', 'error', 'cancelled')");
-      failures.Filter.ShouldNotContain("jaribu.test.outcome = 'passed'");
-      failures.Order.ShouldBe("failures");
-      QueryParts open = Query(SignozSlowTests.BuildRequestJson(1, 2, null), "A");
-      open.Filter.ShouldNotContain("jaribu.test.outcome =");
-      open.Order.ShouldBe("p50");
+      QueryParts durationsQueryParts = Query(request, "A");
+      durationsQueryParts.Filter.ShouldContain("jaribu.test.outcome = 'passed'");
+      durationsQueryParts.Order.ShouldBe("p50");
+      QueryParts failuresQueryParts = Query(request, "B");
+      failuresQueryParts.Filter.ShouldContain("jaribu.test.outcome IN ('failed', 'timed_out', 'error', 'cancelled')");
+      failuresQueryParts.Filter.ShouldNotContain("jaribu.test.outcome = 'passed'");
+      failuresQueryParts.Order.ShouldBe("failures");
+      QueryParts openQueryParts = Query(SignozSlowTests.BuildRequestJson(1, 2, null), "A");
+      openQueryParts.Filter.ShouldNotContain("jaribu.test.outcome =");
+      openQueryParts.Order.ShouldBe("p50");
 
       string fixture = File.ReadAllText(Path.Combine(
         FindRepoRoot(),
@@ -141,8 +141,8 @@ namespace SlowTests_
 
     private static QueryParts Query(string json, string name)
     {
-      using JsonDocument document = JsonDocument.Parse(json);
-      JsonElement queries = document.RootElement.GetProperty("compositeQuery").GetProperty("queries");
+      using JsonDocument jsonDocument = JsonDocument.Parse(json);
+      JsonElement queries = jsonDocument.RootElement.GetProperty("compositeQuery").GetProperty("queries");
       foreach (JsonElement query in queries.EnumerateArray())
       {
         JsonElement spec = query.GetProperty("spec");
@@ -175,15 +175,15 @@ namespace SlowTests_
 
     private static string FindRepoRoot()
     {
-      DirectoryInfo? directory = new(Directory.GetCurrentDirectory());
-      while (directory is not null)
+      DirectoryInfo? directoryInfo = new(Directory.GetCurrentDirectory());
+      while (directoryInfo is not null)
       {
-        if (File.Exists(Path.Combine(directory.FullName, "timewarp-jaribu.slnx")))
+        if (File.Exists(Path.Combine(directoryInfo.FullName, "timewarp-jaribu.slnx")))
         {
-          return directory.FullName;
+          return directoryInfo.FullName;
         }
 
-        directory = directory.Parent;
+        directoryInfo = directoryInfo.Parent;
       }
 
       throw new DirectoryNotFoundException("timewarp-jaribu.slnx was not found.");

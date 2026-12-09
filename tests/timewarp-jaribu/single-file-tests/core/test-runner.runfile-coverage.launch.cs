@@ -6,6 +6,8 @@
 // The fake records the command. A second directory named dotnet points at that
 // fake so manifest tests can hide the real dotnet-coverage without hiding the
 // SDK that compiles the probe.
+
+// The assertion already ran. A leftover temp directory is not a test failure.
 #endregion
 
 namespace TestRunner_;
@@ -18,40 +20,40 @@ public partial class RunfileCoverage_Given_
     [TestTag("windows")]
     public static async Task DotnetMuxer_Should_KeepTheEntryAssemblyOnTheRelaunch()
     {
-      using ProbeRun run = ProbeRun.Create();
+      using ProbeRun probeRun = ProbeRun.Create();
       string tool = await EnsureFakeToolAsync();
       string host = await EnsureMuxerHostAsync();
       string dotnet = FindDotnet();
-      TimeWarp.Amuru.CommandOutput output = await IsolateCoverage(
+      TimeWarp.Amuru.CommandOutput commandOutput = await IsolateCoverage(
           TimeWarp.Amuru.Shell.Builder(dotnet)
-            .WithArguments(host, run.Directory)
+            .WithArguments(host, probeRun.Directory)
             .WithWorkingDirectory(FindRepoRoot()),
-          run,
+          probeRun,
           tool)
         .CaptureAsync();
 
-      output.ExitCode.ShouldBe(0, output.Combined);
-      AssertOneLaunch(run);
-      AssertActiveChild(run);
-      string settingsPath = Path.Combine(run.Directory, RunfileCoverageOptions.SettingsFileName);
+      commandOutput.ExitCode.ShouldBe(0, commandOutput.Combined);
+      AssertOneLaunch(probeRun);
+      AssertActiveChild(probeRun);
+      string settingsPath = Path.Combine(probeRun.Directory, RunfileCoverageOptions.SettingsFileName);
       AssertCommand(
-        ReadCommand(run),
+        ReadCommand(probeRun),
         "collect",
         "-f",
         "cobertura",
         "-o",
-        Path.GetFullPath(Path.Combine(run.Directory, RunfileCoverageOptions.CoberturaFileName)),
+        Path.GetFullPath(Path.Combine(probeRun.Directory, RunfileCoverageOptions.CoberturaFileName)),
         "-s",
         Path.GetFullPath(settingsPath),
         "--",
         dotnet,
         Path.GetFullPath(host),
-        run.Directory);
+        probeRun.Directory);
     }
 
-    private static void AssertOneLaunch(ProbeRun run)
+    private static void AssertOneLaunch(ProbeRun probeRun)
     {
-      string log = File.ReadAllText(run.LogPath);
+      string log = File.ReadAllText(probeRun.LogPath);
       int launches = 0;
       foreach (string line in log.Split('\n'))
       {
@@ -66,7 +68,7 @@ public partial class RunfileCoverage_Given_
 
     private static async Task<string> EnsureFakeToolAsync()
     {
-      await BuildGate.WaitAsync();
+      await SemaphoreSlim.WaitAsync();
       try
       {
         if (FakeToolPath is not null && File.Exists(FakeToolPath))
@@ -76,8 +78,8 @@ public partial class RunfileCoverage_Given_
 
         string root = FindRepoRoot();
         string project = Path.Combine(root, "tests", "timewarp-jaribu", "coverage-tool-fake", "coverage-tool-fake.csproj");
-        TimeWarp.Amuru.CommandOutput build = await BuildReleaseAsync(root, project);
-        build.ExitCode.ShouldBe(0, build.Combined);
+        TimeWarp.Amuru.CommandOutput commandOutput = await BuildReleaseAsync(root, project);
+        commandOutput.ExitCode.ShouldBe(0, commandOutput.Combined);
 
         string built = Path.Combine(
           root,
@@ -93,14 +95,14 @@ public partial class RunfileCoverage_Given_
           built += ".exe";
         }
 
-        File.Exists(built).ShouldBeTrue(build.Combined);
+        File.Exists(built).ShouldBeTrue(commandOutput.Combined);
         FakeToolPath = built;
         FakeDotnetDirectory = LinkFakeDotnet(built);
         return built;
       }
       finally
       {
-        BuildGate.Release();
+        SemaphoreSlim.Release();
       }
     }
 
@@ -115,7 +117,7 @@ public partial class RunfileCoverage_Given_
         .CaptureAsync();
 
     private static Task<TimeWarp.Amuru.CommandOutput> RunProbeAsync(
-      ProbeRun run,
+      ProbeRun probeRun,
       string mode,
       string toolPath,
       string? probeExit,
@@ -128,17 +130,17 @@ public partial class RunfileCoverage_Given_
     {
       string root = FindRepoRoot();
       string probe = ProbePath();
-      List<string> arguments = ["run", probe, "--", mode, run.Directory];
+      List<string> arguments = ["run", probe, "--", mode, probeRun.Directory];
       if (passFilterAsArgument && moduleFilter is not null)
       {
         arguments.Add(moduleFilter);
       }
 
-      TimeWarp.Amuru.DotNetBuilder builder = TimeWarp.Amuru.DotNet.Builder()
+      TimeWarp.Amuru.DotNetBuilder dotNetBuilder = TimeWarp.Amuru.DotNet.Builder()
         .WithArguments([.. arguments])
         .WithWorkingDirectory(root)
         .WithEnvironmentVariable(RunfileCoverageOptions.ToolVariableName, toolPath)
-        .WithEnvironmentVariable("JARIBU_COVERAGE_FAKE_LOG", run.LogPath)
+        .WithEnvironmentVariable("JARIBU_COVERAGE_FAKE_LOG", probeRun.LogPath)
         .WithEnvironmentVariable(RunfileCoverageOptions.ActiveVariableName, "0")
         .WithEnvironmentVariable(RunfileCoverageOptions.VariableName, coverageVariable)
         .WithEnvironmentVariable("CORECLR_ENABLE_PROFILING", "0")
@@ -149,7 +151,7 @@ public partial class RunfileCoverage_Given_
         .WithEnvironmentVariable("CORECLR_PROFILER_PATH_ARM64", "0")
         .WithEnvironmentVariable(
           RunfileCoverageOptions.ResultsVariableName,
-          useResultsVariable ? run.Directory : "0")
+          useResultsVariable ? probeRun.Directory : "0")
         .WithEnvironmentVariable(
           RunfileCoverageOptions.ModuleFilterVariableName,
           useResultsVariable ? moduleFilter ?? "0" : "0")
@@ -162,20 +164,20 @@ public partial class RunfileCoverage_Given_
         .WithNoValidation()
         .WithTimeout(TimeSpan.FromMinutes(3));
 
-      return builder.CaptureAsync();
+      return dotNetBuilder.CaptureAsync();
     }
 
     private static string FindRepoRoot()
     {
-      DirectoryInfo? directory = new(Directory.GetCurrentDirectory());
-      while (directory is not null)
+      DirectoryInfo? directoryInfo = new(Directory.GetCurrentDirectory());
+      while (directoryInfo is not null)
       {
-        if (File.Exists(Path.Combine(directory.FullName, "timewarp-jaribu.slnx")))
+        if (File.Exists(Path.Combine(directoryInfo.FullName, "timewarp-jaribu.slnx")))
         {
-          return directory.FullName;
+          return directoryInfo.FullName;
         }
 
-        directory = directory.Parent;
+        directoryInfo = directoryInfo.Parent;
       }
 
       throw new InvalidOperationException(
@@ -194,18 +196,18 @@ public partial class RunfileCoverage_Given_
         "runfile-coverage-probe.cs");
     }
 
-    private static void AssertActiveChild(ProbeRun run)
+    private static void AssertActiveChild(ProbeRun probeRun)
     {
-      File.ReadAllLines(run.LogPath).ShouldContain("ACTIVE=1");
+      File.ReadAllLines(probeRun.LogPath).ShouldContain("ACTIVE=1");
     }
 
     private static void AssertRepositorySources(string settingsPath)
     {
-      System.Xml.Linq.XDocument document = System.Xml.Linq.XDocument.Load(settingsPath);
+      System.Xml.Linq.XDocument xDocument = System.Xml.Linq.XDocument.Load(settingsPath);
       System.Collections.Generic.List<string> sources = [];
-      foreach (System.Xml.Linq.XElement element in document.Descendants("Source"))
+      foreach (System.Xml.Linq.XElement xElement in xDocument.Descendants("Source"))
       {
-        sources.Add(element.Value);
+        sources.Add(xElement.Value);
       }
 
       sources.Count.ShouldBe(2);
@@ -240,12 +242,12 @@ public partial class RunfileCoverage_Given_
       sawMapped.ShouldBeTrue(string.Join(" | ", sources));
 
       System.Collections.Generic.List<string> includes = [];
-      foreach (System.Xml.Linq.XElement element in document.Descendants("ModulePath"))
+      foreach (System.Xml.Linq.XElement xElement in xDocument.Descendants("ModulePath"))
       {
-        if (element.Parent is System.Xml.Linq.XElement parent
-          && parent.Name.LocalName == "Include")
+        if (xElement.Parent is System.Xml.Linq.XElement parentXElement
+          && parentXElement.Name.LocalName == "Include")
         {
-          includes.Add(element.Value);
+          includes.Add(xElement.Value);
         }
       }
 
@@ -285,9 +287,9 @@ public partial class RunfileCoverage_Given_
       return false;
     }
 
-    private static string[] ReadCommand(ProbeRun run)
+    private static string[] ReadCommand(ProbeRun probeRun)
     {
-      return ReadCommand(run.LogPath);
+      return ReadCommand(probeRun.LogPath);
     }
 
     private static string[] ReadCommand(string logPath)
@@ -311,7 +313,7 @@ public partial class RunfileCoverage_Given_
 
     private static async Task<string> EnsureMuxerHostAsync()
     {
-      await BuildGate.WaitAsync();
+      await SemaphoreSlim.WaitAsync();
       try
       {
         if (MuxerHostPath is not null && File.Exists(MuxerHostPath))
@@ -326,8 +328,8 @@ public partial class RunfileCoverage_Given_
           "timewarp-jaribu",
           "coverage-muxer-host",
           "coverage-muxer-host.csproj");
-        TimeWarp.Amuru.CommandOutput build = await BuildReleaseAsync(root, project);
-        build.ExitCode.ShouldBe(0, build.Combined);
+        TimeWarp.Amuru.CommandOutput commandOutput = await BuildReleaseAsync(root, project);
+        commandOutput.ExitCode.ShouldBe(0, commandOutput.Combined);
 
         string built = Path.Combine(
           root,
@@ -338,27 +340,27 @@ public partial class RunfileCoverage_Given_
           "Release",
           "net11.0",
           "coverage-muxer-host.dll");
-        File.Exists(built).ShouldBeTrue(build.Combined);
+        File.Exists(built).ShouldBeTrue(commandOutput.Combined);
         MuxerHostPath = built;
         return built;
       }
       finally
       {
-        BuildGate.Release();
+        SemaphoreSlim.Release();
       }
     }
 
     private static TimeWarp.Amuru.ShellBuilder IsolateCoverage(
-      TimeWarp.Amuru.ShellBuilder builder,
-      ProbeRun run,
+      TimeWarp.Amuru.ShellBuilder shellBuilder,
+      ProbeRun probeRun,
       string? toolPath,
       bool staticInstrumentation = false)
     {
-      return builder
+      return shellBuilder
         .WithEnvironmentVariable(
           RunfileCoverageOptions.ToolVariableName,
           toolPath ?? string.Empty)
-        .WithEnvironmentVariable("JARIBU_COVERAGE_FAKE_LOG", run.LogPath)
+        .WithEnvironmentVariable("JARIBU_COVERAGE_FAKE_LOG", probeRun.LogPath)
         .WithEnvironmentVariable(RunfileCoverageOptions.ActiveVariableName, "0")
         .WithEnvironmentVariable(RunfileCoverageOptions.VariableName, "0")
         .WithEnvironmentVariable("CORECLR_ENABLE_PROFILING", "0")
@@ -402,7 +404,6 @@ public partial class RunfileCoverage_Given_
         }
         catch (IOException)
         {
-          // The assertion already ran. A leftover temp directory is not a test failure.
         }
       }
     }

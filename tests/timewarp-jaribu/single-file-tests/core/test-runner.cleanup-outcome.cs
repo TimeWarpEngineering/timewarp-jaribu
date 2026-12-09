@@ -11,6 +11,8 @@
 // so the failing fixtures are not top-level CI tests.
 // An async body failure is Failed, the same as a synchronous one.
 // A passing body becomes Error, and its message starts with CleanUp.
+
+// Awaited async exceptions are Failed. CleanUp must not replace that state or exception.
 #endregion
 
 #if !JARIBU_MULTI
@@ -45,74 +47,73 @@ namespace TestRunner_
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task BodyFailure_Should_KeepBodyExceptionWhenCleanUpThrows()
     {
-      CleanupOutcomeCollectingSink sink = new();
-      TestRunStats stats = await TestRunner.RunTestsAsync<CleanupOutcomeBodyFailFixture>(sink);
+      CleanupOutcomeCollectingSink cleanupOutcomeCollectingSink = new();
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<CleanupOutcomeBodyFailFixture>(cleanupOutcomeCollectingSink);
 
-      stats.Success.ShouldBeFalse();
-      stats.FailedCount.ShouldBe(1);
+      testRunStats.Success.ShouldBeFalse();
+      testRunStats.FailedCount.ShouldBe(1);
 
-      TestNodeInfo node = sink.Results.Single();
-      // Awaited async exceptions are Failed. CleanUp must not replace that state or exception.
-      node.State.ShouldBe(TestNodeState.Failed);
-      node.Exception.ShouldBeOfType<ArgumentException>();
-      node.Exception.Message.ShouldBe("body boom");
-      node.Message.ShouldNotBeNull();
-      node.Message.ShouldContain("body boom");
-      node.Message.ShouldContain("cleanup boom");
+      TestNodeInfo testNodeInfo = cleanupOutcomeCollectingSink.Results.Single();
+      testNodeInfo.State.ShouldBe(TestNodeState.Failed);
+      testNodeInfo.Exception.ShouldBeOfType<ArgumentException>();
+      testNodeInfo.Exception.Message.ShouldBe("body boom");
+      testNodeInfo.Message.ShouldNotBeNull();
+      testNodeInfo.Message.ShouldContain("body boom");
+      testNodeInfo.Message.ShouldContain("cleanup boom");
     }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task Timeout_Should_StayTimeoutWhenCleanUpThrows()
     {
       CleanupOutcomeTimeoutFixture.CleanUpCount = 0;
-      CleanupOutcomeCollectingSink sink = new();
-      TestRunStats stats = await TestRunner.RunTestsAsync<CleanupOutcomeTimeoutFixture>(sink);
+      CleanupOutcomeCollectingSink cleanupOutcomeCollectingSink = new();
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<CleanupOutcomeTimeoutFixture>(cleanupOutcomeCollectingSink);
 
-      stats.Success.ShouldBeFalse();
-      stats.FailedCount.ShouldBe(1);
+      testRunStats.Success.ShouldBeFalse();
+      testRunStats.FailedCount.ShouldBe(1);
       CleanupOutcomeTimeoutFixture.CleanUpCount.ShouldBe(1);
 
-      TestNodeInfo node = sink.Results.Single();
-      node.State.ShouldBe(TestNodeState.Timeout);
-      node.Exception.ShouldBeOfType<TimeoutException>();
-      node.Message.ShouldNotBeNull();
-      node.Message.ShouldContain("Timeout");
-      node.Message.ShouldContain("cleanup boom");
+      TestNodeInfo testNodeInfo = cleanupOutcomeCollectingSink.Results.Single();
+      testNodeInfo.State.ShouldBe(TestNodeState.Timeout);
+      testNodeInfo.Exception.ShouldBeOfType<TimeoutException>();
+      testNodeInfo.Message.ShouldNotBeNull();
+      testNodeInfo.Message.ShouldContain("Timeout");
+      testNodeInfo.Message.ShouldContain("cleanup boom");
     }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task SyncBodyFailure_Should_StayFailedWhenCleanUpThrows()
     {
-      CleanupOutcomeCollectingSink sink = new();
-      TestRunStats stats = await TestRunner.RunTestsAsync<CleanupOutcomeSyncFailFixture>(sink);
+      CleanupOutcomeCollectingSink cleanupOutcomeCollectingSink = new();
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<CleanupOutcomeSyncFailFixture>(cleanupOutcomeCollectingSink);
 
-      stats.Success.ShouldBeFalse();
-      stats.FailedCount.ShouldBe(1);
+      testRunStats.Success.ShouldBeFalse();
+      testRunStats.FailedCount.ShouldBe(1);
 
-      TestNodeInfo node = sink.Results.Single();
-      node.State.ShouldBe(TestNodeState.Failed);
-      node.Exception.ShouldBeOfType<ArgumentException>();
-      node.Exception.Message.ShouldBe("body boom");
-      node.Message.ShouldNotBeNull();
-      node.Message.ShouldContain("cleanup boom");
+      TestNodeInfo testNodeInfo = cleanupOutcomeCollectingSink.Results.Single();
+      testNodeInfo.State.ShouldBe(TestNodeState.Failed);
+      testNodeInfo.Exception.ShouldBeOfType<ArgumentException>();
+      testNodeInfo.Exception.Message.ShouldBe("body boom");
+      testNodeInfo.Message.ShouldNotBeNull();
+      testNodeInfo.Message.ShouldContain("cleanup boom");
     }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task PassingBody_Should_BecomeErrorWhenCleanUpThrows()
     {
-      CleanupOutcomeCollectingSink sink = new();
-      TestRunStats stats = await TestRunner.RunTestsAsync<CleanupOutcomePassFixture>(sink);
+      CleanupOutcomeCollectingSink cleanupOutcomeCollectingSink = new();
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<CleanupOutcomePassFixture>(cleanupOutcomeCollectingSink);
 
-      stats.Success.ShouldBeFalse();
-      stats.FailedCount.ShouldBe(1);
+      testRunStats.Success.ShouldBeFalse();
+      testRunStats.FailedCount.ShouldBe(1);
 
-      TestNodeInfo node = sink.Results.Single();
-      node.State.ShouldBe(TestNodeState.Error);
-      node.Exception.ShouldBeOfType<InvalidOperationException>();
-      node.Exception.Message.ShouldBe("cleanup boom");
-      node.Message.ShouldNotBeNull();
-      node.Message.ShouldStartWith("CleanUp ");
-      node.Message.ShouldContain("cleanup boom");
+      TestNodeInfo testNodeInfo = cleanupOutcomeCollectingSink.Results.Single();
+      testNodeInfo.State.ShouldBe(TestNodeState.Error);
+      testNodeInfo.Exception.ShouldBeOfType<InvalidOperationException>();
+      testNodeInfo.Exception.Message.ShouldBe("cleanup boom");
+      testNodeInfo.Message.ShouldNotBeNull();
+      testNodeInfo.Message.ShouldStartWith("CleanUp ");
+      testNodeInfo.Message.ShouldContain("cleanup boom");
     }
   }
 

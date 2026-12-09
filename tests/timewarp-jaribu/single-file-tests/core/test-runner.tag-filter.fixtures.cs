@@ -9,7 +9,6 @@
 
 namespace TestRunner_;
 
-  /// <summary>Methods for an any-of include filter. No class tag.</summary>
   public class TagFilterIncludeFixture
   {
     public static int CiRuns;
@@ -53,7 +52,6 @@ namespace TestRunner_;
     }
   }
 
-  /// <summary>Methods for an any-of exclude filter.</summary>
   public class TagFilterExcludeFixture
   {
     public static int SlowRuns;
@@ -88,7 +86,6 @@ namespace TestRunner_;
     }
   }
 
-  /// <summary>One method carries both the include tag and the exclude tag.</summary>
   public class TagFilterBothFixture
   {
     public static int SmokeRuns;
@@ -125,7 +122,6 @@ namespace TestRunner_;
     }
   }
 
-  /// <summary>Class exclude applies to every method, including an input row.</summary>
   [TestTag("slow")]
   public class TagFilterClassExcludeFixture
   {
@@ -160,7 +156,6 @@ namespace TestRunner_;
     }
   }
 
-  /// <summary>Class include matches any of the requested tags.</summary>
   [TestTag("ci")]
   public class TagFilterClassIncludeFixture
   {
@@ -187,7 +182,6 @@ namespace TestRunner_;
     }
   }
 
-  /// <summary>Nested runs must ignore an environment exclude of this tag.</summary>
   public class TagFilterNestedFixture
   {
     public static int SlowRuns;

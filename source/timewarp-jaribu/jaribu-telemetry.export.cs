@@ -21,14 +21,10 @@ public static partial class JaribuTelemetry
   private const int FlushTimeoutMilliseconds = 10000;
 
   private static readonly object Gate = new();
-  private static readonly AsyncLocal<int> RunDepth = new();
+  private static readonly AsyncLocal<int> AsyncLocal = new();
   private static int ProviderState;
-  private static TracerProvider? Provider;
+  private static TracerProvider? TracerProvider;
 
-  /// <summary>
-  /// Opens one export scope. Nested class runs flush once when the returned scope is disposed.
-  /// </summary>
-  /// <returns>A scope whose dispose flushes the exporter, including after a failed run.</returns>
   public static IDisposable BeginRun()
   {
     EnterRun();
@@ -37,24 +33,24 @@ public static partial class JaribuTelemetry
 
   internal static void EnterRun()
   {
-    if (RunDepth.Value == 0)
+    if (AsyncLocal.Value == 0)
     {
       JaribuDurations.BeginOuter();
     }
 
     EnsureStarted();
-    RunDepth.Value++;
+    AsyncLocal.Value++;
   }
 
   internal static void ExitRun()
   {
-    int depth = RunDepth.Value - 1;
+    int depth = AsyncLocal.Value - 1;
     if (depth < 0)
     {
       depth = 0;
     }
 
-    RunDepth.Value = depth;
+    AsyncLocal.Value = depth;
     if (depth == 0)
     {
       JaribuDurations.EndOuter();
@@ -62,16 +58,16 @@ public static partial class JaribuTelemetry
     }
   }
 
-  internal static ShellBuilder ApplyTraceContext(ShellBuilder builder)
+  internal static ShellBuilder ApplyTraceContext(ShellBuilder shellBuilder)
   {
-    ArgumentNullException.ThrowIfNull(builder);
+    ArgumentNullException.ThrowIfNull(shellBuilder);
     string? traceparent = CurrentTraceParent();
     if (traceparent is null)
     {
-      return builder;
+      return shellBuilder;
     }
 
-    builder = builder.WithEnvironmentVariable("TRACEPARENT", traceparent);
+    shellBuilder = shellBuilder.WithEnvironmentVariable("TRACEPARENT", traceparent);
     string? tracestate = Activity.Current?.TraceStateString;
     if (string.IsNullOrEmpty(tracestate))
     {
@@ -80,10 +76,10 @@ public static partial class JaribuTelemetry
 
     if (!string.IsNullOrEmpty(tracestate))
     {
-      builder = builder.WithEnvironmentVariable("TRACESTATE", tracestate);
+      shellBuilder = shellBuilder.WithEnvironmentVariable("TRACESTATE", tracestate);
     }
 
-    return builder;
+    return shellBuilder;
   }
 
   private static void EnsureStarted()
@@ -106,7 +102,7 @@ public static partial class JaribuTelemetry
           string? endpoint = Environment.GetEnvironmentVariable("OTEL_EXPORTER_OTLP_ENDPOINT");
           if (!string.IsNullOrWhiteSpace(endpoint))
           {
-            Provider = BuildProvider();
+            TracerProvider = BuildProvider();
             AppDomain.CurrentDomain.ProcessExit += OnProcessExit;
           }
         },
@@ -118,23 +114,23 @@ public static partial class JaribuTelemetry
 
   private static TracerProvider BuildProvider()
   {
-    ResourceBuilder resource = ResourceBuilder.CreateDefault();
+    ResourceBuilder resourceBuilder = ResourceBuilder.CreateDefault();
     if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("OTEL_SERVICE_NAME")))
     {
-      resource = resource.AddService(ActivitySourceName);
+      resourceBuilder = resourceBuilder.AddService(ActivitySourceName);
     }
 
     return Sdk.CreateTracerProviderBuilder()
       .AddSource(ActivitySourceName)
-      .SetResourceBuilder(resource)
+      .SetResourceBuilder(resourceBuilder)
       .AddOtlpExporter()
       .Build();
   }
 
   private static void Flush()
   {
-    TracerProvider? provider = Provider;
-    if (provider is null)
+    TracerProvider? tracerProvider = TracerProvider;
+    if (tracerProvider is null)
     {
       return;
     }
@@ -142,7 +138,7 @@ public static partial class JaribuTelemetry
     lock (Gate)
     {
       RunExporter(
-        () => provider.ForceFlush(FlushTimeoutMilliseconds),
+        () => tracerProvider.ForceFlush(FlushTimeoutMilliseconds),
         "did not flush spans");
     }
   }
@@ -153,33 +149,33 @@ public static partial class JaribuTelemetry
     {
       action();
     }
-    catch (ArgumentException exception)
+    catch (ArgumentException argumentException)
     {
-      ReportExporter(failure, exception);
+      ReportExporter(failure, argumentException);
     }
-    catch (FormatException exception)
+    catch (FormatException formatException)
     {
-      ReportExporter(failure, exception);
+      ReportExporter(failure, formatException);
     }
-    catch (IOException exception)
+    catch (IOException iOException)
     {
-      ReportExporter(failure, exception);
+      ReportExporter(failure, iOException);
     }
-    catch (InvalidOperationException exception)
+    catch (InvalidOperationException invalidOperationException)
     {
-      ReportExporter(failure, exception);
+      ReportExporter(failure, invalidOperationException);
     }
-    catch (NotSupportedException exception)
+    catch (NotSupportedException notSupportedException)
     {
-      ReportExporter(failure, exception);
+      ReportExporter(failure, notSupportedException);
     }
-    catch (System.Net.Http.HttpRequestException exception)
+    catch (System.Net.Http.HttpRequestException httpRequestException)
     {
-      ReportExporter(failure, exception);
+      ReportExporter(failure, httpRequestException);
     }
-    catch (TimeoutException exception)
+    catch (TimeoutException timeoutException)
     {
-      ReportExporter(failure, exception);
+      ReportExporter(failure, timeoutException);
     }
   }
 
@@ -188,13 +184,13 @@ public static partial class JaribuTelemetry
     Trace.TraceError("TimeWarp.Jaribu {0}: {1}", failure, exception.Message);
   }
 
-  private static void OnProcessExit(object? sender, EventArgs args)
+  private static void OnProcessExit(object? sender, EventArgs eventArgs)
   {
     Flush();
     lock (Gate)
     {
-      Provider?.Dispose();
-      Provider = null;
+      TracerProvider?.Dispose();
+      TracerProvider = null;
     }
   }
 
@@ -213,15 +209,15 @@ public static partial class JaribuTelemetry
 
   private static string? CurrentTraceParent()
   {
-    Activity? current = Activity.Current;
-    if (current is not null && current.TraceId != default && current.SpanId != default)
+    Activity? activity = Activity.Current;
+    if (activity is not null && activity.TraceId != default && activity.SpanId != default)
     {
-      string flags = current.ActivityTraceFlags.HasFlag(ActivityTraceFlags.Recorded) ? "01" : "00";
+      string flags = activity.ActivityTraceFlags.HasFlag(ActivityTraceFlags.Recorded) ? "01" : "00";
       return string.Concat(
         "00-",
-        current.TraceId.ToHexString(),
+        activity.TraceId.ToHexString(),
         "-",
-        current.SpanId.ToHexString(),
+        activity.SpanId.ToHexString(),
         "-",
         flags);
     }
@@ -232,12 +228,12 @@ public static partial class JaribuTelemetry
       return null;
     }
 
-    if (!ActivityContext.TryParse(traceparent, null, isRemote: true, out ActivityContext parsed))
+    if (!ActivityContext.TryParse(traceparent, null, isRemote: true, out ActivityContext activityContext))
     {
       return null;
     }
 
-    if (parsed.TraceId == default || parsed.SpanId == default)
+    if (activityContext.TraceId == default || activityContext.SpanId == default)
     {
       return null;
     }

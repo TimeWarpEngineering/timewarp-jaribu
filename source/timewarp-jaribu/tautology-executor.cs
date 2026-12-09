@@ -13,62 +13,59 @@ namespace TimeWarp.Jaribu;
 // KnownTautology skips the break and is not a strict failure.
 // An assembly with no instrumentation marker and no hits is a warning, and strict
 // mode fails the run. It is not reported as zero coverage.
+
+// A broken runner method can throw outside the test body. That still kills the attempt.
 #endregion
 
-/// <summary>Coverage collection and prove-mode attempts for one test case.</summary>
 internal static class TautologyExecutor
 {
-  /// <summary>
-  /// Runs <paramref name="runOnce"/> under <paramref name="options"/> and returns the node to publish.
-  /// Options that are off delegate to a single attempt.
-  /// </summary>
   public static async Task<TestNodeInfo> RunAsync(
     Func<CancellationToken, Task<TestNodeInfo>> runOnce,
-    MethodInfo method,
-    TautologyOptions options,
+    MethodInfo methodInfo,
+    TautologyOptions tautologyOptions,
     CancellationToken cancellationToken)
   {
     ArgumentNullException.ThrowIfNull(runOnce);
-    ArgumentNullException.ThrowIfNull(method);
-    ArgumentNullException.ThrowIfNull(options);
-    if (!options.Enabled)
+    ArgumentNullException.ThrowIfNull(methodInfo);
+    ArgumentNullException.ThrowIfNull(tautologyOptions);
+    if (!tautologyOptions.Enabled)
     {
       return await runOnce(cancellationToken).ConfigureAwait(false);
     }
 
-    (TestNodeInfo baseline, IReadOnlyList<TautologyProbe.Hit> hits) = await AttemptAsync(
+    (TestNodeInfo baselineTestNodeInfo, IReadOnlyList<TautologyProbe.Hit> hits) = await AttemptAsync(
       runOnce,
-      method,
+      methodInfo,
       brokenPrefixes: null,
       cancellationToken).ConfigureAwait(false);
-    List<TautologyProbe.Hit> production = ProductionHits(hits, method);
+    List<TautologyProbe.Hit> production = ProductionHits(hits, methodInfo);
     int covered = DistinctCount(production);
-    string location = TautologyLocation.Format(method);
-    double seconds = Seconds(baseline);
-    TestRunner.MethodMetadata metadata = TestRunner.GetMethodMetadata(method);
-    KnownTautologyAttribute? known = metadata.KnownTautology;
-    ProvesAttribute[] explicitClaims = metadata.Proves();
+    string location = TautologyLocation.Format(methodInfo);
+    double seconds = Seconds(baselineTestNodeInfo);
+    TestRunner.MethodMetadata methodMetadata = TestRunner.GetMethodMetadata(methodInfo);
+    KnownTautologyAttribute? knownTautologyAttribute = methodMetadata.CurrentKnownTautologyAttribute;
+    ProvesAttribute[] explicitClaims = methodMetadata.Proves();
     bool instrumented = TautologyProbe.AnyInstrumented();
 
-    if (known is not null)
+    if (knownTautologyAttribute is not null)
     {
-      TautologyFinding knownFinding = Score(
-        baseline,
+      TautologyFinding tautologyFinding = Score(
+        baselineTestNodeInfo,
         "known",
-        known.Reason,
+        knownTautologyAttribute.Reason,
         location,
         covered,
         proven: 0,
         seconds,
         violation: false,
         known: true);
-      return baseline with { Tautology = knownFinding };
+      return baselineTestNodeInfo with { Tautology = tautologyFinding };
     }
 
     if (!instrumented && covered == 0)
     {
-      TautologyFinding missing = Score(
-        baseline,
+      TautologyFinding tautologyFinding = Score(
+        baselineTestNodeInfo,
         "instrumentation",
         "Per-test coverage needs JaribuInstrument=true on the production project. That project references TimeWarp.Jaribu with PrivateAssets=\"all\", or it sets JaribuProbeAssembly.",
         location,
@@ -77,13 +74,13 @@ internal static class TautologyExecutor
         seconds,
         violation: true,
         known: false);
-      return Finish(baseline, missing, options);
+      return Finish(baselineTestNodeInfo, tautologyFinding, tautologyOptions);
     }
 
-    if (baseline.State != TestNodeState.Passed)
+    if (baselineTestNodeInfo.State != TestNodeState.Passed)
     {
-      TautologyFinding failed = Score(
-        baseline,
+      TautologyFinding tautologyFinding = Score(
+        baselineTestNodeInfo,
         "failed",
         "The test failed before a claim was broken.",
         location,
@@ -92,42 +89,42 @@ internal static class TautologyExecutor
         seconds,
         violation: false,
         known: false);
-      return baseline with { Tautology = failed };
+      return baselineTestNodeInfo with { Tautology = tautologyFinding };
     }
 
-    bool missingClaim = options.RequireClaims && explicitClaims.Length == 0;
+    bool missingClaim = tautologyOptions.RequireClaims && explicitClaims.Length == 0;
     if (covered == 0)
     {
       string reason = missingClaim
         ? "Missing [Proves] claim. Zero production methods covered."
         : "Zero production methods covered.";
       return Finish(
-        baseline,
-        Score(baseline, "coverage", reason, location, 0, 0, seconds, violation: true, known: false),
-        options);
+        baselineTestNodeInfo,
+        Score(baselineTestNodeInfo, "coverage", reason, location, 0, 0, seconds, violation: true, known: false),
+        tautologyOptions);
     }
 
-    if (!options.Prove)
+    if (!tautologyOptions.Prove)
     {
       string reason = missingClaim
         ? "Missing [Proves] claim. Covered " + covered.ToString(CultureInfo.InvariantCulture) + " production methods."
         : "Covered " + covered.ToString(CultureInfo.InvariantCulture) + " production methods.";
       string rule = missingClaim ? "claim" : "coverage";
       return Finish(
-        baseline,
-        Score(baseline, rule, reason, location, covered, 0, seconds, missingClaim, known: false),
-        options);
+        baselineTestNodeInfo,
+        Score(baselineTestNodeInfo, rule, reason, location, covered, 0, seconds, missingClaim, known: false),
+        tautologyOptions);
     }
 
     List<TautologyClaim> claims = [];
     List<string> unresolved = [];
     if (explicitClaims.Length > 0)
     {
-      foreach (ProvesAttribute proves in explicitClaims)
+      foreach (ProvesAttribute provesAttribute in explicitClaims)
       {
-        if (TautologyClaim.TryFrom(proves.Type, proves.MethodName, out TautologyClaim claim, out string error))
+        if (TautologyClaim.TryFrom(provesAttribute.Type, provesAttribute.MethodName, out TautologyClaim currentTautologyClaim, out string error))
         {
-          claims.Add(claim);
+          claims.Add(currentTautologyClaim);
         }
         else
         {
@@ -136,9 +133,9 @@ internal static class TautologyExecutor
       }
     }
     else if (!missingClaim && TautologyInference.InferToken(production) is string inferredToken &&
-             TautologyClaim.FromToken(inferredToken) is TautologyClaim inferred)
+             TautologyClaim.FromToken(inferredToken) is TautologyClaim tautologyClaim)
     {
-      claims.Add(inferred);
+      claims.Add(tautologyClaim);
     }
 
     if (claims.Count == 0)
@@ -147,9 +144,9 @@ internal static class TautologyExecutor
         ? string.Join(" ", unresolved)
         : "Missing [Proves] claim.";
       return Finish(
-        baseline,
+        baselineTestNodeInfo,
         Score(
-          baseline,
+          baselineTestNodeInfo,
           "claim",
           reason,
           location,
@@ -158,45 +155,45 @@ internal static class TautologyExecutor
           seconds,
           violation: true,
           known: false),
-        options);
+        tautologyOptions);
     }
 
     int proven = 0;
     List<string> unproven = [.. unresolved];
-    TestNodeInfo reported = baseline;
-    foreach (TautologyClaim claim in claims)
+    TestNodeInfo reportedTestNodeInfo = baselineTestNodeInfo;
+    foreach (TautologyClaim currentTautologyClaim in claims)
     {
       if (cancellationToken.IsCancellationRequested)
       {
         break;
       }
 
-      (TestNodeInfo broken, _) = await AttemptAsync(
+      (TestNodeInfo brokenTestNodeInfo, _) = await AttemptAsync(
         runOnce,
-        method,
-        claim.Prefixes,
+        methodInfo,
+        currentTautologyClaim.Prefixes,
         cancellationToken).ConfigureAwait(false);
-      seconds += Seconds(broken);
-      if (!TestRunStats.IsFailingState(broken.State))
+      seconds += Seconds(brokenTestNodeInfo);
+      if (!TestRunStats.IsFailingState(brokenTestNodeInfo.State))
       {
-        unproven.Add(claim.Display);
+        unproven.Add(currentTautologyClaim.Display);
         continue;
       }
 
-      (TestNodeInfo restored, _) = await AttemptAsync(
+      (TestNodeInfo restoredTestNodeInfo, _) = await AttemptAsync(
         runOnce,
-        method,
+        methodInfo,
         brokenPrefixes: null,
         cancellationToken).ConfigureAwait(false);
-      seconds += Seconds(restored);
-      if (restored.State != TestNodeState.Passed)
+      seconds += Seconds(restoredTestNodeInfo);
+      if (restoredTestNodeInfo.State != TestNodeState.Passed)
       {
-        unproven.Add(claim.Display + " (restore failed)");
+        unproven.Add(currentTautologyClaim.Display + " (restore failed)");
         continue;
       }
 
       proven++;
-      reported = restored;
+      reportedTestNodeInfo = restoredTestNodeInfo;
     }
 
     bool inferredClaim = explicitClaims.Length == 0;
@@ -210,18 +207,18 @@ internal static class TautologyExecutor
       }
 
       return Finish(
-        reported,
-        Score(reported, claimRule, reason, location, covered, proven, seconds, violation: true, known: false),
-        options);
+        reportedTestNodeInfo,
+        Score(reportedTestNodeInfo, claimRule, reason, location, covered, proven, seconds, violation: true, known: false),
+        tautologyOptions);
     }
 
     string proved = "Proved " + proven.ToString(CultureInfo.InvariantCulture) + " claim(s).";
     if (missingClaim)
     {
       return Finish(
-        reported,
+        reportedTestNodeInfo,
         Score(
-          reported,
+          reportedTestNodeInfo,
           "claim",
           "Missing [Proves] claim. " + proved,
           location,
@@ -230,18 +227,18 @@ internal static class TautologyExecutor
           seconds,
           violation: true,
           known: false),
-        options);
+        tautologyOptions);
     }
 
     return Finish(
-      reported,
-      Score(reported, claimRule, proved, location, covered, proven, seconds, violation: false, known: false),
-      options);
+      reportedTestNodeInfo,
+      Score(reportedTestNodeInfo, claimRule, proved, location, covered, proven, seconds, violation: false, known: false),
+      tautologyOptions);
   }
 
   private static async Task<(TestNodeInfo Node, IReadOnlyList<TautologyProbe.Hit> Hits)> AttemptAsync(
     Func<CancellationToken, Task<TestNodeInfo>> runOnce,
-    MethodInfo method,
+    MethodInfo methodInfo,
     IReadOnlyList<string>? brokenPrefixes,
     CancellationToken cancellationToken)
   {
@@ -250,23 +247,22 @@ internal static class TautologyExecutor
     {
       try
       {
-        TestNodeInfo node = await runOnce(cancellationToken).ConfigureAwait(false);
-        return (node, scope.Snapshot());
+        TestNodeInfo testNodeInfo = await runOnce(cancellationToken).ConfigureAwait(false);
+        return (testNodeInfo, scope.Snapshot());
       }
-      catch (ProbeBrokenException broken)
+      catch (ProbeBrokenException probeBrokenException)
       {
-        // A broken runner method can throw outside the test body. That still kills the attempt.
-        string typeName = method.DeclaringType?.FullName ?? method.DeclaringType?.Name ?? "Test";
-        string uid = typeName + "." + method.Name;
-        TestNodeInfo failed = new(
+        string typeName = methodInfo.DeclaringType?.FullName ?? methodInfo.DeclaringType?.Name ?? "Test";
+        string uid = typeName + "." + methodInfo.Name;
+        TestNodeInfo testNodeInfo = new(
           uid,
-          method.Name,
+          methodInfo.Name,
           TestNodeState.Failed,
           TimeSpan.Zero,
-          broken,
-          broken.Message,
-          Method: method);
-        return (failed, scope.Snapshot());
+          probeBrokenException,
+          probeBrokenException.Message,
+          Method: methodInfo);
+        return (testNodeInfo, scope.Snapshot());
       }
     }
     finally
@@ -275,9 +271,9 @@ internal static class TautologyExecutor
     }
   }
 
-  private static List<TautologyProbe.Hit> ProductionHits(IReadOnlyList<TautologyProbe.Hit> hits, MethodInfo method)
+  private static List<TautologyProbe.Hit> ProductionHits(IReadOnlyList<TautologyProbe.Hit> hits, MethodInfo methodInfo)
   {
-    string testAssembly = method.DeclaringType?.Assembly.GetName().Name ?? string.Empty;
+    string testAssembly = methodInfo.DeclaringType?.Assembly.GetName().Name ?? string.Empty;
     List<TautologyProbe.Hit> production = [];
     foreach (TautologyProbe.Hit hit in hits)
     {
@@ -317,7 +313,7 @@ internal static class TautologyExecutor
   }
 
   private static TautologyFinding Score(
-    TestNodeInfo node,
+    TestNodeInfo testNodeInfo,
     string rule,
     string reason,
     string location,
@@ -331,7 +327,7 @@ internal static class TautologyExecutor
       ? 0
       : seconds <= 0 ? double.PositiveInfinity : proven / seconds;
     return new TautologyFinding(
-      node.Uid,
+      testNodeInfo.Uid,
       rule,
       reason,
       location,
@@ -344,26 +340,26 @@ internal static class TautologyExecutor
   }
 
   private static TestNodeInfo Finish(
-    TestNodeInfo node,
-    TautologyFinding finding,
-    TautologyOptions options)
+    TestNodeInfo testNodeInfo,
+    TautologyFinding tautologyFinding,
+    TautologyOptions tautologyOptions)
   {
-    if (finding.Violation && options.Strict && node.State == TestNodeState.Passed)
+    if (tautologyFinding.Violation && tautologyOptions.Strict && testNodeInfo.State == TestNodeState.Passed)
     {
-      return node with
+      return testNodeInfo with
       {
         State = TestNodeState.Failed,
-        Message = finding.Reason,
-        Exception = new TautologyException(finding.Reason),
-        Tautology = finding
+        Message = tautologyFinding.Reason,
+        Exception = new TautologyException(tautologyFinding.Reason),
+        Tautology = tautologyFinding
       };
     }
 
-    return node with { Tautology = finding };
+    return testNodeInfo with { Tautology = tautologyFinding };
   }
 
-  private static double Seconds(TestNodeInfo node)
+  private static double Seconds(TestNodeInfo testNodeInfo)
   {
-    return node.Duration?.TotalSeconds ?? 0;
+    return testNodeInfo.Duration?.TotalSeconds ?? 0;
   }
 }

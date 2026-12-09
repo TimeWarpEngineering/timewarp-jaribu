@@ -69,34 +69,34 @@ namespace TestRunner_
     public static async Task Lifecycle_Should_CallSetupAndCleanUpAroundEachTest()
     {
       DiscoveryLifecycleFixture.Reset();
-      DiscoveryCollectingSink sink = new();
-      TestRunStats stats = await TestRunner.RunTestsAsync<DiscoveryLifecycleFixture>(sink);
+      DiscoveryCollectingSink discoveryCollectingSink = new();
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<DiscoveryLifecycleFixture>(discoveryCollectingSink);
 
-      stats.PassedCount.ShouldBe(3);
-      stats.FailedCount.ShouldBe(1);
-      stats.TotalTests.ShouldBe(4);
+      testRunStats.PassedCount.ShouldBe(3);
+      testRunStats.FailedCount.ShouldBe(1);
+      testRunStats.TotalTests.ShouldBe(4);
       DiscoveryLifecycleFixture.SetupCount.ShouldBe(4);
       DiscoveryLifecycleFixture.CleanUpCount.ShouldBe(4);
       DiscoveryLifecycleFixture.PassingCount.ShouldBe(3);
-      sink.Results.Count.ShouldBe(4);
+      discoveryCollectingSink.Results.Count.ShouldBe(4);
     }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task Failure_Should_RecordExceptionAndContinue()
     {
       DiscoveryLifecycleFixture.Reset();
-      DiscoveryCollectingSink sink = new();
-      TestRunStats stats = await TestRunner.RunTestsAsync<DiscoveryLifecycleFixture>(sink);
+      DiscoveryCollectingSink discoveryCollectingSink = new();
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<DiscoveryLifecycleFixture>(discoveryCollectingSink);
 
-      stats.Success.ShouldBeFalse();
-      TestNodeInfo failed = sink.Results.Single(node =>
+      testRunStats.Success.ShouldBeFalse();
+      TestNodeInfo testNodeInfo = discoveryCollectingSink.Results.Single(node =>
         node.DisplayName == nameof(DiscoveryLifecycleFixture.IntentionalFailure_Should_Fail));
-      failed.State.ShouldBe(TestNodeState.Failed);
-      failed.Exception.ShouldNotBeNull();
-      failed.Exception.ShouldBeOfType<ArgumentException>();
-      failed.Exception.Message.ShouldContain("Intentional failure");
+      testNodeInfo.State.ShouldBe(TestNodeState.Failed);
+      testNodeInfo.Exception.ShouldNotBeNull();
+      testNodeInfo.Exception.ShouldBeOfType<ArgumentException>();
+      testNodeInfo.Exception.Message.ShouldContain("Intentional failure");
 
-      sink.Results.Count(node => node.State == TestNodeState.Passed).ShouldBe(3);
+      discoveryCollectingSink.Results.Count(node => node.State == TestNodeState.Passed).ShouldBe(3);
     }
   }
 

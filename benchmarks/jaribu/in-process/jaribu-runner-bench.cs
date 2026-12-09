@@ -55,14 +55,14 @@ public class JaribuRunnerBench
     await RunAsync(typeof(T), expected).ConfigureAwait(false);
   }
 
-  private static async Task RunAsync(Type testClass, int expected)
+  private static async Task RunAsync(Type type, int expected)
   {
-    TestRunStats stats = await TestRunner.RunTestsAsync(testClass, NullSink.Instance).ConfigureAwait(false);
-    if (!stats.Success || stats.PassedCount != expected)
+    TestRunStats testRunStats = await TestRunner.RunTestsAsync(type, NullSink.Instance).ConfigureAwait(false);
+    if (!testRunStats.Success || testRunStats.PassedCount != expected)
     {
       throw new InvalidOperationException(
-        testClass.Name + " passed " + stats.PassedCount.ToString(CultureInfo.InvariantCulture)
-        + " failed " + stats.FailedCount.ToString(CultureInfo.InvariantCulture)
+        type.Name + " passed " + testRunStats.PassedCount.ToString(CultureInfo.InvariantCulture)
+        + " failed " + testRunStats.FailedCount.ToString(CultureInfo.InvariantCulture)
         + ", expected " + expected.ToString(CultureInfo.InvariantCulture));
     }
   }

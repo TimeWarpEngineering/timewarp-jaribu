@@ -62,18 +62,18 @@ namespace TestRunner_
       names.ShouldNotContain(nameof(EdgesDiscoveryFixture.ValueTask_Should_NotRunUntilSupported));
       names.Count.ShouldBe(1);
 
-      EdgesCollectingSink sink = new();
-      TestRunStats stats = await TestRunner.RunTestsAsync<EdgesDiscoveryFixture>(sink);
-      stats.Success.ShouldBeTrue();
-      stats.PassedCount.ShouldBe(1);
-      stats.TotalTests.ShouldBe(1);
-      stats.SignatureWarnings.Any(warning =>
+      EdgesCollectingSink edgesCollectingSink = new();
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<EdgesDiscoveryFixture>(edgesCollectingSink);
+      testRunStats.Success.ShouldBeTrue();
+      testRunStats.PassedCount.ShouldBe(1);
+      testRunStats.TotalTests.ShouldBe(1);
+      testRunStats.SignatureWarnings.Any(warning =>
         warning.Contains(nameof(EdgesDiscoveryFixture.ValueTask_Should_NotRunUntilSupported), StringComparison.Ordinal))
         .ShouldBeTrue();
-      stats.SignatureWarnings.Any(warning =>
+      testRunStats.SignatureWarnings.Any(warning =>
         warning.Contains(nameof(EdgesDiscoveryFixture.OpenMethod_Should_NotBeDiscovered), StringComparison.Ordinal))
         .ShouldBeTrue();
-      stats.SignatureWarnings.Any(warning =>
+      testRunStats.SignatureWarnings.Any(warning =>
         warning.Contains(nameof(EdgesDiscoveryFixture.NonQualifyingMethod_Should_BeSkipped), StringComparison.Ordinal))
         .ShouldBeFalse();
     }
@@ -82,132 +82,132 @@ namespace TestRunner_
     public static async Task MismatchedParamCount_Should_FailWithoutRunningBody()
     {
       EdgesMismatchFixture.BodyRuns = 0;
-      EdgesCollectingSink sink = new();
-      TestRunStats stats = await TestRunner.RunTestsAsync<EdgesMismatchFixture>(sink);
+      EdgesCollectingSink edgesCollectingSink = new();
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<EdgesMismatchFixture>(edgesCollectingSink);
 
-      stats.Success.ShouldBeFalse();
-      stats.FailedCount.ShouldBe(1);
-      stats.PassedCount.ShouldBe(0);
+      testRunStats.Success.ShouldBeFalse();
+      testRunStats.FailedCount.ShouldBe(1);
+      testRunStats.PassedCount.ShouldBe(0);
       EdgesMismatchFixture.BodyRuns.ShouldBe(0);
 
-      TestNodeInfo node = sink.Results.Single();
-      node.State.ShouldBe(TestNodeState.Error);
-      node.Exception.ShouldNotBeNull();
-      node.Exception.ShouldBeOfType<TargetParameterCountException>();
+      TestNodeInfo testNodeInfo = edgesCollectingSink.Results.Single();
+      testNodeInfo.State.ShouldBe(TestNodeState.Error);
+      testNodeInfo.Exception.ShouldNotBeNull();
+      testNodeInfo.Exception.ShouldBeOfType<TargetParameterCountException>();
     }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task MultiTagNoMatch_Should_SkipWhenUnmatched()
     {
       EdgesTagFixture.Runs = 0;
-      EdgesCollectingSink sink = new();
-      TestRunStats stats = await TestRunner.RunTestsAsync<EdgesTagFixture>(sink, filterTag: "unrelated");
+      EdgesCollectingSink edgesCollectingSink = new();
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<EdgesTagFixture>(edgesCollectingSink, filterTag: "unrelated");
 
-      stats.Success.ShouldBeTrue();
-      stats.SkippedCount.ShouldBe(1);
-      stats.PassedCount.ShouldBe(0);
+      testRunStats.Success.ShouldBeTrue();
+      testRunStats.SkippedCount.ShouldBe(1);
+      testRunStats.PassedCount.ShouldBe(0);
       EdgesTagFixture.Runs.ShouldBe(0);
-      sink.Results.Single().State.ShouldBe(TestNodeState.Skipped);
-      sink.Results.Single().Message.ShouldBe("No matching tag 'unrelated'");
+      edgesCollectingSink.Results.Single().State.ShouldBe(TestNodeState.Skipped);
+      edgesCollectingSink.Results.Single().Message.ShouldBe("No matching tag 'unrelated'");
     }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task MultiTag_Should_RunWhenAnyTagMatches()
     {
       EdgesTagFixture.Runs = 0;
-      EdgesCollectingSink sink = new();
-      TestRunStats stats = await TestRunner.RunTestsAsync<EdgesTagFixture>(sink, filterTag: "no-match2");
+      EdgesCollectingSink edgesCollectingSink = new();
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<EdgesTagFixture>(edgesCollectingSink, filterTag: "no-match2");
 
-      stats.Success.ShouldBeTrue();
-      stats.PassedCount.ShouldBe(1);
-      stats.SkippedCount.ShouldBe(0);
+      testRunStats.Success.ShouldBeTrue();
+      testRunStats.PassedCount.ShouldBe(1);
+      testRunStats.SkippedCount.ShouldBe(0);
       EdgesTagFixture.Runs.ShouldBe(1);
     }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task HangingTest_Should_Timeout()
     {
-      EdgesCollectingSink sink = new();
-      TestRunStats stats = await TestRunner.RunTestsAsync<EdgesTimeoutFixture>(sink);
+      EdgesCollectingSink edgesCollectingSink = new();
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<EdgesTimeoutFixture>(edgesCollectingSink);
 
-      stats.Success.ShouldBeFalse();
-      stats.FailedCount.ShouldBe(1);
-      TestNodeInfo node = sink.Results.Single();
-      node.State.ShouldBe(TestNodeState.Timeout);
-      node.Exception.ShouldNotBeNull();
-      node.Exception.ShouldBeOfType<TimeoutException>();
-      node.Message.ShouldNotBeNull();
-      node.Message.ShouldContain("Timeout");
-      node.Duration.ShouldNotBeNull();
-      node.Duration.Value.ShouldBeLessThan(TimeSpan.FromSeconds(1.5));
+      testRunStats.Success.ShouldBeFalse();
+      testRunStats.FailedCount.ShouldBe(1);
+      TestNodeInfo testNodeInfo = edgesCollectingSink.Results.Single();
+      testNodeInfo.State.ShouldBe(TestNodeState.Timeout);
+      testNodeInfo.Exception.ShouldNotBeNull();
+      testNodeInfo.Exception.ShouldBeOfType<TimeoutException>();
+      testNodeInfo.Message.ShouldNotBeNull();
+      testNodeInfo.Message.ShouldContain("Timeout");
+      testNodeInfo.Duration.ShouldNotBeNull();
+      testNodeInfo.Duration.Value.ShouldBeLessThan(TimeSpan.FromSeconds(1.5));
     }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task CancellationToken_Should_FailParameterCount()
     {
-      EdgesCollectingSink sink = new();
-      TestRunStats stats = await TestRunner.RunTestsAsync<EdgesCancellationFixture>(sink);
+      EdgesCollectingSink edgesCollectingSink = new();
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<EdgesCancellationFixture>(edgesCollectingSink);
 
-      stats.Success.ShouldBeFalse();
-      stats.FailedCount.ShouldBe(1);
-      TestNodeInfo node = sink.Results.Single();
-      node.State.ShouldBe(TestNodeState.Error);
-      node.Exception.ShouldNotBeNull();
-      node.Exception.ShouldBeOfType<TargetParameterCountException>();
+      testRunStats.Success.ShouldBeFalse();
+      testRunStats.FailedCount.ShouldBe(1);
+      TestNodeInfo testNodeInfo = edgesCollectingSink.Results.Single();
+      testNodeInfo.State.ShouldBe(TestNodeState.Error);
+      testNodeInfo.Exception.ShouldNotBeNull();
+      testNodeInfo.Exception.ShouldBeOfType<TargetParameterCountException>();
     }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task AmbiguousSetup_Should_BeError()
     {
       EdgesAmbiguousSetupFixture.BodyRuns = 0;
-      EdgesCollectingSink sink = new();
-      TestRunStats stats = await TestRunner.RunTestsAsync<EdgesAmbiguousSetupFixture>(sink);
+      EdgesCollectingSink edgesCollectingSink = new();
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<EdgesAmbiguousSetupFixture>(edgesCollectingSink);
 
-      stats.Success.ShouldBeFalse();
-      stats.FailedCount.ShouldBe(1);
+      testRunStats.Success.ShouldBeFalse();
+      testRunStats.FailedCount.ShouldBe(1);
       EdgesAmbiguousSetupFixture.BodyRuns.ShouldBe(0);
-      TestNodeInfo node = sink.Results.Single();
-      node.State.ShouldBe(TestNodeState.Error);
-      node.Exception.ShouldBeOfType<InvalidOperationException>();
-      node.Exception!.Message.ShouldContain("multiple methods named");
-      node.Exception.Message.ShouldContain(typeof(EdgesAmbiguousSetupFixture).FullName!);
+      TestNodeInfo testNodeInfo = edgesCollectingSink.Results.Single();
+      testNodeInfo.State.ShouldBe(TestNodeState.Error);
+      testNodeInfo.Exception.ShouldBeOfType<InvalidOperationException>();
+      testNodeInfo.Exception!.Message.ShouldContain("multiple methods named");
+      testNodeInfo.Exception.Message.ShouldContain(typeof(EdgesAmbiguousSetupFixture).FullName!);
     }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task ParameterisedSetup_Should_BeError()
     {
       EdgesSetupParameterFixture.BodyRuns = 0;
-      EdgesCollectingSink sink = new();
-      TestRunStats stats = await TestRunner.RunTestsAsync<EdgesSetupParameterFixture>(sink);
+      EdgesCollectingSink edgesCollectingSink = new();
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<EdgesSetupParameterFixture>(edgesCollectingSink);
 
-      stats.Success.ShouldBeFalse();
-      stats.FailedCount.ShouldBe(1);
+      testRunStats.Success.ShouldBeFalse();
+      testRunStats.FailedCount.ShouldBe(1);
       EdgesSetupParameterFixture.BodyRuns.ShouldBe(0);
-      TestNodeInfo node = sink.Results.Single();
-      node.State.ShouldBe(TestNodeState.Error);
-      node.Exception.ShouldBeOfType<InvalidOperationException>();
-      node.Exception!.Message.ShouldContain("public static Task");
-      node.Exception.Message.ShouldContain(typeof(EdgesSetupParameterFixture).FullName!);
+      TestNodeInfo testNodeInfo = edgesCollectingSink.Results.Single();
+      testNodeInfo.State.ShouldBe(TestNodeState.Error);
+      testNodeInfo.Exception.ShouldBeOfType<InvalidOperationException>();
+      testNodeInfo.Exception!.Message.ShouldContain("public static Task");
+      testNodeInfo.Exception.Message.ShouldContain(typeof(EdgesSetupParameterFixture).FullName!);
     }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task SetupThrow_Should_StayFailed()
     {
-      EdgesCollectingSink sink = new();
-      TestRunStats syncStats = await TestRunner.RunTestsAsync<EdgesSetupThrowFixture>(sink);
-      TestRunStats asyncStats = await TestRunner.RunTestsAsync<EdgesSetupAsyncThrowFixture>(sink);
+      EdgesCollectingSink edgesCollectingSink = new();
+      TestRunStats syncStatsTestRunStats = await TestRunner.RunTestsAsync<EdgesSetupThrowFixture>(edgesCollectingSink);
+      TestRunStats asyncStatsTestRunStats = await TestRunner.RunTestsAsync<EdgesSetupAsyncThrowFixture>(edgesCollectingSink);
 
-      syncStats.Success.ShouldBeFalse();
-      asyncStats.Success.ShouldBeFalse();
-      TestNodeInfo syncNode = sink.Results.Single(node => node.DisplayName == "Sync");
-      syncNode.State.ShouldBe(TestNodeState.Failed);
-      syncNode.Exception.ShouldBeOfType<InvalidOperationException>();
-      syncNode.Exception.Message.ShouldBe("setup boom");
+      syncStatsTestRunStats.Success.ShouldBeFalse();
+      asyncStatsTestRunStats.Success.ShouldBeFalse();
+      TestNodeInfo syncNodeTestNodeInfo = edgesCollectingSink.Results.Single(node => node.DisplayName == "Sync");
+      syncNodeTestNodeInfo.State.ShouldBe(TestNodeState.Failed);
+      syncNodeTestNodeInfo.Exception.ShouldBeOfType<InvalidOperationException>();
+      syncNodeTestNodeInfo.Exception.Message.ShouldBe("setup boom");
 
-      TestNodeInfo asyncNode = sink.Results.Single(node => node.DisplayName == "Async");
-      asyncNode.State.ShouldBe(TestNodeState.Failed);
-      asyncNode.Exception.ShouldBeOfType<InvalidOperationException>();
-      asyncNode.Exception.Message.ShouldBe("setup async");
+      TestNodeInfo asyncNodeTestNodeInfo = edgesCollectingSink.Results.Single(node => node.DisplayName == "Async");
+      asyncNodeTestNodeInfo.State.ShouldBe(TestNodeState.Failed);
+      asyncNodeTestNodeInfo.Exception.ShouldBeOfType<InvalidOperationException>();
+      asyncNodeTestNodeInfo.Exception.Message.ShouldBe("setup async");
     }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
@@ -220,23 +220,23 @@ namespace TestRunner_
       ];
       names.ShouldBeEmpty();
 
-      EdgesCollectingSink sink = new();
-      TestRunStats stats = await TestRunner.RunTestsAsync<EdgesEmptyFixture>(sink);
+      EdgesCollectingSink currentEdgesCollectingSink = new();
+      TestRunStats currentTestRunStats = await TestRunner.RunTestsAsync<EdgesEmptyFixture>(currentEdgesCollectingSink);
 
-      stats.Success.ShouldBeFalse();
-      stats.FailedCount.ShouldBe(1);
-      stats.PassedCount.ShouldBe(0);
-      sink.Results.Single().DisplayName.ShouldBe("NoTests");
-      stats.SignatureWarnings.Any(warning =>
+      currentTestRunStats.Success.ShouldBeFalse();
+      currentTestRunStats.FailedCount.ShouldBe(1);
+      currentTestRunStats.PassedCount.ShouldBe(0);
+      currentEdgesCollectingSink.Results.Single().DisplayName.ShouldBe("NoTests");
+      currentTestRunStats.SignatureWarnings.Any(warning =>
         warning.Contains(nameof(EdgesEmptyFixture.ValueTask_Should_NotRunUntilSupported), StringComparison.Ordinal))
         .ShouldBeTrue();
       EdgesEmptyFixture.CleanUpCount.ShouldBe(0);
 
-      EdgesCollectingSink allowed = new();
-      TestRunStats allowedStats = await TestRunner.RunTestsAsync<EdgesEmptyFixture>(allowed, allowEmpty: true);
-      allowedStats.Success.ShouldBeTrue();
-      allowedStats.TotalTests.ShouldBe(0);
-      allowed.Results.ShouldBeEmpty();
+      EdgesCollectingSink allowEdgesCollectingSink = new();
+      TestRunStats allowedStatsTestRunStats = await TestRunner.RunTestsAsync<EdgesEmptyFixture>(allowEdgesCollectingSink, allowEmpty: true);
+      allowedStatsTestRunStats.Success.ShouldBeTrue();
+      allowedStatsTestRunStats.TotalTests.ShouldBe(0);
+      allowEdgesCollectingSink.Results.ShouldBeEmpty();
       EdgesEmptyFixture.CleanUpCount.ShouldBe(0);
     }
   }
@@ -307,9 +307,9 @@ namespace TestRunner_
 
   public class EdgesCancellationFixture
   {
-    public static async Task CancellationToken_Should_BeSupported(CancellationToken ct = default)
+    public static async Task CancellationToken_Should_BeSupported(CancellationToken cancellationToken = default)
     {
-      ct.ThrowIfCancellationRequested();
+      cancellationToken.ThrowIfCancellationRequested();
       await Task.CompletedTask;
     }
   }

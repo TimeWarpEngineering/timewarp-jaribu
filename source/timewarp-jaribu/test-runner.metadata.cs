@@ -19,58 +19,58 @@ public static partial class TestRunner
   private static readonly ConcurrentDictionary<Type, ClassMetadata> ClassMetadataCache = new();
   private static readonly ConcurrentDictionary<MethodInfo, MethodMetadata> MethodMetadataCache = new();
 
-  internal static ClassMetadata GetClassMetadata(Type testClass)
+  internal static ClassMetadata GetClassMetadata(Type testClassType)
   {
-    ArgumentNullException.ThrowIfNull(testClass);
-    return ClassMetadataCache.GetOrAdd(testClass, static type => ClassMetadata.Create(type));
+    ArgumentNullException.ThrowIfNull(testClassType);
+    return ClassMetadataCache.GetOrAdd(testClassType, static type => ClassMetadata.Create(type));
   }
 
-  internal static MethodMetadata GetMethodMetadata(MethodInfo method)
+  internal static MethodMetadata GetMethodMetadata(MethodInfo currentMethodInfo)
   {
-    ArgumentNullException.ThrowIfNull(method);
-    return MethodMetadataCache.GetOrAdd(method, static methodInfo => MethodMetadata.Create(methodInfo));
+    ArgumentNullException.ThrowIfNull(currentMethodInfo);
+    return MethodMetadataCache.GetOrAdd(currentMethodInfo, static methodInfo => MethodMetadata.Create(methodInfo));
   }
 
-  private static void ReadAttribute<T>(Func<T?> read, out T? value, out Exception? error)
+  private static void ReadAttribute<T>(Func<T?> read, out T? value, out Exception? errorException)
     where T : class
   {
     try
     {
       value = read();
-      error = null;
+      errorException = null;
     }
     catch (Exception exception) when (exception is ArgumentException or CustomAttributeFormatException)
     {
       value = null;
-      error = exception;
+      errorException = exception;
     }
   }
 
-  private static string[] ReadTags(MemberInfo member, out Exception? error)
+  private static string[] ReadTags(MemberInfo memberInfo, out Exception? errorException)
   {
     try
     {
       List<string> tags = [];
-      foreach (TestTagAttribute tag in member.GetCustomAttributes<TestTagAttribute>(inherit: true))
+      foreach (TestTagAttribute testTagAttribute in memberInfo.GetCustomAttributes<TestTagAttribute>(inherit: true))
       {
-        tags.Add(tag.Tag);
+        tags.Add(testTagAttribute.Tag);
       }
 
-      error = null;
+      errorException = null;
       return tags.Count == 0 ? [] : [.. tags];
     }
     catch (Exception exception) when (exception is ArgumentException or CustomAttributeFormatException)
     {
-      error = exception;
+      errorException = exception;
       return [];
     }
   }
 
-  private static Exception? ReadInputAttributes(MethodInfo method)
+  private static Exception? ReadInputAttributes(MethodInfo methodInfo)
   {
     try
     {
-      _ = InputRowOrder.Ordered(method);
+      _ = InputRowOrder.Ordered(methodInfo);
       return null;
     }
     catch (Exception exception) when (exception is ArgumentException or CustomAttributeFormatException)
@@ -79,75 +79,72 @@ public static partial class TestRunner
     }
   }
 
-  private static void Rethrow(Exception? error)
+  private static void Rethrow(Exception? exception)
   {
-    if (error is not null)
+    if (exception is not null)
     {
-      ExceptionDispatchInfo.Capture(error).Throw();
+      ExceptionDispatchInfo.Capture(exception).Throw();
     }
   }
 
-  /// <summary>
-  /// Hooks and class attributes resolved once for <see cref="Type"/>.
-  /// </summary>
   internal sealed class ClassMetadata
   {
     private ClassMetadata(
-      HookResolveResult setup,
-      HookResolveResult cleanUp,
-      HookResolveResult setupOnce,
-      HookResolveResult cleanUpOnce,
-      TimeoutAttribute? timeout,
-      Exception? timeoutError,
+      HookResolveResult setupHookResolveResult,
+      HookResolveResult cleanUpHookResolveResult,
+      HookResolveResult setupOnceHookResolveResult,
+      HookResolveResult cleanUpOnceHookResolveResult,
+      TimeoutAttribute? timeoutAttribute,
+      Exception? timeoutErrorException,
       string[] tags,
-      Exception? tagError)
+      Exception? tagErrorException)
     {
-      Setup = setup;
-      CleanUp = cleanUp;
-      SetupOnce = setupOnce;
-      CleanUpOnce = cleanUpOnce;
-      TimeoutValue = timeout;
-      TimeoutError = timeoutError;
+      SetupHookResolveResult = setupHookResolveResult;
+      CleanUpHookResolveResult = cleanUpHookResolveResult;
+      SetupOnceHookResolveResult = setupOnceHookResolveResult;
+      CleanUpOnceHookResolveResult = cleanUpOnceHookResolveResult;
+      TimeoutValueTimeoutAttribute = timeoutAttribute;
+      TimeoutErrorException = timeoutErrorException;
       TagValues = tags;
-      TagError = tagError;
+      TagErrorException = tagErrorException;
     }
 
-    public HookResolveResult Setup { get; }
-    public HookResolveResult CleanUp { get; }
-    public HookResolveResult SetupOnce { get; }
-    public HookResolveResult CleanUpOnce { get; }
+    public HookResolveResult SetupHookResolveResult { get; }
+    public HookResolveResult CleanUpHookResolveResult { get; }
+    public HookResolveResult SetupOnceHookResolveResult { get; }
+    public HookResolveResult CleanUpOnceHookResolveResult { get; }
 
-    private TimeoutAttribute? TimeoutValue { get; }
-    private Exception? TimeoutError { get; }
+    private TimeoutAttribute? TimeoutValueTimeoutAttribute { get; }
+    private Exception? TimeoutErrorException { get; }
     private string[] TagValues { get; }
-    private Exception? TagError { get; }
+    private Exception? TagErrorException { get; }
 
-    public TimeoutAttribute? Timeout
+    public TimeoutAttribute? CurrentTimeoutAttribute
     {
       get
       {
-        Rethrow(TimeoutError);
-        return TimeoutValue;
+        Rethrow(TimeoutErrorException);
+        return TimeoutValueTimeoutAttribute;
       }
     }
 
     public string[] Tags()
     {
-      Rethrow(TagError);
+      Rethrow(TagErrorException);
       return TagValues;
     }
 
     public bool TryReject(out JaribuAttributeRead.Rejection rejection)
     {
-      if (TimeoutError is not null)
+      if (TimeoutErrorException is not null)
       {
-        rejection = new(nameof(TimeoutAttribute), "the class", TimeoutError);
+        rejection = new(nameof(TimeoutAttribute), "the class", TimeoutErrorException);
         return true;
       }
 
-      if (TagError is not null)
+      if (TagErrorException is not null)
       {
-        rejection = new(nameof(TestTagAttribute), "the class", TagError);
+        rejection = new(nameof(TestTagAttribute), "the class", TagErrorException);
         return true;
       }
 
@@ -155,144 +152,139 @@ public static partial class TestRunner
       return false;
     }
 
-    public static ClassMetadata Create(Type testClass)
+    public static ClassMetadata Create(Type type)
     {
       ReadAttribute(
-        () => testClass.GetCustomAttribute<TimeoutAttribute>(inherit: true),
-        out TimeoutAttribute? timeout,
-        out Exception? timeoutError);
-      string[] tags = ReadTags(testClass, out Exception? tagError);
+        () => type.GetCustomAttribute<TimeoutAttribute>(inherit: true),
+        out TimeoutAttribute? timeoutAttribute,
+        out Exception? timeoutErrorException);
+      string[] tags = ReadTags(type, out Exception? tagErrorException);
       return new ClassMetadata(
-        ResolveHook(testClass, "Setup"),
-        ResolveHook(testClass, "CleanUp"),
-        ResolveHook(testClass, "SetupOnce"),
-        ResolveHook(testClass, "CleanUpOnce"),
-        timeout,
-        timeoutError,
+        ResolveHook(type, "Setup"),
+        ResolveHook(type, "CleanUp"),
+        ResolveHook(type, "SetupOnce"),
+        ResolveHook(type, "CleanUpOnce"),
+        timeoutAttribute,
+        timeoutErrorException,
         tags,
-        tagError);
+        tagErrorException);
     }
   }
 
-  /// <summary>
-  /// Skip, tag, input, timeout, claim, and known-tautology values for one method.
-  /// </summary>
   internal sealed class MethodMetadata
   {
     private MethodMetadata(
-      SkipAttribute? skip,
-      Exception? skipError,
+      SkipAttribute? skipAttribute,
+      Exception? skipErrorException,
       string[] tags,
-      Exception? tagError,
-      Exception? inputError,
-      TimeoutAttribute? timeout,
-      Exception? timeoutError,
+      Exception? tagErrorException,
+      Exception? inputErrorException,
+      TimeoutAttribute? timeoutAttribute,
+      Exception? timeoutErrorException,
       ProvesAttribute[] proves,
-      Exception? provesError,
-      KnownTautologyAttribute? knownTautology,
-      Exception? knownTautologyError)
+      Exception? provesErrorException,
+      KnownTautologyAttribute? knownTautologyAttribute,
+      Exception? knownTautologyErrorException)
     {
-      SkipValue = skip;
-      SkipError = skipError;
+      SkipValueSkipAttribute = skipAttribute;
+      SkipErrorException = skipErrorException;
       TagValues = tags;
-      TagError = tagError;
-      InputError = inputError;
-      TimeoutValue = timeout;
-      TimeoutError = timeoutError;
+      TagErrorException = tagErrorException;
+      InputErrorException = inputErrorException;
+      TimeoutValueTimeoutAttribute = timeoutAttribute;
+      TimeoutErrorException = timeoutErrorException;
       ProvesValues = proves;
-      ProvesError = provesError;
-      KnownTautologyValue = knownTautology;
-      KnownTautologyError = knownTautologyError;
+      ProvesErrorException = provesErrorException;
+      KnownTautologyValueKnownTautologyAttribute = knownTautologyAttribute;
+      KnownTautologyErrorException = knownTautologyErrorException;
     }
 
-    private SkipAttribute? SkipValue { get; }
-    private Exception? SkipError { get; }
+    private SkipAttribute? SkipValueSkipAttribute { get; }
+    private Exception? SkipErrorException { get; }
     private string[] TagValues { get; }
-    private Exception? TagError { get; }
-    private Exception? InputError { get; }
-    private TimeoutAttribute? TimeoutValue { get; }
-    private Exception? TimeoutError { get; }
+    private Exception? TagErrorException { get; }
+    private Exception? InputErrorException { get; }
+    private TimeoutAttribute? TimeoutValueTimeoutAttribute { get; }
+    private Exception? TimeoutErrorException { get; }
     private ProvesAttribute[] ProvesValues { get; }
-    private Exception? ProvesError { get; }
-    private KnownTautologyAttribute? KnownTautologyValue { get; }
-    private Exception? KnownTautologyError { get; }
+    private Exception? ProvesErrorException { get; }
+    private KnownTautologyAttribute? KnownTautologyValueKnownTautologyAttribute { get; }
+    private Exception? KnownTautologyErrorException { get; }
 
-    public SkipAttribute? Skip
+    public SkipAttribute? CurrentSkipAttribute
     {
       get
       {
-        Rethrow(SkipError);
-        return SkipValue;
+        Rethrow(SkipErrorException);
+        return SkipValueSkipAttribute;
       }
     }
 
-    public TimeoutAttribute? Timeout
+    public TimeoutAttribute? CurrentTimeoutAttribute
     {
       get
       {
-        Rethrow(TimeoutError);
-        return TimeoutValue;
+        Rethrow(TimeoutErrorException);
+        return TimeoutValueTimeoutAttribute;
       }
     }
 
     public string[] Tags()
     {
-      Rethrow(TagError);
+      Rethrow(TagErrorException);
       return TagValues;
     }
 
-    /// <summary>Claims on this method. A constructor rejection throws the cached exception.</summary>
     public ProvesAttribute[] Proves()
     {
-      Rethrow(ProvesError);
+      Rethrow(ProvesErrorException);
       return ProvesValues;
     }
 
-    /// <summary>Known-tautology opt-out. A constructor rejection throws the cached exception.</summary>
-    public KnownTautologyAttribute? KnownTautology
+    public KnownTautologyAttribute? CurrentKnownTautologyAttribute
     {
       get
       {
-        Rethrow(KnownTautologyError);
-        return KnownTautologyValue;
+        Rethrow(KnownTautologyErrorException);
+        return KnownTautologyValueKnownTautologyAttribute;
       }
     }
 
     public bool TryReject(out JaribuAttributeRead.Rejection rejection)
     {
-      if (SkipError is not null)
+      if (SkipErrorException is not null)
       {
-        rejection = new(nameof(SkipAttribute), "the method", SkipError);
+        rejection = new(nameof(SkipAttribute), "the method", SkipErrorException);
         return true;
       }
 
-      if (TagError is not null)
+      if (TagErrorException is not null)
       {
-        rejection = new(nameof(TestTagAttribute), "the method", TagError);
+        rejection = new(nameof(TestTagAttribute), "the method", TagErrorException);
         return true;
       }
 
-      if (InputError is not null)
+      if (InputErrorException is not null)
       {
-        rejection = new(nameof(InputAttribute), "the method", InputError);
+        rejection = new(nameof(InputAttribute), "the method", InputErrorException);
         return true;
       }
 
-      if (TimeoutError is not null)
+      if (TimeoutErrorException is not null)
       {
-        rejection = new(nameof(TimeoutAttribute), "the method", TimeoutError);
+        rejection = new(nameof(TimeoutAttribute), "the method", TimeoutErrorException);
         return true;
       }
 
-      if (ProvesError is not null)
+      if (ProvesErrorException is not null)
       {
-        rejection = new(nameof(ProvesAttribute), "the method", ProvesError);
+        rejection = new(nameof(ProvesAttribute), "the method", ProvesErrorException);
         return true;
       }
 
-      if (KnownTautologyError is not null)
+      if (KnownTautologyErrorException is not null)
       {
-        rejection = new(nameof(KnownTautologyAttribute), "the method", KnownTautologyError);
+        rejection = new(nameof(KnownTautologyAttribute), "the method", KnownTautologyErrorException);
         return true;
       }
 
@@ -300,49 +292,49 @@ public static partial class TestRunner
       return false;
     }
 
-    public static MethodMetadata Create(MethodInfo method)
+    public static MethodMetadata Create(MethodInfo methodInfo)
     {
       ReadAttribute(
-        () => method.GetCustomAttribute<SkipAttribute>(),
-        out SkipAttribute? skip,
-        out Exception? skipError);
-      string[] tags = ReadTags(method, out Exception? tagError);
-      Exception? inputError = ReadInputAttributes(method);
+        () => methodInfo.GetCustomAttribute<SkipAttribute>(),
+        out SkipAttribute? skipAttribute,
+        out Exception? skipErrorException);
+      string[] tags = ReadTags(methodInfo, out Exception? tagErrorException);
+      Exception? inputErrorException = ReadInputAttributes(methodInfo);
       ReadAttribute(
-        () => method.GetCustomAttribute<TimeoutAttribute>(inherit: false),
-        out TimeoutAttribute? timeout,
-        out Exception? timeoutError);
-      ProvesAttribute[] proves = ReadProves(method, out Exception? provesError);
+        () => methodInfo.GetCustomAttribute<TimeoutAttribute>(inherit: false),
+        out TimeoutAttribute? timeoutAttribute,
+        out Exception? timeoutErrorException);
+      ProvesAttribute[] proves = ReadProves(methodInfo, out Exception? provesErrorException);
       ReadAttribute(
-        () => method.GetCustomAttribute<KnownTautologyAttribute>(inherit: false),
-        out KnownTautologyAttribute? known,
-        out Exception? knownError);
+        () => methodInfo.GetCustomAttribute<KnownTautologyAttribute>(inherit: false),
+        out KnownTautologyAttribute? knownTautologyAttribute,
+        out Exception? knownErrorException);
       return new MethodMetadata(
-        skip,
-        skipError,
+        skipAttribute,
+        skipErrorException,
         tags,
-        tagError,
-        inputError,
-        timeout,
-        timeoutError,
+        tagErrorException,
+        inputErrorException,
+        timeoutAttribute,
+        timeoutErrorException,
         proves,
-        provesError,
-        known,
-        knownError);
+        provesErrorException,
+        knownTautologyAttribute,
+        knownErrorException);
     }
   }
 
-  private static ProvesAttribute[] ReadProves(MethodInfo method, out Exception? error)
+  private static ProvesAttribute[] ReadProves(MethodInfo methodInfo, out Exception? errorException)
   {
     try
     {
-      ProvesAttribute[] claims = [.. method.GetCustomAttributes<ProvesAttribute>(inherit: false)];
-      error = null;
+      ProvesAttribute[] claims = [.. methodInfo.GetCustomAttributes<ProvesAttribute>(inherit: false)];
+      errorException = null;
       return claims;
     }
     catch (Exception exception) when (exception is ArgumentException or CustomAttributeFormatException)
     {
-      error = exception;
+      errorException = exception;
       return [];
     }
   }

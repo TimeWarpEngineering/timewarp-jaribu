@@ -1,25 +1,4 @@
 #!/usr/bin/env -S dotnet --
-// ═══════════════════════════════════════════════════════════════════════════════
-// DEV CLI - timewarp-jaribu DEVELOPMENT TOOL
-// ═══════════════════════════════════════════════════════════════════════════════
-//
-// Usage:
-//   As runfile:  dotnet run tools/dev-cli/dev.cs -- <command>
-//   As AOT:      ./bin/dev <command>
-//
-// Run `./bin/dev --help` for available commands.
-//
-// Telemetry (tools/dev-cli/telemetry.md):
-//   UseTelemetry service name is the literal "timewarp-jaribu-dev".
-//   Export follows OTEL_EXPORTER_OTLP_ENDPOINT. Unset exports nothing.
-//   TRACEPARENT / TRACESTATE join a parent process's trace.
-//   dev test forwards the command span as the child's TRACEPARENT.
-//
-// To bootstrap:
-//   dotnet run tools/dev-cli/dev.cs -- self-install
-//   direnv allow
-//   dev --help
-// ═══════════════════════════════════════════════════════════════════════════════
 
 #region Purpose
 // Entry point for the dev CLI
@@ -36,9 +15,25 @@
 // dev test copies the command span into the child's TRACEPARENT.
 // IncomingTraceContext restores TRACEPARENT before RunAsync because
 // TelemetryBehavior parents its span to Activity.Current.
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// DEV CLI - timewarp-jaribu DEVELOPMENT TOOL
+// Usage:
+// As runfile:  dotnet run tools/dev-cli/dev.cs -- <command>
+// As AOT:      ./bin/dev <command>
+// Run `./bin/dev --help` for available commands.
+// Telemetry (tools/dev-cli/telemetry.md):
+// UseTelemetry service name is the literal "timewarp-jaribu-dev".
+// Export follows OTEL_EXPORTER_OTLP_ENDPOINT. Unset exports nothing.
+// TRACEPARENT / TRACESTATE join a parent process's trace.
+// dev test forwards the command span as the child's TRACEPARENT.
+// To bootstrap:
+// dotnet run tools/dev-cli/dev.cs -- self-install
+// direnv allow
+// dev --help
 #endregion
 
-NuruApp app = NuruApp.CreateBuilder()
+NuruApp nuruApp = NuruApp.CreateBuilder()
   .WithName("dev")
   .WithDescription("Development CLI for timewarp-jaribu")
   .UseTelemetry(options => options.ServiceName = "timewarp-jaribu-dev")
@@ -52,5 +47,5 @@ NuruApp app = NuruApp.CreateBuilder()
   .DiscoverEndpoints()
   .Build();
 
-using IDisposable? incomingTrace = IncomingTraceContext.Restore();
-return await app.RunAsync(args);
+using IDisposable? disposable = IncomingTraceContext.Restore();
+return await nuruApp.RunAsync(args);

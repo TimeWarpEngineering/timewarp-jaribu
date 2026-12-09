@@ -14,6 +14,14 @@
 // because those decisions live behind the MTP host. The validation project is
 // allowed to fail; assertions read its captured report. The child output is
 // not written to the parent log.
+
+// IL3000: single-file hosts report an empty Location, and the check then treats the PDB as absent.
+// MTP exit 8 means discovery finished and found nothing.
+// The MTP console names failed and skipped tests only. A pass shows up as a summary count.
+// One Near-miss sentence names ReturnsTaskOfInt. A forwarding host prints the
+// warning, and a host that drops it prints the skipped message. Printing both
+// means HostDropsOutputDeviceWarnings misread ProxyOutputDevice.OriginalOutputDevice,
+// DotnetTestPassthroughOutputDevice, or IPushOnlyProtocol.IsDisplayMessageForwardingSupported.
 #endregion
 
 #if !JARIBU_MULTI
@@ -52,179 +60,176 @@ namespace Mtp_
     [Proves(typeof(TestNodeInfo), nameof(TestNodeInfo.DisplayName))]
     public static async Task StartedFailure_Should_PublishInProgressAndParameters()
     {
-      MethodInfo method = typeof(Probe).GetMethod(nameof(Probe.Sample))!;
-      method.ShouldNotBeNull();
+      MethodInfo methodInfo = typeof(Probe).GetMethod(nameof(Probe.Sample))!;
+      methodInfo.ShouldNotBeNull();
 
-      RecordingBus bus = new();
-      MtpSink sink = new(new FakeProducer(), bus, new SessionUid("session"));
-      TestNodeInfo failed = new(
+      RecordingBus recordingBus = new();
+      MtpSink mtpSink = new(new FakeProducer(), recordingBus, new SessionUid("session"));
+      TestNodeInfo testNodeInfo = new(
         "Probe.Sample[0]",
         "Sample(fail)",
         TestNodeState.Failed,
         Message: "boom",
         Parameters: new object?[] { "fail" },
-        Method: method);
+        Method: methodInfo);
 
-      await sink.OnTestStartedAsync(failed);
-      await sink.OnTestCompletedAsync(failed);
+      await mtpSink.OnTestStartedAsync(testNodeInfo);
+      await mtpSink.OnTestCompletedAsync(testNodeInfo);
 
-      bus.Messages.Count.ShouldBe(2);
+      recordingBus.Messages.Count.ShouldBe(2);
 
-      TestNode started = bus.Messages[0].TestNode;
-      started.Uid.Value.ShouldBe("Probe.Sample[0]");
-      started.Properties.Single<TestNodeStateProperty>().ShouldBeOfType<InProgressTestNodeStateProperty>();
-      TestMethodIdentifierProperty startedId = started.Properties.Single<TestMethodIdentifierProperty>();
-      startedId.MethodName.ShouldBe(nameof(Probe.Sample));
-      startedId.ParameterTypeFullNames.ShouldBe(["System.String"]);
-      startedId.Namespace.ShouldBe("Mtp_");
-      startedId.TypeName.ShouldBe("NodeIdentity_Given_+Probe");
-      TestMetadataProperty startedParameter = started.Properties.OfType<TestMetadataProperty>().Single();
-      startedParameter.Key.ShouldBe("jaribu.parameter.0");
-      startedParameter.Value.ShouldBe("fail");
+      TestNode startedTestNode = recordingBus.Messages[0].TestNode;
+      startedTestNode.Uid.Value.ShouldBe("Probe.Sample[0]");
+      startedTestNode.Properties.Single<TestNodeStateProperty>().ShouldBeOfType<InProgressTestNodeStateProperty>();
+      TestMethodIdentifierProperty testMethodIdentifierProperty = startedTestNode.Properties.Single<TestMethodIdentifierProperty>();
+      testMethodIdentifierProperty.MethodName.ShouldBe(nameof(Probe.Sample));
+      testMethodIdentifierProperty.ParameterTypeFullNames.ShouldBe(["System.String"]);
+      testMethodIdentifierProperty.Namespace.ShouldBe("Mtp_");
+      testMethodIdentifierProperty.TypeName.ShouldBe("NodeIdentity_Given_+Probe");
+      TestMetadataProperty testMetadataProperty = startedTestNode.Properties.OfType<TestMetadataProperty>().Single();
+      testMetadataProperty.Key.ShouldBe("jaribu.parameter.0");
+      testMetadataProperty.Value.ShouldBe("fail");
 
-      TestNode completed = bus.Messages[1].TestNode;
-      completed.Properties.Single<TestNodeStateProperty>().ShouldBeOfType<FailedTestNodeStateProperty>();
-      completed.Properties.OfType<TestMetadataProperty>().Single().Value.ShouldBe("fail");
+      TestNode completedTestNode = recordingBus.Messages[1].TestNode;
+      completedTestNode.Properties.Single<TestNodeStateProperty>().ShouldBeOfType<FailedTestNodeStateProperty>();
+      completedTestNode.Properties.OfType<TestMetadataProperty>().Single().Value.ShouldBe("fail");
 
-      TestFileLocationProperty? location = started.Properties.SingleOrDefault<TestFileLocationProperty>();
-      // IL3000: single-file hosts report an empty Location, and the check then treats the PDB as absent.
+      TestFileLocationProperty? testFileLocationProperty = startedTestNode.Properties.SingleOrDefault<TestFileLocationProperty>();
 #pragma warning disable IL3000
-      string? assemblyPath = method.Module.Assembly.Location;
+      string? assemblyPath = methodInfo.Module.Assembly.Location;
 #pragma warning restore IL3000
       bool pdbExists = !string.IsNullOrEmpty(assemblyPath) &&
         File.Exists(Path.ChangeExtension(assemblyPath, ".pdb"));
       if (pdbExists)
       {
-        TestFileLocationProperty present = location.ShouldNotBeNull();
-        present.FilePath.ShouldContain("mtp-node-identity.cs");
+        TestFileLocationProperty presentTestFileLocationProperty = testFileLocationProperty.ShouldNotBeNull();
+        presentTestFileLocationProperty.FilePath.ShouldContain("mtp-node-identity.cs");
       }
     }
 
     [Proves(typeof(TestNodeInfo), nameof(TestNodeInfo.DisplayName))]
     public static async Task CleanupMessage_Should_ReachFailedTimeoutAndErrorExplanations()
     {
-      RecordingBus bus = new();
-      MtpSink sink = new(new FakeProducer(), bus, new SessionUid("session"));
-      ArgumentException body = new("body boom");
+      RecordingBus recordingBus = new();
+      MtpSink mtpSink = new(new FakeProducer(), recordingBus, new SessionUid("session"));
+      ArgumentException argumentException = new("body boom");
       const string FailedMessage = "body boom; CleanUp InvalidOperationException: cleanup boom";
       const string TimeoutMessage = "Timeout after 1ms; CleanUp InvalidOperationException: cleanup boom";
       const string ErrorMessage =
         "InvalidOperationException: body boom; CleanUp InvalidOperationException: cleanup boom";
 
-      await sink.OnTestCompletedAsync(new TestNodeInfo(
+      await mtpSink.OnTestCompletedAsync(new TestNodeInfo(
         "Probe.Failed",
         "Failed",
         TestNodeState.Failed,
-        Exception: body,
+        Exception: argumentException,
         Message: FailedMessage));
-      await sink.OnTestCompletedAsync(new TestNodeInfo(
+      await mtpSink.OnTestCompletedAsync(new TestNodeInfo(
         "Probe.Timeout",
         "Timeout",
         TestNodeState.Timeout,
         Exception: new TimeoutException("timed out"),
         Message: TimeoutMessage));
-      await sink.OnTestCompletedAsync(new TestNodeInfo(
+      await mtpSink.OnTestCompletedAsync(new TestNodeInfo(
         "Probe.Error",
         "Error",
         TestNodeState.Error,
         Exception: new InvalidOperationException("body boom"),
         Message: ErrorMessage));
 
-      bus.Messages.Count.ShouldBe(3);
+      recordingBus.Messages.Count.ShouldBe(3);
 
-      FailedTestNodeStateProperty failed = bus.Messages[0].TestNode.Properties
+      FailedTestNodeStateProperty failedTestNodeStateProperty = recordingBus.Messages[0].TestNode.Properties
         .Single<TestNodeStateProperty>()
         .ShouldBeOfType<FailedTestNodeStateProperty>();
-      failed.Exception.ShouldBeSameAs(body);
-      failed.Explanation.ShouldBe(FailedMessage);
+      failedTestNodeStateProperty.Exception.ShouldBeSameAs(argumentException);
+      failedTestNodeStateProperty.Explanation.ShouldBe(FailedMessage);
 
-      TimeoutTestNodeStateProperty timeout = bus.Messages[1].TestNode.Properties
+      TimeoutTestNodeStateProperty timeoutTestNodeStateProperty = recordingBus.Messages[1].TestNode.Properties
         .Single<TestNodeStateProperty>()
         .ShouldBeOfType<TimeoutTestNodeStateProperty>();
-      timeout.Explanation.ShouldBe(TimeoutMessage);
-      timeout.Exception.ShouldBeOfType<TimeoutException>();
+      timeoutTestNodeStateProperty.Explanation.ShouldBe(TimeoutMessage);
+      timeoutTestNodeStateProperty.Exception.ShouldBeOfType<TimeoutException>();
 
-      ErrorTestNodeStateProperty error = bus.Messages[2].TestNode.Properties
+      ErrorTestNodeStateProperty errorTestNodeStateProperty = recordingBus.Messages[2].TestNode.Properties
         .Single<TestNodeStateProperty>()
         .ShouldBeOfType<ErrorTestNodeStateProperty>();
-      error.Explanation.ShouldBe(ErrorMessage);
-      Exception errorException = error.Exception.ShouldNotBeNull();
+      errorTestNodeStateProperty.Explanation.ShouldBe(ErrorMessage);
+      Exception errorException = errorTestNodeStateProperty.Exception.ShouldNotBeNull();
       errorException.Message.ShouldBe("body boom");
     }
 
     [Proves(typeof(TestNodeInfo), nameof(TestNodeInfo.DisplayName))]
     public static async Task Cancelled_Should_MapToCancelledStateProperty()
     {
-      RecordingBus bus = new();
-      MtpSink sink = new(new FakeProducer(), bus, new SessionUid("session"));
-      OperationCanceledException cancelled = new("stopped");
-      await sink.OnTestCompletedAsync(new TestNodeInfo(
+      RecordingBus recordingBus = new();
+      MtpSink mtpSink = new(new FakeProducer(), recordingBus, new SessionUid("session"));
+      OperationCanceledException operationCanceledException = new("stopped");
+      await mtpSink.OnTestCompletedAsync(new TestNodeInfo(
         "Probe.Cancelled",
         "Cancelled",
         TestNodeState.Cancelled,
-        Exception: cancelled,
+        Exception: operationCanceledException,
         Message: "stopped"));
 
-      bus.Messages.Count.ShouldBe(1);
+      recordingBus.Messages.Count.ShouldBe(1);
 #pragma warning disable MTP0001 // MTP 2.3.3 still exposes this property. The sink maps Cancelled to it.
-      CancelledTestNodeStateProperty state = bus.Messages[0].TestNode.Properties
+      CancelledTestNodeStateProperty cancelledTestNodeStateProperty = recordingBus.Messages[0].TestNode.Properties
         .Single<TestNodeStateProperty>()
         .ShouldBeOfType<CancelledTestNodeStateProperty>();
 #pragma warning restore MTP0001
-      state.Explanation.ShouldBe("stopped");
-      state.Exception.ShouldBeSameAs(cancelled);
+      cancelledTestNodeStateProperty.Explanation.ShouldBe("stopped");
+      cancelledTestNodeStateProperty.Exception.ShouldBeSameAs(operationCanceledException);
     }
 
     public static async Task FilterClass_Should_OmitOtherClasses()
     {
-      CommandOutput basic = await RunValidationAsync("--list-tests", "--", "--filter-class", "Basic");
-      string basicText = Normalize(basic.Combined);
-      basic.ExitCode.ShouldBe(0, basicText);
+      CommandOutput basicCommandOutput = await RunValidationAsync("--list-tests", "--", "--filter-class", "Basic");
+      string basicText = Normalize(basicCommandOutput.Combined);
+      basicCommandOutput.ExitCode.ShouldBe(0, basicText);
       basicText.ShouldContain("PassingTest");
       basicText.ShouldNotContain("NullReferenceExceptionTest");
       basicText.ShouldNotContain("SetupWasCalledTest");
 
-      CommandOutput none = await RunValidationAsync("--list-tests", "--", "--filter-class", "NoSuchClass036001");
-      string noneText = Normalize(none.Combined);
-      // MTP exit 8 means discovery finished and found nothing.
-      none.ExitCode.ShouldBe(8, noneText);
+      CommandOutput noneCommandOutput = await RunValidationAsync("--list-tests", "--", "--filter-class", "NoSuchClass036001");
+      string noneText = Normalize(noneCommandOutput.Combined);
+      noneCommandOutput.ExitCode.ShouldBe(8, noneText);
       DiscoveredCount(noneText).ShouldBe(0);
       noneText.ShouldNotContain("PassingTest");
     }
 
     public static async Task FilterTagCli_Should_WinOverEnvironment()
     {
-      // The MTP console names failed and skipped tests only. A pass shows up as a summary count.
-      CommandOutput environmentOnly = await RunValidationAsync(
+      CommandOutput environmentOnlyCommandOutput = await RunValidationAsync(
         ["--", "--filter-class", "Tests"],
         ("JARIBU_FILTER_TAG", "EdgeCases"));
-      string environmentText = Normalize(environmentOnly.Combined);
+      string environmentText = Normalize(environmentOnlyCommandOutput.Combined);
       environmentText.ShouldContain("skipped PassingTest");
       environmentText.ShouldContain("No matching tag 'EdgeCases'");
       environmentText.ShouldContain("failed NullReferenceExceptionTest");
 
-      CommandOutput cliWins = await RunValidationAsync(
+      CommandOutput cliWinsCommandOutput = await RunValidationAsync(
         ["--", "--filter-class", "Basic", "--filter-method", "TimeoutNotExceededTest", "--filter-tag", "MtpValidation"],
         ("JARIBU_FILTER_TAG", "EdgeCases"));
-      string cliText = Normalize(cliWins.Combined);
+      string cliText = Normalize(cliWinsCommandOutput.Combined);
       SummaryCount(cliText, "total").ShouldBe(1);
       SummaryCount(cliText, "succeeded").ShouldBe(1);
       SummaryCount(cliText, "failed").ShouldBe(0);
       SummaryCount(cliText, "skipped").ShouldBe(0);
       cliText.ShouldNotContain("No matching tag");
 
-      CommandOutput cliSkipsOtherClass = await RunValidationAsync(
+      CommandOutput cliSkipsOtherClassCommandOutput = await RunValidationAsync(
         ["--", "--filter-class", "EdgeCase", "--filter-tag", "MtpValidation"],
         ("JARIBU_FILTER_TAG", "EdgeCases"));
-      string skippedClassText = Normalize(cliSkipsOtherClass.Combined);
+      string skippedClassText = Normalize(cliSkipsOtherClassCommandOutput.Combined);
       skippedClassText.ShouldContain("skipped NullReferenceExceptionTest");
       skippedClassText.ShouldContain("No matching tag 'MtpValidation'");
       skippedClassText.ShouldNotContain("failed NullReferenceExceptionTest");
 
-      CommandOutput blank = await RunValidationAsync(
+      CommandOutput blankCommandOutput = await RunValidationAsync(
         ["--", "--filter-class", "Basic", "--filter-method", "TimeoutNotExceededTest"],
         ("JARIBU_FILTER_TAG", "   "));
-      string blankText = Normalize(blank.Combined);
+      string blankText = Normalize(blankCommandOutput.Combined);
       SummaryCount(blankText, "total").ShouldBe(1);
       SummaryCount(blankText, "succeeded").ShouldBe(1);
       SummaryCount(blankText, "skipped").ShouldBe(0);
@@ -233,15 +238,15 @@ namespace Mtp_
 
     public static async Task InputRows_Should_ListAndRunTheSameNodes()
     {
-      CommandOutput listed = await RunValidationAsync("--list-tests", "--", "--filter-class", "InputIdentity");
-      string listedText = Normalize(listed.Combined);
-      listed.ExitCode.ShouldBe(0, listedText);
+      CommandOutput listedCommandOutput = await RunValidationAsync("--list-tests", "--", "--filter-class", "InputIdentity");
+      string listedText = Normalize(listedCommandOutput.Combined);
+      listedCommandOutput.ExitCode.ShouldBe(0, listedText);
       DiscoveredCount(listedText).ShouldBe(2);
       listedText.ShouldContain("FailThenPass(\"fail\")");
       listedText.ShouldContain("FailThenPass(\"pass\")");
 
-      CommandOutput ran = await RunValidationAsync("--", "--filter-class", "InputIdentity");
-      string ranText = Normalize(ran.Combined);
+      CommandOutput ranCommandOutput = await RunValidationAsync("--", "--filter-class", "InputIdentity");
+      string ranText = Normalize(ranCommandOutput.Combined);
       ranText.ShouldContain("failed FailThenPass(\"fail\")");
       SummaryCount(ranText, "total").ShouldBe(2);
       SummaryCount(ranText, "failed").ShouldBe(1);
@@ -255,59 +260,59 @@ namespace Mtp_
       const string InputPath =
         "/timewarp-jaribu-mtp-validation/TimeWarp.Jaribu.MtpValidation/InputIdentityTests/FailThenPass";
 
-      CommandOutput oneMethod = await RunValidationAsync("--list-tests", "--", "--treenode-filter", PassingPath);
-      string oneMethodText = Normalize(oneMethod.Combined);
-      oneMethod.ExitCode.ShouldBe(0, oneMethodText);
+      CommandOutput oneMethodCommandOutput = await RunValidationAsync("--list-tests", "--", "--treenode-filter", PassingPath);
+      string oneMethodText = Normalize(oneMethodCommandOutput.Combined);
+      oneMethodCommandOutput.ExitCode.ShouldBe(0, oneMethodText);
       DiscoveredCount(oneMethodText).ShouldBe(1);
       oneMethodText.ShouldContain("PassingTest");
       oneMethodText.ShouldNotContain("AssertionPassingTest");
       oneMethodText.ShouldNotContain("NullReferenceExceptionTest");
       oneMethodText.ShouldNotContain("FailThenPass");
 
-      CommandOutput bothRows = await RunValidationAsync("--list-tests", "--", "--treenode-filter", InputPath);
-      string bothRowsText = Normalize(bothRows.Combined);
-      bothRows.ExitCode.ShouldBe(0, bothRowsText);
+      CommandOutput bothRowsCommandOutput = await RunValidationAsync("--list-tests", "--", "--treenode-filter", InputPath);
+      string bothRowsText = Normalize(bothRowsCommandOutput.Combined);
+      bothRowsCommandOutput.ExitCode.ShouldBe(0, bothRowsText);
       DiscoveredCount(bothRowsText).ShouldBe(2);
       bothRowsText.ShouldContain("FailThenPass(\"fail\")");
       bothRowsText.ShouldContain("FailThenPass(\"pass\")");
       bothRowsText.ShouldNotContain("PassingTest");
 
-      CommandOutput tagged = await RunValidationAsync(
+      CommandOutput taggedCommandOutput = await RunValidationAsync(
         "--list-tests",
         "--",
         "--treenode-filter",
         "/**[TestTag=EdgeCases]");
-      string taggedText = Normalize(tagged.Combined);
-      tagged.ExitCode.ShouldBe(0, taggedText);
+      string taggedText = Normalize(taggedCommandOutput.Combined);
+      taggedCommandOutput.ExitCode.ShouldBe(0, taggedText);
       DiscoveredCount(taggedText).ShouldBe(5);
       taggedText.ShouldContain("NullReferenceExceptionTest");
       taggedText.ShouldContain("ArgumentExceptionTest");
       taggedText.ShouldNotContain("PassingTest");
       taggedText.ShouldNotContain("FailThenPass");
 
-      CommandOutput oneRow = await RunValidationAsync(
+      CommandOutput oneRowCommandOutput = await RunValidationAsync(
         "--list-tests",
         "--",
         "--treenode-filter",
         "/**[jaribu.parameter.0=fail]");
-      string oneRowText = Normalize(oneRow.Combined);
-      oneRow.ExitCode.ShouldBe(0, oneRowText);
+      string oneRowText = Normalize(oneRowCommandOutput.Combined);
+      oneRowCommandOutput.ExitCode.ShouldBe(0, oneRowText);
       DiscoveredCount(oneRowText).ShouldBe(1);
       oneRowText.ShouldContain("FailThenPass(\"fail\")");
       oneRowText.ShouldNotContain("FailThenPass(\"pass\")");
 
-      CommandOutput none = await RunValidationAsync(
+      CommandOutput noneCommandOutput = await RunValidationAsync(
         "--list-tests",
         "--",
         "--treenode-filter",
         "/timewarp-jaribu-mtp-validation/TimeWarp.Jaribu.MtpValidation/BasicTests/NoSuchMethod");
-      string noneText = Normalize(none.Combined);
-      none.ExitCode.ShouldBe(8, noneText);
+      string noneText = Normalize(noneCommandOutput.Combined);
+      noneCommandOutput.ExitCode.ShouldBe(8, noneText);
       DiscoveredCount(noneText).ShouldBe(0);
 
-      CommandOutput ran = await RunValidationAsync("--", "--treenode-filter", PassingPath);
-      string ranText = Normalize(ran.Combined);
-      ran.ExitCode.ShouldBe(0, ranText);
+      CommandOutput ranCommandOutput = await RunValidationAsync("--", "--treenode-filter", PassingPath);
+      string ranText = Normalize(ranCommandOutput.Combined);
+      ranCommandOutput.ExitCode.ShouldBe(0, ranText);
       ranText.ShouldNotContain("AssertionPassingTest");
       ranText.ShouldNotContain("FailThenPass");
       SummaryCount(ranText, "total").ShouldBe(1);
@@ -317,15 +322,11 @@ namespace Mtp_
 
     public static async Task SignatureWarnings_Should_ShowAndHonorMtpFlags()
     {
-      CommandOutput warned = await RunValidationAsync("--", "--filter-class", "SignatureWarning");
-      string warnedText = Normalize(warned.Combined);
-      warned.ExitCode.ShouldBe(0, warnedText);
+      CommandOutput warnedCommandOutput = await RunValidationAsync("--", "--filter-class", "SignatureWarning");
+      string warnedText = Normalize(warnedCommandOutput.Combined);
+      warnedCommandOutput.ExitCode.ShouldBe(0, warnedText);
       warnedText.ShouldContain("Near-miss");
       warnedText.ShouldContain("ReturnsTaskOfInt");
-      // One Near-miss sentence names ReturnsTaskOfInt. A forwarding host prints the
-      // warning, and a host that drops it prints the skipped message. Printing both
-      // means HostDropsOutputDeviceWarnings misread ProxyOutputDevice.OriginalOutputDevice,
-      // DotnetTestPassthroughOutputDevice, or IPushOnlyProtocol.IsDisplayMessageForwardingSupported.
       int nearMissSentences = Regex.Count
       (
         warnedText,
@@ -336,48 +337,48 @@ namespace Mtp_
       SummaryCount(warnedText, "succeeded").ShouldBe(1);
       SummaryCount(warnedText, "failed").ShouldBe(0);
 
-      CommandOutput strict = await RunValidationAsync(
+      CommandOutput strictCommandOutput = await RunValidationAsync(
         "--",
         "--filter-class",
         "SignatureWarning",
         "--strict-signatures");
-      string strictText = Normalize(strict.Combined);
-      strict.ExitCode.ShouldNotBe(0, strictText);
+      string strictText = Normalize(strictCommandOutput.Combined);
+      strictCommandOutput.ExitCode.ShouldNotBe(0, strictText);
       strictText.ShouldContain("ReturnsTaskOfInt");
       SummaryCount(strictText, "failed").ShouldBeGreaterThan(0);
       SummaryCount(strictText, "skipped").ShouldBe(0);
 
-      CommandOutput empty = await RunValidationAsync("--", "--filter-class", "AllowEmptyProbe");
-      string emptyText = Normalize(empty.Combined);
-      empty.ExitCode.ShouldNotBe(0, emptyText);
+      CommandOutput emptyCommandOutput = await RunValidationAsync("--", "--filter-class", "AllowEmptyProbe");
+      string emptyText = Normalize(emptyCommandOutput.Combined);
+      emptyCommandOutput.ExitCode.ShouldNotBe(0, emptyText);
       emptyText.ShouldContain("No tests executed");
 
-      CommandOutput allowed = await RunValidationAsync(
+      CommandOutput allowedCommandOutput = await RunValidationAsync(
         "--",
         "--filter-class",
         "AllowEmptyProbe",
         "--allow-empty");
-      string allowedText = Normalize(allowed.Combined);
+      string allowedText = Normalize(allowedCommandOutput.Combined);
       allowedText.ShouldNotContain("No tests executed");
-      allowed.ExitCode.ShouldNotBe(2, allowedText);
+      allowedCommandOutput.ExitCode.ShouldNotBe(2, allowedText);
 
       const string PassingPath =
         "/timewarp-jaribu-mtp-validation/TimeWarp.Jaribu.MtpValidation/BasicTests/PassingTest";
-      CommandOutput selected = await RunValidationAsync("--", "--treenode-filter", PassingPath);
-      string selectedText = Normalize(selected.Combined);
-      selected.ExitCode.ShouldBe(0, selectedText);
+      CommandOutput selectedCommandOutput = await RunValidationAsync("--", "--treenode-filter", PassingPath);
+      string selectedText = Normalize(selectedCommandOutput.Combined);
+      selectedCommandOutput.ExitCode.ShouldBe(0, selectedText);
       selectedText.ShouldNotContain("No tests executed");
       selectedText.ShouldNotContain("AllowEmptyProbe");
       selectedText.ShouldNotContain("ReturnsTaskOfInt");
       SummaryCount(selectedText, "total").ShouldBe(1);
 
-      CommandOutput strictSelected = await RunValidationAsync(
+      CommandOutput strictSelectedCommandOutput = await RunValidationAsync(
         "--",
         "--treenode-filter",
         PassingPath,
         "--strict-signatures");
-      string strictSelectedText = Normalize(strictSelected.Combined);
-      strictSelected.ExitCode.ShouldBe(0, strictSelectedText);
+      string strictSelectedText = Normalize(strictSelectedCommandOutput.Combined);
+      strictSelectedCommandOutput.ExitCode.ShouldBe(0, strictSelectedText);
       strictSelectedText.ShouldNotContain("ReturnsTaskOfInt");
       strictSelectedText.ShouldNotContain("No tests executed");
       SummaryCount(strictSelectedText, "total").ShouldBe(1);
@@ -424,7 +425,7 @@ namespace Mtp_
         "timewarp-jaribu-mtp-validation",
         "timewarp-jaribu-mtp-validation.csproj");
 
-      DotNetTestBuilder builder = DotNet.Test()
+      DotNetTestBuilder dotNetTestBuilder = DotNet.Test()
         .WithProject(project)
         .WithNoLogo()
         .WithArguments(arguments)
@@ -433,23 +434,23 @@ namespace Mtp_
 
       if (environment is (string name, string value))
       {
-        builder = builder.WithEnvironmentVariable(name, value);
+        dotNetTestBuilder = dotNetTestBuilder.WithEnvironmentVariable(name, value);
       }
 
-      return builder.CaptureAsync();
+      return dotNetTestBuilder.CaptureAsync();
     }
 
     private static string FindRepoRoot()
     {
-      DirectoryInfo? directory = new(Directory.GetCurrentDirectory());
-      while (directory is not null)
+      DirectoryInfo? directoryInfo = new(Directory.GetCurrentDirectory());
+      while (directoryInfo is not null)
       {
-        if (File.Exists(Path.Combine(directory.FullName, "timewarp-jaribu.slnx")))
+        if (File.Exists(Path.Combine(directoryInfo.FullName, "timewarp-jaribu.slnx")))
         {
-          return directory.FullName;
+          return directoryInfo.FullName;
         }
 
-        directory = directory.Parent;
+        directoryInfo = directoryInfo.Parent;
       }
 
       throw new InvalidOperationException(
@@ -471,9 +472,9 @@ namespace Mtp_
 
       public Task PublishAsync(IDataProducer dataProducer, IData data)
       {
-        if (data is TestNodeUpdateMessage message)
+        if (data is TestNodeUpdateMessage testNodeUpdateMessage)
         {
-          Messages.Add(message);
+          Messages.Add(testNodeUpdateMessage);
         }
 
         return Task.CompletedTask;

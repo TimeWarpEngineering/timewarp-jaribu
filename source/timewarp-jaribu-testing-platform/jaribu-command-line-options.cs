@@ -20,39 +20,26 @@ namespace TimeWarp.Jaribu.TestingPlatform;
 // ServiceProviderExtensions.GetCommandLineOptions.
 #endregion
 
-/// <summary>
-/// Provides Jaribu selection filter options for Microsoft.Testing.Platform.
-/// </summary>
 internal sealed class JaribuCommandLineOptionsProvider : ICommandLineOptionsProvider
 {
-  /// <summary>Option name: filter tests by <see cref="TestTagAttribute"/> tag.</summary>
   public const string FilterTagOption = "filter-tag";
 
-  /// <summary>Option name: skip tests that carry <see cref="TestTagAttribute"/>.</summary>
   public const string ExcludeTagOption = "exclude-tag";
 
-  /// <summary>Option name: substring match on test class FullName.</summary>
   public const string FilterClassOption = "filter-class";
 
-  /// <summary>Option name: substring match on test method name.</summary>
   public const string FilterMethodOption = "filter-method";
 
-  /// <summary>Option name: fail the run on a near-miss test signature.</summary>
   public const string StrictSignaturesOption = "strict-signatures";
 
-  /// <summary>Option name: allow a class with no discoverable tests.</summary>
   public const string AllowEmptyOption = "allow-empty";
 
-  /// <summary>Option name: record the production methods each test enters.</summary>
   public const string PerTestCoverageOption = "per-test-coverage";
 
-  /// <summary>Option name: break each claim and require the test to fail, then pass.</summary>
   public const string ProveOption = "prove";
 
-  /// <summary>Option name: fail the run on an unproven or zero-coverage test.</summary>
   public const string StrictTautologyOption = "strict-tautology";
 
-  /// <summary>Option name: require a [Proves] claim on every test.</summary>
   public const string RequireClaimsOption = "require-claims";
 
   public string Uid => "TimeWarp.Jaribu.CommandLine";

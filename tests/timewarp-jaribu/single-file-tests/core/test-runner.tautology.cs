@@ -47,169 +47,169 @@ namespace Tautology_
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task Add_Should_ProveTheExplicitClaim()
     {
-      TautologyCollectingSink sink = new();
-      TestRunStats stats = await RunTestsAsync<Explicit_Given_>(
-        sink,
+      TautologyCollectingSink tautologyCollectingSink = new();
+      TestRunStats testRunStats = await RunTestsAsync<Explicit_Given_>(
+        tautologyCollectingSink,
         tautology: new TautologyOptions(CollectCoverage: true, Prove: true));
 
-      TautologyFinding finding = stats.TautologyFindings.ShouldHaveSingleItem();
-      finding.Violation.ShouldBeFalse();
-      finding.Proven.ShouldBe(1);
-      finding.Covered.ShouldBeGreaterThan(0);
-      finding.Rule.ShouldContain(nameof(TautologySubject.Add));
-      sink.Results[0].State.ShouldBe(TestNodeState.Passed);
+      TautologyFinding tautologyFinding = testRunStats.TautologyFindings.ShouldHaveSingleItem();
+      tautologyFinding.Violation.ShouldBeFalse();
+      tautologyFinding.Proven.ShouldBe(1);
+      tautologyFinding.Covered.ShouldBeGreaterThan(0);
+      tautologyFinding.Rule.ShouldContain(nameof(TautologySubject.Add));
+      tautologyCollectingSink.Results[0].State.ShouldBe(TestNodeState.Passed);
       await Task.CompletedTask;
     }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task Add_Should_ImplyTheDirectCall()
     {
-      TestRunStats stats = await RunTestsAsync<Inferred_Given_>(
+      TestRunStats testRunStats = await RunTestsAsync<Inferred_Given_>(
         new TautologyCollectingSink(),
         tautology: new TautologyOptions(CollectCoverage: true, Prove: true));
 
-      TautologyFinding finding = stats.TautologyFindings.ShouldHaveSingleItem();
-      finding.Violation.ShouldBeFalse();
-      finding.Rule.ShouldContain("TautologySubject.Add");
+      TautologyFinding tautologyFinding = testRunStats.TautologyFindings.ShouldHaveSingleItem();
+      tautologyFinding.Violation.ShouldBeFalse();
+      tautologyFinding.Rule.ShouldContain("TautologySubject.Add");
       await Task.CompletedTask;
     }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task Add_Should_IgnoreATrailingGetter()
     {
-      TestRunStats stats = await RunTestsAsync<TrailingGetter_Given_>(
+      TestRunStats testRunStats = await RunTestsAsync<TrailingGetter_Given_>(
         new TautologyCollectingSink(),
         tautology: new TautologyOptions(CollectCoverage: true, Prove: true));
 
-      TautologyFinding finding = stats.TautologyFindings.ShouldHaveSingleItem();
-      finding.Violation.ShouldBeFalse();
-      finding.Rule.ShouldContain("TautologySubject.Add");
+      TautologyFinding tautologyFinding = testRunStats.TautologyFindings.ShouldHaveSingleItem();
+      tautologyFinding.Violation.ShouldBeFalse();
+      tautologyFinding.Rule.ShouldContain("TautologySubject.Add");
       await Task.CompletedTask;
     }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task Sum_Should_CoverAGenericParameter()
     {
-      TestRunStats stats = await RunTestsAsync<Generic_Given_>(
+      TestRunStats testRunStats = await RunTestsAsync<Generic_Given_>(
         new TautologyCollectingSink(),
         tautology: new TautologyOptions(CollectCoverage: true, Prove: true));
 
-      TautologyFinding finding = stats.TautologyFindings.ShouldHaveSingleItem();
-      finding.Covered.ShouldBeGreaterThan(0);
-      finding.Proven.ShouldBe(1);
-      finding.Rule.ShouldContain(nameof(TautologySubject.Sum));
+      TautologyFinding tautologyFinding = testRunStats.TautologyFindings.ShouldHaveSingleItem();
+      tautologyFinding.Covered.ShouldBeGreaterThan(0);
+      tautologyFinding.Proven.ShouldBe(1);
+      tautologyFinding.Rule.ShouldContain(nameof(TautologySubject.Sum));
       await Task.CompletedTask;
     }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task Value_Should_ProveTheProperty()
     {
-      TestRunStats stats = await RunTestsAsync<Property_Given_>(
+      TestRunStats testRunStats = await RunTestsAsync<Property_Given_>(
         new TautologyCollectingSink(),
         tautology: new TautologyOptions(CollectCoverage: true, Prove: true));
 
-      TautologyFinding finding = stats.TautologyFindings.ShouldHaveSingleItem();
-      finding.Violation.ShouldBeFalse();
-      finding.Proven.ShouldBe(1);
-      finding.Rule.ShouldContain(nameof(Reading.Value));
+      TautologyFinding tautologyFinding = testRunStats.TautologyFindings.ShouldHaveSingleItem();
+      tautologyFinding.Violation.ShouldBeFalse();
+      tautologyFinding.Proven.ShouldBe(1);
+      tautologyFinding.Rule.ShouldContain(nameof(Reading.Value));
       await Task.CompletedTask;
     }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task Item_Should_ProveTheClosedGeneric()
     {
-      TestRunStats stats = await RunTestsAsync<ClosedGeneric_Given_>(
+      TestRunStats testRunStats = await RunTestsAsync<ClosedGeneric_Given_>(
         new TautologyCollectingSink(),
         tautology: new TautologyOptions(CollectCoverage: true, Prove: true));
 
-      TautologyFinding finding = stats.TautologyFindings.ShouldHaveSingleItem();
-      finding.Violation.ShouldBeFalse();
-      finding.Proven.ShouldBe(1);
-      finding.Rule.ShouldContain("Slot`1.Item");
+      TautologyFinding tautologyFinding = testRunStats.TautologyFindings.ShouldHaveSingleItem();
+      tautologyFinding.Violation.ShouldBeFalse();
+      tautologyFinding.Proven.ShouldBe(1);
+      tautologyFinding.Rule.ShouldContain("Slot`1.Item");
       await Task.CompletedTask;
     }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task Missing_Should_NameTheUnknownClaim()
     {
-      TestRunStats stats = await RunTestsAsync<Unknown_Given_>(
+      TestRunStats testRunStats = await RunTestsAsync<Unknown_Given_>(
         new TautologyCollectingSink(),
         tautology: new TautologyOptions(CollectCoverage: true, Prove: true));
 
-      TautologyFinding finding = stats.TautologyFindings.ShouldHaveSingleItem();
-      finding.Violation.ShouldBeTrue();
-      finding.Reason.ShouldContain("matches no method");
+      TautologyFinding tautologyFinding = testRunStats.TautologyFindings.ShouldHaveSingleItem();
+      tautologyFinding.Violation.ShouldBeTrue();
+      tautologyFinding.Reason.ShouldContain("matches no method");
       await Task.CompletedTask;
     }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task Scale_Should_StayRecordedAfterANestedRun()
     {
-      TestRunStats stats = await RunTestsAsync<Nested_Given_>(
+      TestRunStats testRunStats = await RunTestsAsync<Nested_Given_>(
         new TautologyCollectingSink(),
         tautology: new TautologyOptions(CollectCoverage: true, Prove: true));
 
-      TautologyFinding finding = stats.TautologyFindings.ShouldHaveSingleItem();
-      finding.Covered.ShouldBeGreaterThan(0);
-      finding.Rule.ShouldContain(nameof(TautologySubject.Scale));
-      finding.Proven.ShouldBe(1);
+      TautologyFinding tautologyFinding = testRunStats.TautologyFindings.ShouldHaveSingleItem();
+      tautologyFinding.Covered.ShouldBeGreaterThan(0);
+      tautologyFinding.Rule.ShouldContain(nameof(TautologySubject.Scale));
+      tautologyFinding.Proven.ShouldBe(1);
       await Task.CompletedTask;
     }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task Add_Should_StayUnprovenWhenTheResultIsDiscarded()
     {
-      TestRunStats stats = await RunTestsAsync<Discarded_Given_>(
+      TestRunStats testRunStats = await RunTestsAsync<Discarded_Given_>(
         new TautologyCollectingSink(),
         tautology: new TautologyOptions(CollectCoverage: true, Prove: true));
 
-      TautologyFinding finding = stats.TautologyFindings.ShouldHaveSingleItem();
-      finding.Covered.ShouldBeGreaterThan(0);
-      finding.Proven.ShouldBe(0);
-      finding.Violation.ShouldBeTrue();
-      finding.Reason.ShouldContain("Unproven");
+      TautologyFinding tautologyFinding = testRunStats.TautologyFindings.ShouldHaveSingleItem();
+      tautologyFinding.Covered.ShouldBeGreaterThan(0);
+      tautologyFinding.Proven.ShouldBe(0);
+      tautologyFinding.Violation.ShouldBeTrue();
+      tautologyFinding.Reason.ShouldContain("Unproven");
       await Task.CompletedTask;
     }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task Parse_Should_IgnoreATrailingUsing()
     {
-      TestRunStats stats = await RunTestsAsync<Using_Given_>(
+      TestRunStats testRunStats = await RunTestsAsync<Using_Given_>(
         new TautologyCollectingSink(),
         tautology: new TautologyOptions(CollectCoverage: true, Prove: true));
 
-      TautologyFinding finding = stats.TautologyFindings.ShouldHaveSingleItem();
-      finding.Violation.ShouldBeFalse();
-      finding.Proven.ShouldBe(1);
-      finding.Rule.ShouldContain("Parser.Parse");
+      TautologyFinding tautologyFinding = testRunStats.TautologyFindings.ShouldHaveSingleItem();
+      tautologyFinding.Violation.ShouldBeFalse();
+      tautologyFinding.Proven.ShouldBe(1);
+      tautologyFinding.Rule.ShouldContain("Parser.Parse");
       await Task.CompletedTask;
     }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task Add_Should_IgnoreAFinallyReset()
     {
-      TestRunStats stats = await RunTestsAsync<FinallyReset_Given_>(
+      TestRunStats testRunStats = await RunTestsAsync<FinallyReset_Given_>(
         new TautologyCollectingSink(),
         tautology: new TautologyOptions(CollectCoverage: true, Prove: true));
 
-      TautologyFinding finding = stats.TautologyFindings.ShouldHaveSingleItem();
-      finding.Violation.ShouldBeFalse();
-      finding.Proven.ShouldBe(1);
-      finding.Rule.ShouldContain("TautologySubject.Add");
+      TautologyFinding tautologyFinding = testRunStats.TautologyFindings.ShouldHaveSingleItem();
+      tautologyFinding.Violation.ShouldBeFalse();
+      tautologyFinding.Proven.ShouldBe(1);
+      tautologyFinding.Rule.ShouldContain("TautologySubject.Add");
       await Task.CompletedTask;
     }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task Add_Should_IgnoreABracketingReset()
     {
-      TestRunStats stats = await RunTestsAsync<BracketReset_Given_>(
+      TestRunStats testRunStats = await RunTestsAsync<BracketReset_Given_>(
         new TautologyCollectingSink(),
         tautology: new TautologyOptions(CollectCoverage: true, Prove: true));
 
-      TautologyFinding finding = stats.TautologyFindings.ShouldHaveSingleItem();
-      finding.Violation.ShouldBeFalse();
-      finding.Proven.ShouldBe(1);
-      finding.Rule.ShouldContain("TautologySubject.Add");
+      TautologyFinding tautologyFinding = testRunStats.TautologyFindings.ShouldHaveSingleItem();
+      tautologyFinding.Violation.ShouldBeFalse();
+      tautologyFinding.Proven.ShouldBe(1);
+      tautologyFinding.Rule.ShouldContain("TautologySubject.Add");
       await Task.CompletedTask;
     }
 
@@ -217,13 +217,13 @@ namespace Tautology_
     public static async Task Timeout_Should_CoverNothing()
     {
       _ = TautologySubject.Scale(0);
-      TestRunStats stats = await RunTestsAsync<Timeout_Given_>(
+      TestRunStats testRunStats = await RunTestsAsync<Timeout_Given_>(
         new TautologyCollectingSink(),
         tautology: new TautologyOptions(CollectCoverage: true));
 
-      TautologyFinding finding = stats.TautologyFindings.ShouldHaveSingleItem();
-      finding.Covered.ShouldBe(0);
-      finding.Rule.ShouldBe("coverage");
+      TautologyFinding tautologyFinding = testRunStats.TautologyFindings.ShouldHaveSingleItem();
+      tautologyFinding.Covered.ShouldBe(0);
+      tautologyFinding.Rule.ShouldBe("coverage");
       await Task.CompletedTask;
     }
 
@@ -231,15 +231,15 @@ namespace Tautology_
     public static async Task Constant_Should_BeZeroCoverage()
     {
       _ = TautologySubject.Scale(0);
-      TestRunStats stats = await RunTestsAsync<Constant_Given_>(
+      TestRunStats testRunStats = await RunTestsAsync<Constant_Given_>(
         new TautologyCollectingSink(),
         tautology: new TautologyOptions(CollectCoverage: true));
 
-      TautologyFinding finding = stats.TautologyFindings.ShouldHaveSingleItem();
-      finding.Covered.ShouldBe(0);
-      finding.Rule.ShouldBe("coverage");
-      finding.Violation.ShouldBeTrue();
-      finding.Location.ShouldContain(":");
+      TautologyFinding tautologyFinding = testRunStats.TautologyFindings.ShouldHaveSingleItem();
+      tautologyFinding.Covered.ShouldBe(0);
+      tautologyFinding.Rule.ShouldBe("coverage");
+      tautologyFinding.Violation.ShouldBeTrue();
+      tautologyFinding.Location.ShouldContain(":");
       await Task.CompletedTask;
     }
 
@@ -247,29 +247,29 @@ namespace Tautology_
     public static async Task StrictZeroCoverage_Should_FailTheRun()
     {
       _ = TautologySubject.Scale(0);
-      TautologyCollectingSink sink = new();
-      TestRunStats stats = await RunTestsAsync<Constant_Given_>(
-        sink,
+      TautologyCollectingSink tautologyCollectingSink = new();
+      TestRunStats testRunStats = await RunTestsAsync<Constant_Given_>(
+        tautologyCollectingSink,
         tautology: new TautologyOptions(CollectCoverage: true, Strict: true));
 
-      stats.Success.ShouldBeFalse();
-      sink.Results[0].State.ShouldBe(TestNodeState.Failed);
-      sink.Results[0].Exception.ShouldBeOfType<TautologyException>();
+      testRunStats.Success.ShouldBeFalse();
+      tautologyCollectingSink.Results[0].State.ShouldBe(TestNodeState.Failed);
+      tautologyCollectingSink.Results[0].Exception.ShouldBeOfType<TautologyException>();
       await Task.CompletedTask;
     }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task KnownTautology_Should_StayPassingUnderStrict()
     {
-      TestRunStats stats = await RunTestsAsync<Known_Given_>(
+      TestRunStats testRunStats = await RunTestsAsync<Known_Given_>(
         new TautologyCollectingSink(),
         tautology: new TautologyOptions(CollectCoverage: true, Prove: true, Strict: true));
 
-      TautologyFinding finding = stats.TautologyFindings.ShouldHaveSingleItem();
-      finding.Known.ShouldBeTrue();
-      finding.Violation.ShouldBeFalse();
-      finding.Reason.ShouldBe("compile-only smoke");
-      stats.Success.ShouldBeTrue();
+      TautologyFinding tautologyFinding = testRunStats.TautologyFindings.ShouldHaveSingleItem();
+      tautologyFinding.Known.ShouldBeTrue();
+      tautologyFinding.Violation.ShouldBeFalse();
+      tautologyFinding.Reason.ShouldBe("compile-only smoke");
+      testRunStats.Success.ShouldBeTrue();
       await Task.CompletedTask;
     }
 
@@ -277,26 +277,26 @@ namespace Tautology_
     public static async Task MissingClaim_Should_ViolateWhenRequired()
     {
       _ = TautologySubject.Scale(0);
-      TestRunStats stats = await RunTestsAsync<Inferred_Given_>(
+      TestRunStats testRunStats = await RunTestsAsync<Inferred_Given_>(
         new TautologyCollectingSink(),
         tautology: new TautologyOptions(RequireClaims: true));
 
-      TautologyFinding finding = stats.TautologyFindings.ShouldHaveSingleItem();
-      finding.Violation.ShouldBeTrue();
-      finding.Reason.ShouldContain("Missing [Proves]");
+      TautologyFinding tautologyFinding = testRunStats.TautologyFindings.ShouldHaveSingleItem();
+      tautologyFinding.Violation.ShouldBeTrue();
+      tautologyFinding.Reason.ShouldContain("Missing [Proves]");
       await Task.CompletedTask;
     }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTests))]
     public static async Task Report_Should_RankTheUnprovenTestFirst()
     {
-      using TestTerminal terminal = new();
+      using TestTerminal testTerminal = new();
       int exitCode = await RunTests<Rank_Given_>(
-        terminal: terminal,
+        terminal: testTerminal,
         tautology: new TautologyOptions(CollectCoverage: true, Prove: true));
 
       exitCode.ShouldBe(0);
-      string text = terminal.Output;
+      string text = testTerminal.Output;
       int report = text.IndexOf("Tautology report (worst first)", StringComparison.Ordinal);
       report.ShouldBeGreaterThanOrEqualTo(0);
       string ranked = text[report..];
@@ -311,12 +311,12 @@ namespace Tautology_
     [Proves(typeof(TautologyReport), nameof(TautologyReport.Rank))]
     public static async Task Rank_Should_PutViolationsAheadOfSlowerProofs()
     {
-      TautologyFinding slowProof = new(
+      TautologyFinding slowProofTautologyFinding = new(
         "proof", "claim:Slow", "Proved 1 claim(s).", "file:1", 1, 1, 5, 0.2, false, false);
-      TautologyFinding unproven = new(
+      TautologyFinding unprovenTautologyFinding = new(
         "gap", "claim:Gap", "Unproven: Gap.", "file:2", 1, 0, 0.1, 0, true, false);
 
-      IReadOnlyList<TautologyFinding> ranked = TautologyReport.Rank([slowProof, unproven]);
+      IReadOnlyList<TautologyFinding> ranked = TautologyReport.Rank([slowProofTautologyFinding, unprovenTautologyFinding]);
       ranked[0].TestId.ShouldBe("gap");
       ranked[1].TestId.ShouldBe("proof");
       await Task.CompletedTask;
@@ -325,9 +325,9 @@ namespace Tautology_
     [Proves(typeof(TautologyFinding), nameof(TautologyFinding.Rule))]
     public static async Task Mtp_Should_PublishTheScore()
     {
-      RecordingBus bus = new();
-      MtpSink sink = new(new FakeProducer(), bus, new SessionUid("session"));
-      TautologyFinding finding = new(
+      RecordingBus recordingBus = new();
+      MtpSink mtpSink = new(new FakeProducer(), recordingBus, new SessionUid("session"));
+      TautologyFinding tautologyFinding = new(
         "Tautology_.Mtp.Score",
         "claim:TautologyFixture.TautologySubject.Add",
         "Proved 1 claim(s).",
@@ -338,26 +338,26 @@ namespace Tautology_
         2,
         false,
         false);
-      await sink.OnTestCompletedAsync(new TestNodeInfo(
-        finding.TestId,
+      await mtpSink.OnTestCompletedAsync(new TestNodeInfo(
+        tautologyFinding.TestId,
         "Score",
         TestNodeState.Passed,
         TimeSpan.FromMilliseconds(10),
-        Tautology: finding));
+        Tautology: tautologyFinding));
 
-      TestNodeUpdateMessage message = bus.Messages.ShouldHaveSingleItem();
-      string? rule = Metadata(message, "jaribu.tautology.rule");
-      rule.ShouldBe(finding.Rule);
-      Metadata(message, "jaribu.tautology.covered").ShouldBe("2");
-      Metadata(message, "jaribu.tautology.proven").ShouldBe("1");
-      Metadata(message, "jaribu.tautology.location").ShouldBe("file:10");
+      TestNodeUpdateMessage testNodeUpdateMessage = recordingBus.Messages.ShouldHaveSingleItem();
+      string? rule = Metadata(testNodeUpdateMessage, "jaribu.tautology.rule");
+      rule.ShouldBe(tautologyFinding.Rule);
+      Metadata(testNodeUpdateMessage, "jaribu.tautology.covered").ShouldBe("2");
+      Metadata(testNodeUpdateMessage, "jaribu.tautology.proven").ShouldBe("1");
+      Metadata(testNodeUpdateMessage, "jaribu.tautology.location").ShouldBe("file:10");
       await Task.CompletedTask;
     }
 
     public static async Task Options_Should_ExposeProveAndStrict()
     {
-      JaribuCommandLineOptionsProvider provider = new();
-      IReadOnlyCollection<CommandLineOption> options = provider.GetCommandLineOptions();
+      JaribuCommandLineOptionsProvider jaribuCommandLineOptionsProvider = new();
+      IReadOnlyCollection<CommandLineOption> options = jaribuCommandLineOptionsProvider.GetCommandLineOptions();
       options.Select(option => option.Name).ShouldContain(JaribuCommandLineOptionsProvider.ProveOption);
       options.Select(option => option.Name).ShouldContain(JaribuCommandLineOptionsProvider.StrictTautologyOption);
       options.Select(option => option.Name).ShouldContain(JaribuCommandLineOptionsProvider.PerTestCoverageOption);
@@ -374,7 +374,7 @@ namespace Tautology_
         "timewarp-jaribu",
         "tautology-analyzer-fixture",
         "tautology-analyzer-fixture.csproj");
-      CommandOutput output = await DotNet.Build()
+      CommandOutput commandOutput = await DotNet.Build()
         .WithProject(project)
         .WithNoIncremental()
         .WithNoLogo()
@@ -382,7 +382,7 @@ namespace Tautology_
         .WithNoValidation()
         .CaptureAsync();
 
-      string text = output.Combined;
+      string text = commandOutput.Combined;
       text.ShouldContain("JARIBU1001");
       text.ShouldContain("JARIBU1002");
       text.ShouldContain("JARIBU1003");
@@ -409,13 +409,13 @@ namespace Tautology_
       await Task.CompletedTask;
     }
 
-    private static string? Metadata(TestNodeUpdateMessage message, string key)
+    private static string? Metadata(TestNodeUpdateMessage testNodeUpdateMessage, string key)
     {
-      foreach (IProperty property in message.TestNode.Properties)
+      foreach (IProperty property in testNodeUpdateMessage.TestNode.Properties)
       {
-        if (property is TestMetadataProperty metadata && metadata.Key == key)
+        if (property is TestMetadataProperty testMetadataProperty && testMetadataProperty.Key == key)
         {
-          return metadata.Value;
+          return testMetadataProperty.Value;
         }
       }
 
@@ -424,15 +424,15 @@ namespace Tautology_
 
     private static string FindRepoRoot()
     {
-      DirectoryInfo? directory = new(Directory.GetCurrentDirectory());
-      while (directory is not null)
+      DirectoryInfo? directoryInfo = new(Directory.GetCurrentDirectory());
+      while (directoryInfo is not null)
       {
-        if (File.Exists(Path.Combine(directory.FullName, "timewarp-jaribu.slnx")))
+        if (File.Exists(Path.Combine(directoryInfo.FullName, "timewarp-jaribu.slnx")))
         {
-          return directory.FullName;
+          return directoryInfo.FullName;
         }
 
-        directory = directory.Parent;
+        directoryInfo = directoryInfo.Parent;
       }
 
       throw new InvalidOperationException(
@@ -445,9 +445,9 @@ namespace Tautology_
 
       public Task PublishAsync(IDataProducer dataProducer, IData data)
       {
-        if (data is TestNodeUpdateMessage message)
+        if (data is TestNodeUpdateMessage testNodeUpdateMessage)
         {
-          Messages.Add(message);
+          Messages.Add(testNodeUpdateMessage);
         }
 
         return Task.CompletedTask;

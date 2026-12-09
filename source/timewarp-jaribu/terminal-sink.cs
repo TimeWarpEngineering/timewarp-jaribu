@@ -4,9 +4,6 @@ namespace TimeWarp.Jaribu;
 // Console sink that prints colored test results through TimeWarp.Terminal.
 #endregion
 
-/// <summary>
-/// Pretty console output sink using TimeWarp.Terminal for colored, formatted test results.
-/// </summary>
 public sealed class TerminalSink : ITestResultSink, IDisposable
 {
   private const int MinimumMessageWidth = 3;
@@ -16,23 +13,11 @@ public sealed class TerminalSink : ITestResultSink, IDisposable
   private readonly bool OwnsTerminal;
   private bool IsDisposed;
 
-  /// <summary>
-  /// Creates a TerminalSink that writes to a caller-owned terminal.
-  /// Disposing the sink does not dispose <paramref name="terminal"/>.
-  /// </summary>
-  /// <param name="terminal">The terminal to write output to. The caller retains ownership.</param>
-  /// <param name="maxMessageWidth">
-  /// Maximum width for the message column before truncation. Values below 3 are raised to 3
-  /// so the ellipsis fits.
-  /// </param>
   public TerminalSink(ITerminal terminal, int maxMessageWidth = 50)
     : this(terminal, ownsTerminal: false, maxMessageWidth)
   {
   }
 
-  /// <summary>
-  /// Creates a TerminalSink that owns a new <see cref="TimeWarpTerminal"/> and disposes it.
-  /// </summary>
   public TerminalSink()
     : this(new TimeWarpTerminal(), ownsTerminal: true, maxMessageWidth: 50)
   {
@@ -46,9 +31,6 @@ public sealed class TerminalSink : ITestResultSink, IDisposable
     MaxMessageWidth = Math.Max(maxMessageWidth, MinimumMessageWidth);
   }
 
-  /// <summary>
-  /// Writes a runner diagnostic on this sink's terminal.
-  /// </summary>
   internal void WriteDiagnostic(string message)
   {
     ArgumentNullException.ThrowIfNull(message);
@@ -57,9 +39,6 @@ public sealed class TerminalSink : ITestResultSink, IDisposable
 #pragma warning restore CA1849
   }
 
-  /// <summary>
-  /// Disposes the sink. The terminal is disposed only when this sink created it.
-  /// </summary>
   public void Dispose()
   {
     if (IsDisposed)
@@ -75,16 +54,12 @@ public sealed class TerminalSink : ITestResultSink, IDisposable
     IsDisposed = true;
   }
 
-  /// <inheritdoc />
-  /// <exception cref="ArgumentNullException"><paramref name="node"/> is null.</exception>
   public Task OnTestDiscoveredAsync(TestNodeInfo node)
   {
     ArgumentNullException.ThrowIfNull(node);
     return Task.CompletedTask;
   }
 
-  /// <inheritdoc />
-  /// <exception cref="ArgumentNullException"><paramref name="node"/> is null.</exception>
   public Task OnTestStartedAsync(TestNodeInfo node)
   {
     ArgumentNullException.ThrowIfNull(node);
@@ -94,8 +69,6 @@ public sealed class TerminalSink : ITestResultSink, IDisposable
     return Task.CompletedTask;
   }
 
-  /// <inheritdoc />
-  /// <exception cref="ArgumentNullException"><paramref name="node"/> is null.</exception>
   public Task OnTestCompletedAsync(TestNodeInfo node)
   {
     ArgumentNullException.ThrowIfNull(node);
@@ -118,8 +91,6 @@ public sealed class TerminalSink : ITestResultSink, IDisposable
     return Task.CompletedTask;
   }
 
-  /// <inheritdoc />
-  /// <exception cref="ArgumentNullException"><paramref name="className"/> is null.</exception>
   public Task OnRunStartedAsync(string className, string? filterTag = null)
   {
     ArgumentNullException.ThrowIfNull(className);
@@ -135,10 +106,6 @@ public sealed class TerminalSink : ITestResultSink, IDisposable
     return Task.CompletedTask;
   }
 
-  /// <inheritdoc />
-  /// <exception cref="ArgumentNullException">
-  /// <paramref name="stats"/> or <paramref name="results"/> is null.
-  /// </exception>
   public Task OnRunCompletedAsync(TestRunStats stats, IReadOnlyList<TestNodeInfo> results)
   {
     ArgumentNullException.ThrowIfNull(stats);
@@ -153,9 +120,9 @@ public sealed class TerminalSink : ITestResultSink, IDisposable
         .AddColumn("Message")
         .Border(BorderStyle.Rounded);
 
-      foreach (TestNodeInfo node in results)
+      foreach (TestNodeInfo testNodeInfo in results)
       {
-        string status = node.State switch
+        string status = testNodeInfo.State switch
         {
           TestNodeState.Discovered => "· Disc",
           TestNodeState.InProgress => "… Run",
@@ -165,22 +132,22 @@ public sealed class TerminalSink : ITestResultSink, IDisposable
           TestNodeState.Timeout => "⏱ Timeout".Red(),
           TestNodeState.Error => "✗ Error".Red(),
           TestNodeState.Cancelled => "⚠ Cancel".Yellow(),
-          _ => node.State.ToString()
+          _ => testNodeInfo.State.ToString()
         };
 
-        string duration = node.Duration.HasValue
-          ? $"{node.Duration.Value.TotalSeconds:F2}s"
+        string duration = testNodeInfo.Duration.HasValue
+          ? $"{testNodeInfo.Duration.Value.TotalSeconds:F2}s"
           : "-";
 
-        string message = node.State switch
+        string message = testNodeInfo.State switch
         {
           TestNodeState.Discovered => "Discovered",
           TestNodeState.InProgress => "In progress",
           TestNodeState.Passed => "Completed successfully",
-          TestNodeState.Skipped => node.Message ?? "Skipped",
-          TestNodeState.Failed => node.Message ?? node.Exception?.Message ?? "Failed",
-          TestNodeState.Timeout => node.Message ?? "Timeout",
-          TestNodeState.Error => node.Message ?? node.Exception?.Message ?? "Error",
+          TestNodeState.Skipped => testNodeInfo.Message ?? "Skipped",
+          TestNodeState.Failed => testNodeInfo.Message ?? testNodeInfo.Exception?.Message ?? "Failed",
+          TestNodeState.Timeout => testNodeInfo.Message ?? "Timeout",
+          TestNodeState.Error => testNodeInfo.Message ?? testNodeInfo.Exception?.Message ?? "Error",
           TestNodeState.Cancelled => "Cancelled",
           _ => string.Empty
         };
@@ -190,7 +157,7 @@ public sealed class TerminalSink : ITestResultSink, IDisposable
           message = string.Concat(message.AsSpan(0, MaxMessageWidth - 3), "...");
         }
 
-        table.AddRow(TestHelpers.FormatTestName(node.DisplayName), status, duration, message);
+        table.AddRow(TestHelpers.FormatTestName(testNodeInfo.DisplayName), status, duration, message);
       }
     });
 

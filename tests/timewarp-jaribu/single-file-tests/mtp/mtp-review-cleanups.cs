@@ -13,6 +13,8 @@
 // An unsupported request publishes one Error node and returns. A bus that throws makes
 // an AggregateException that keeps the original exception and the publish failure.
 // On a host that cannot emit a DynamicMethod, the PDB case is a smoke check of an ordinary method.
+
+// IL3000: a single-file host reports an empty Location. This reads the library the process loaded.
 #endregion
 
 #if !JARIBU_MULTI
@@ -65,10 +67,10 @@ namespace Mtp_
     {
       DateTimeOffset start = new(2026, 1, 2, 3, 4, 5, TimeSpan.Zero);
       DateTimeOffset end = start.AddMilliseconds(12);
-      RecordingBus bus = new();
-      MtpSink sink = new(new FakeProducer(), bus, new SessionUid("session"));
+      RecordingBus recordingBus = new();
+      MtpSink mtpSink = new(new FakeProducer(), recordingBus, new SessionUid("session"));
 
-      await sink.OnTestCompletedAsync(new TestNodeInfo(
+      await mtpSink.OnTestCompletedAsync(new TestNodeInfo(
         "Probe.Timed",
         "Timed",
         TestNodeState.Passed,
@@ -76,67 +78,67 @@ namespace Mtp_
         StartTime: start,
         EndTime: end));
 
-      TimingInfo timing = bus.Messages.Single().TestNode.Properties.Single<TimingProperty>().GlobalTiming;
-      timing.StartTime.ShouldBe(start);
-      timing.EndTime.ShouldBe(end);
-      timing.Duration.ShouldBe(TimeSpan.FromMilliseconds(12));
+      TimingInfo timingInfo = recordingBus.Messages.Single().TestNode.Properties.Single<TimingProperty>().GlobalTiming;
+      timingInfo.StartTime.ShouldBe(start);
+      timingInfo.EndTime.ShouldBe(end);
+      timingInfo.Duration.ShouldBe(TimeSpan.FromMilliseconds(12));
     }
 
     [Proves(typeof(TestNodeInfo), nameof(TestNodeInfo.DisplayName))]
     public static async Task DurationWithoutTimestamps_Should_PublishNoTiming()
     {
-      RecordingBus bus = new();
-      MtpSink sink = new(new FakeProducer(), bus, new SessionUid("session"));
+      RecordingBus recordingBus = new();
+      MtpSink mtpSink = new(new FakeProducer(), recordingBus, new SessionUid("session"));
 
-      await sink.OnTestCompletedAsync(new TestNodeInfo(
+      await mtpSink.OnTestCompletedAsync(new TestNodeInfo(
         "Probe.DurationOnly",
         "DurationOnly",
         TestNodeState.Passed,
         Duration: TimeSpan.FromMilliseconds(12)));
 
-      bus.Messages.Single().TestNode.Properties.OfType<TimingProperty>().ShouldBeEmpty();
+      recordingBus.Messages.Single().TestNode.Properties.OfType<TimingProperty>().ShouldBeEmpty();
     }
 
     public static async Task PdbLookup_Should_MissADynamicMethod_SmokeCheckWhenDynamicCodeIsUnsupported()
     {
       if (!RuntimeFeature.IsDynamicCodeSupported)
       {
-        MethodInfo fallback = typeof(ReviewCleanups_Given_).GetMethod(
+        MethodInfo methodInfo = typeof(ReviewCleanups_Given_).GetMethod(
           nameof(PdbLookup_Should_MissADynamicMethod_SmokeCheckWhenDynamicCodeIsUnsupported))!;
-        Should.NotThrow(() => MethodSourceLocation.TryCreate(fallback));
+        Should.NotThrow(() => MethodSourceLocation.TryCreate(methodInfo));
         await Task.CompletedTask;
         return;
       }
 
-      DynamicMethod method = new("DynamicProbe", typeof(void), Type.EmptyTypes);
-      MethodSourceLocation.TryCreate(method).ShouldBeNull();
+      DynamicMethod dynamicMethod = new("DynamicProbe", typeof(void), Type.EmptyTypes);
+      MethodSourceLocation.TryCreate(dynamicMethod).ShouldBeNull();
       MethodSourceLocation.Clear();
-      MethodSourceLocation.TryCreate(method).ShouldBeNull();
+      MethodSourceLocation.TryCreate(dynamicMethod).ShouldBeNull();
       await Task.CompletedTask;
     }
 
     public static async Task PdbLookup_Should_ResolveAgainAfterTheCacheIsCleared()
     {
       MethodSourceLocation.Clear();
-      MethodInfo method = typeof(ReviewCleanups_Given_).GetMethod(
+      MethodInfo methodInfo = typeof(ReviewCleanups_Given_).GetMethod(
         nameof(PdbLookup_Should_ResolveAgainAfterTheCacheIsCleared))!;
-      TestFileLocationProperty? first = MethodSourceLocation.TryCreate(method);
-      TestFileLocationProperty? second = MethodSourceLocation.TryCreate(method);
+      TestFileLocationProperty? firstTestFileLocationProperty = MethodSourceLocation.TryCreate(methodInfo);
+      TestFileLocationProperty? secondTestFileLocationProperty = MethodSourceLocation.TryCreate(methodInfo);
       MethodSourceLocation.Clear();
-      TestFileLocationProperty? third = MethodSourceLocation.TryCreate(method);
-      if (first is null)
+      TestFileLocationProperty? thirdTestFileLocationProperty = MethodSourceLocation.TryCreate(methodInfo);
+      if (firstTestFileLocationProperty is null)
       {
-        second.ShouldBeNull();
-        third.ShouldBeNull();
+        secondTestFileLocationProperty.ShouldBeNull();
+        thirdTestFileLocationProperty.ShouldBeNull();
       }
       else
       {
-        TestFileLocationProperty cached = second.ShouldNotBeNull();
-        TestFileLocationProperty reread = third.ShouldNotBeNull();
-        cached.FilePath.ShouldBe(first.FilePath);
-        reread.FilePath.ShouldBe(first.FilePath);
-        cached.LineSpan.ShouldBe(first.LineSpan);
-        reread.LineSpan.ShouldBe(first.LineSpan);
+        TestFileLocationProperty cachedTestFileLocationProperty = secondTestFileLocationProperty.ShouldNotBeNull();
+        TestFileLocationProperty rereadTestFileLocationProperty = thirdTestFileLocationProperty.ShouldNotBeNull();
+        cachedTestFileLocationProperty.FilePath.ShouldBe(firstTestFileLocationProperty.FilePath);
+        rereadTestFileLocationProperty.FilePath.ShouldBe(firstTestFileLocationProperty.FilePath);
+        cachedTestFileLocationProperty.LineSpan.ShouldBe(firstTestFileLocationProperty.LineSpan);
+        rereadTestFileLocationProperty.LineSpan.ShouldBe(firstTestFileLocationProperty.LineSpan);
       }
 
       await Task.CompletedTask;
@@ -144,42 +146,42 @@ namespace Mtp_
 
     public static async Task UnsupportedRequest_Should_PublishAnErrorAndReturn()
     {
-      RecordingBus bus = new();
-      CompletionNotifier notifier = new();
-      JaribuTestFramework framework = new(new JaribuExtension(), new UnusedServices());
+      RecordingBus recordingBus = new();
+      CompletionNotifier completionNotifier = new();
+      JaribuTestFramework jaribuTestFramework = new(new JaribuExtension(), new UnusedServices());
 
-      await framework.ExecuteRequestAsync(UnsupportedContext(bus, notifier));
+      await jaribuTestFramework.ExecuteRequestAsync(UnsupportedContext(recordingBus, completionNotifier));
 
-      notifier.Completed.ShouldBeTrue();
-      TestNode node = bus.Messages.Single().TestNode;
-      Exception exception = ExceptionOf(node, TestNodeState.Error);
+      completionNotifier.Completed.ShouldBeTrue();
+      TestNode testNode = recordingBus.Messages.Single().TestNode;
+      Exception exception = ExceptionOf(testNode, TestNodeState.Error);
       exception.ShouldBeOfType<NotSupportedException>();
       exception.Message.ShouldContain("Unsupported MTP request type");
     }
 
     public static async Task UnsupportedRequest_Should_AggregateAFailedPublishWithTheOriginal()
     {
-      CompletionNotifier notifier = new();
-      JaribuTestFramework framework = new(new JaribuExtension(), new UnusedServices());
-      InvalidOperationException publishFailure = new("publish failed");
+      CompletionNotifier completionNotifier = new();
+      JaribuTestFramework jaribuTestFramework = new(new JaribuExtension(), new UnusedServices());
+      InvalidOperationException invalidOperationException = new("publish failed");
 
-      AggregateException aggregate = await Should.ThrowAsync<AggregateException>(
-        async () => await framework.ExecuteRequestAsync(UnsupportedContext(new ThrowingBus(publishFailure), notifier)));
+      AggregateException aggregateException = await Should.ThrowAsync<AggregateException>(
+        async () => await jaribuTestFramework.ExecuteRequestAsync(UnsupportedContext(new ThrowingBus(invalidOperationException), completionNotifier)));
 
-      notifier.Completed.ShouldBeTrue();
-      aggregate.Message.ShouldContain("could not publish the unhandled-exception node");
-      aggregate.InnerExceptions.Count.ShouldBe(2);
-      aggregate.InnerExceptions[0].ShouldBeOfType<NotSupportedException>();
-      aggregate.InnerExceptions[1].ShouldBeSameAs(publishFailure);
+      completionNotifier.Completed.ShouldBeTrue();
+      aggregateException.Message.ShouldContain("could not publish the unhandled-exception node");
+      aggregateException.InnerExceptions.Count.ShouldBe(2);
+      aggregateException.InnerExceptions[0].ShouldBeOfType<NotSupportedException>();
+      aggregateException.InnerExceptions[1].ShouldBeSameAs(invalidOperationException);
     }
 
     public static async Task Extensions_Should_UseDistinctUidsAndInformationalVersion()
     {
-      JaribuExtension framework = new();
-      JaribuCommandLineOptionsProvider commandLine = new();
-      framework.Uid.ShouldBe("TimeWarp.Jaribu");
-      commandLine.Uid.ShouldBe("TimeWarp.Jaribu.CommandLine");
-      framework.Version.ShouldBe(commandLine.Version);
+      JaribuExtension jaribuExtension = new();
+      JaribuCommandLineOptionsProvider jaribuCommandLineOptionsProvider = new();
+      jaribuExtension.Uid.ShouldBe("TimeWarp.Jaribu");
+      jaribuCommandLineOptionsProvider.Uid.ShouldBe("TimeWarp.Jaribu.CommandLine");
+      jaribuExtension.Version.ShouldBe(jaribuCommandLineOptionsProvider.Version);
 
       string? informational = typeof(JaribuExtension).Assembly
         .GetCustomAttribute<AssemblyInformationalVersionAttribute>()
@@ -191,13 +193,12 @@ namespace Mtp_
         expected = expected[..plus];
       }
 
-      framework.Version.ShouldBe(expected);
+      jaribuExtension.Version.ShouldBe(expected);
       await Task.CompletedTask;
     }
 
     public static Task PackedTestingPlatform_Should_StillGrantTestInternalsUntilTheReleasePack()
     {
-      // IL3000: a single-file host reports an empty Location. This reads the library the process loaded.
 #pragma warning disable IL3000
       string granted = typeof(JaribuExtension).Assembly.Location;
 #pragma warning restore IL3000
@@ -206,9 +207,9 @@ namespace Mtp_
       friends.ShouldContain("mtp-review-cleanups");
       friends.ShouldContain("run-ci-tests");
       friends.ShouldContain("timewarp-jaribu-tests-mtp");
-      InvalidOperationException exposed = Should.Throw<InvalidOperationException>(
+      InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>(
         () => ReleaseGate.RequireNoInternalsVisibleTo(granted));
-      exposed.Message.ShouldContain("mtp-review-cleanups");
+      invalidOperationException.Message.ShouldContain("mtp-review-cleanups");
 
       string root = Directory.CreateTempSubdirectory("jaribu-ivt-granted-").FullName;
       try
@@ -218,9 +219,9 @@ namespace Mtp_
           packagePath,
           $"lib/{TargetFrameworkMoniker()}/TimeWarp.Jaribu.TestingPlatform.dll",
           granted);
-        InvalidOperationException packed = Should.Throw<InvalidOperationException>(
+        InvalidOperationException packedInvalidOperationException = Should.Throw<InvalidOperationException>(
           () => ReleaseGate.RequirePackageGrantsNoInternals(packagePath));
-        packed.Message.ShouldContain("mtp-review-cleanups");
+        packedInvalidOperationException.Message.ShouldContain("mtp-review-cleanups");
       }
       finally
       {
@@ -230,62 +231,62 @@ namespace Mtp_
       return Task.CompletedTask;
     }
 
-    private static async Task AssertMissingAsync(TestNodeState state)
+    private static async Task AssertMissingAsync(TestNodeState testNodeState)
     {
-      RecordingBus bus = new();
-      MtpSink sink = new(new FakeProducer(), bus, new SessionUid("session"));
-      await sink.OnTestCompletedAsync(new TestNodeInfo(
-        $"Probe.{state}",
-        state.ToString(),
-        state,
+      RecordingBus recordingBus = new();
+      MtpSink mtpSink = new(new FakeProducer(), recordingBus, new SessionUid("session"));
+      await mtpSink.OnTestCompletedAsync(new TestNodeInfo(
+        $"Probe.{testNodeState}",
+        testNodeState.ToString(),
+        testNodeState,
         Message: "detail"));
 
-      Exception exception = ExceptionOf(bus.Messages.Single().TestNode, state);
+      Exception exception = ExceptionOf(recordingBus.Messages.Single().TestNode, testNodeState);
       exception.ShouldBeOfType<InvalidOperationException>();
       exception.Message.ShouldContain("supplied no exception");
       exception.Message.ShouldContain("detail");
       exception.ShouldNotBeOfType<TimeoutException>();
     }
 
-    private static Exception ExceptionOf(TestNode node, TestNodeState state)
+    private static Exception ExceptionOf(TestNode testNode, TestNodeState testNodeState)
     {
-      TestNodeStateProperty property = node.Properties.Single<TestNodeStateProperty>();
-      return state switch
+      TestNodeStateProperty testNodeStateProperty = testNode.Properties.Single<TestNodeStateProperty>();
+      return testNodeState switch
       {
-        TestNodeState.Failed => property.ShouldBeOfType<FailedTestNodeStateProperty>().Exception!,
-        TestNodeState.Timeout => property.ShouldBeOfType<TimeoutTestNodeStateProperty>().Exception!,
-        TestNodeState.Error => property.ShouldBeOfType<ErrorTestNodeStateProperty>().Exception!,
-        _ => throw new InvalidOperationException($"Unexpected state {state}.")
+        TestNodeState.Failed => testNodeStateProperty.ShouldBeOfType<FailedTestNodeStateProperty>().Exception!,
+        TestNodeState.Timeout => testNodeStateProperty.ShouldBeOfType<TimeoutTestNodeStateProperty>().Exception!,
+        TestNodeState.Error => testNodeStateProperty.ShouldBeOfType<ErrorTestNodeStateProperty>().Exception!,
+        _ => throw new InvalidOperationException($"Unexpected state {testNodeState}.")
       };
     }
 
 #pragma warning disable TPEXP // ExecuteRequestContext is the MTP host boundary this test drives
-    private static ExecuteRequestContext UnsupportedContext(IMessageBus bus, CompletionNotifier notifier)
+    private static ExecuteRequestContext UnsupportedContext(IMessageBus messageBus, CompletionNotifier completionNotifier)
     {
-      ConstructorInfo ctor = typeof(TestSessionContext).GetConstructor(
+      ConstructorInfo constructorInfo = typeof(TestSessionContext).GetConstructor(
         BindingFlags.Instance | BindingFlags.NonPublic,
         binder: null,
         [typeof(SessionUid)],
         modifiers: null)
         ?? throw new InvalidOperationException("TestSessionContext constructor was not found.");
-      TestSessionContext session = (TestSessionContext)ctor.Invoke([new SessionUid("unhandled")]);
-      return new ExecuteRequestContext(new UnsupportedRequest(session), bus, notifier, CancellationToken.None);
+      TestSessionContext testSessionContext = (TestSessionContext)constructorInfo.Invoke([new SessionUid("unhandled")]);
+      return new ExecuteRequestContext(new UnsupportedRequest(testSessionContext), messageBus, completionNotifier, CancellationToken.None);
     }
 #pragma warning restore TPEXP
 
     private static void WriteLibPackage(string packagePath, string entryName, string assemblyPath)
     {
-      using FileStream stream = File.Create(packagePath);
-      using ZipArchive zip = new(stream, ZipArchiveMode.Create);
-      ZipArchiveEntry entry = zip.CreateEntry(entryName);
-      using Stream entryStream = entry.Open();
-      using FileStream assembly = File.OpenRead(assemblyPath);
-      assembly.CopyTo(entryStream);
+      using FileStream currentFileStream = File.Create(packagePath);
+      using ZipArchive zipArchive = new(currentFileStream, ZipArchiveMode.Create);
+      ZipArchiveEntry zipArchiveEntry = zipArchive.CreateEntry(entryName);
+      using Stream entryStream = zipArchiveEntry.Open();
+      using FileStream assemblyFileStream = File.OpenRead(assemblyPath);
+      assemblyFileStream.CopyTo(entryStream);
     }
 
-    private sealed class UnsupportedRequest(TestSessionContext session) : IRequest
+    private sealed class UnsupportedRequest(TestSessionContext testSessionContext) : IRequest
     {
-      public TestSessionContext Session { get; } = session;
+      public TestSessionContext Session { get; } = testSessionContext;
     }
 
 #pragma warning disable TPEXP // The completion notifier is the MTP host signal ExecuteRequestAsync calls
@@ -302,9 +303,9 @@ namespace Mtp_
       public object? GetService(Type serviceType) => null;
     }
 
-    private sealed class ThrowingBus(Exception publishFailure) : IMessageBus
+    private sealed class ThrowingBus(Exception publishFailureException) : IMessageBus
     {
-      public Task PublishAsync(IDataProducer dataProducer, IData data) => throw publishFailure;
+      public Task PublishAsync(IDataProducer dataProducer, IData data) => throw publishFailureException;
     }
 
     private sealed class RecordingBus : IMessageBus
@@ -313,9 +314,9 @@ namespace Mtp_
 
       public Task PublishAsync(IDataProducer dataProducer, IData data)
       {
-        if (data is TestNodeUpdateMessage message)
+        if (data is TestNodeUpdateMessage testNodeUpdateMessage)
         {
-          Messages.Add(message);
+          Messages.Add(testNodeUpdateMessage);
         }
 
         return Task.CompletedTask;
@@ -339,19 +340,19 @@ namespace Mtp_
 
     private static string TargetFrameworkMoniker()
     {
-      TargetFrameworkAttribute attribute =
+      TargetFrameworkAttribute targetFrameworkAttribute =
         Assembly.GetExecutingAssembly().GetCustomAttribute<TargetFrameworkAttribute>()
         ?? throw new InvalidOperationException("The test assembly declares no target framework.");
 
       const string VersionMarker = ",Version=v";
-      int marker = attribute.FrameworkName.IndexOf(VersionMarker, StringComparison.Ordinal);
-      if (marker < 0 || marker + VersionMarker.Length >= attribute.FrameworkName.Length)
+      int marker = targetFrameworkAttribute.FrameworkName.IndexOf(VersionMarker, StringComparison.Ordinal);
+      if (marker < 0 || marker + VersionMarker.Length >= targetFrameworkAttribute.FrameworkName.Length)
       {
         throw new InvalidOperationException(
-          $"Cannot read a TFM from '{attribute.FrameworkName}'.");
+          $"Cannot read a TFM from '{targetFrameworkAttribute.FrameworkName}'.");
       }
 
-      return "net" + attribute.FrameworkName[(marker + VersionMarker.Length)..];
+      return "net" + targetFrameworkAttribute.FrameworkName[(marker + VersionMarker.Length)..];
     }
   }
 }

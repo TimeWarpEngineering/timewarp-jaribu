@@ -48,30 +48,30 @@ internal static class BenchmarkSuite
     }
 
     List<WorkloadResult> results = [];
-    foreach (BenchHost host in hosts)
+    foreach (BenchHost benchHost in hosts)
     {
       foreach (string workload in workloadIds)
       {
-        terminal.WriteLine("Measuring " + host.Id + " " + workload + "...");
-        double build = host.Kind == BenchHostKind.Runfile
+        terminal.WriteLine("Measuring " + benchHost.Id + " " + workload + "...");
+        double build = benchHost.BenchHostKind == BenchHostKind.Runfile
           ? await BenchmarkMeasure.WarmRunfileCacheAsync(repo, workload, cancellationToken)
-          : await BenchmarkMeasure.BuildProjectAsync(repo, host, workload, cancellationToken);
+          : await BenchmarkMeasure.BuildProjectAsync(repo, benchHost, workload, cancellationToken);
         terminal.WriteLine("  cold");
-        TimedSample cold = await BenchmarkMeasure.LaunchAsync(repo, host, workload, cancellationToken);
+        TimedSample timedSample = await BenchmarkMeasure.LaunchAsync(repo, benchHost, workload, cancellationToken);
         List<TimedSample> warm = [];
         for (int index = 0; index < warmRuns; index++)
         {
           terminal.WriteLine("  warm " + (index + 1).ToString(CultureInfo.InvariantCulture));
-          warm.Add(await BenchmarkMeasure.LaunchAsync(repo, host, workload, cancellationToken));
+          warm.Add(await BenchmarkMeasure.LaunchAsync(repo, benchHost, workload, cancellationToken));
         }
 
         results.Add(new WorkloadResult
         {
-          Host = host.Id,
+          Host = benchHost.Id,
           Workload = workload,
           Cases = cases[workload],
           BuildMs = build,
-          Cold = cold,
+          TimedSample = timedSample,
           Warm = warm
         });
       }
@@ -105,12 +105,12 @@ internal static class BenchmarkSuite
   private static string? JoinRuntimes(IReadOnlyList<WorkloadResult> results)
   {
     List<string> values = [];
-    foreach (WorkloadResult result in results)
+    foreach (WorkloadResult workloadResult in results)
     {
-      AddRuntime(values, result.Cold.Runtime);
-      foreach (TimedSample sample in result.Warm)
+      AddRuntime(values, workloadResult.TimedSample.Runtime);
+      foreach (TimedSample timedSample in workloadResult.Warm)
       {
-        AddRuntime(values, sample.Runtime);
+        AddRuntime(values, timedSample.Runtime);
       }
     }
 
@@ -181,32 +181,32 @@ internal static class BenchmarkSuite
     List<BenchHost> selected = [];
     foreach (string id in requested)
     {
-      BenchHost? host = null;
-      foreach (BenchHost candidate in BenchHosts.All)
+      BenchHost? hostBenchHost = null;
+      foreach (BenchHost candidateBenchHost in BenchHosts.All)
       {
-        if (string.Equals(candidate.Id, id, StringComparison.Ordinal))
+        if (string.Equals(candidateBenchHost.Id, id, StringComparison.Ordinal))
         {
-          host = candidate;
+          hostBenchHost = candidateBenchHost;
           break;
         }
       }
 
-      if (host is null)
+      if (hostBenchHost is null)
       {
         throw new InvalidOperationException(
           "Unknown host '" + id + "'. Expected "
           + string.Join(", ", BenchHosts.All.Select(candidate => candidate.Id)) + ".");
       }
 
-      foreach (BenchHost already in selected)
+      foreach (BenchHost alreadyBenchHost in selected)
       {
-        if (string.Equals(already.Id, id, StringComparison.Ordinal))
+        if (string.Equals(alreadyBenchHost.Id, id, StringComparison.Ordinal))
         {
           throw new InvalidOperationException("Host '" + id + "' was listed twice.");
         }
       }
 
-      selected.Add(host);
+      selected.Add(hostBenchHost);
     }
 
     if (selected.Count == 0)
@@ -220,7 +220,7 @@ internal static class BenchmarkSuite
   private static async Task GenerateAsync(string repo, CancellationToken cancellationToken)
   {
     string generator = Path.Combine(repo, "benchmarks", "generator", "generate-workloads.cs");
-    CommandOutput output = await DotNet.Builder()
+    CommandOutput commandOutput = await DotNet.Builder()
       .WithArguments("run", generator, "--nologo", "--", "--repo", repo)
       .WithWorkingDirectory(repo)
       .WithNoValidation()
@@ -228,9 +228,9 @@ internal static class BenchmarkSuite
       .WithEnvironmentVariable("DOTNET_NOLOGO", "1")
       .WithEnvironmentVariable("DOTNET_CLI_TELEMETRY_OPTOUT", "1")
       .CaptureAsync(cancellationToken);
-    if (!output.Success)
+    if (!commandOutput.Success)
     {
-      throw new InvalidOperationException(Tail("Workload generator failed", output));
+      throw new InvalidOperationException(Tail("Workload generator failed", commandOutput));
     }
   }
 
@@ -333,34 +333,34 @@ internal static class BenchmarkSuite
     string[] arguments,
     CancellationToken cancellationToken)
   {
-    CommandOutput output = await Shell.Builder(file)
+    CommandOutput commandOutput = await Shell.Builder(file)
       .WithArguments(arguments)
       .WithWorkingDirectory(repo)
       .WithNoValidation()
       .WithTimeout(TimeSpan.FromMinutes(2))
       .CaptureAsync(cancellationToken);
-    if (!output.Success)
+    if (!commandOutput.Success)
     {
-      throw new InvalidOperationException(Tail(file + " failed", output));
+      throw new InvalidOperationException(Tail(file + " failed", commandOutput));
     }
 
-    return output.Stdout.Trim();
+    return commandOutput.Stdout.Trim();
   }
 
-  private static string Tail(string heading, CommandOutput output)
+  private static string Tail(string heading, CommandOutput commandOutput)
   {
-    string[] lines = output.GetLines();
+    string[] lines = commandOutput.GetLines();
     int start = Math.Max(0, lines.Length - 40);
-    StringBuilder builder = new();
-    builder.Append(heading);
-    builder.Append(" (exit ");
-    builder.Append(output.ExitCode);
-    builder.AppendLine(").");
+    StringBuilder stringBuilder = new();
+    stringBuilder.Append(heading);
+    stringBuilder.Append(" (exit ");
+    stringBuilder.Append(commandOutput.ExitCode);
+    stringBuilder.AppendLine(").");
     for (int index = start; index < lines.Length; index++)
     {
-      builder.AppendLine(lines[index]);
+      stringBuilder.AppendLine(lines[index]);
     }
 
-    return builder.ToString();
+    return stringBuilder.ToString();
   }
 }

@@ -117,8 +117,8 @@ internal static class ReleaseGate
   public static IReadOnlyList<string> ReadInternalsVisibleTo(string assemblyPath)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(assemblyPath);
-    using FileStream stream = File.OpenRead(assemblyPath);
-    return ReadInternalsVisibleTo(stream, Path.GetFileName(assemblyPath));
+    using FileStream fileStream = File.OpenRead(assemblyPath);
+    return ReadInternalsVisibleTo(fileStream, Path.GetFileName(assemblyPath));
   }
 
   public static void RequireNoInternalsVisibleTo(string assemblyPath)
@@ -138,24 +138,24 @@ internal static class ReleaseGate
     ArgumentException.ThrowIfNullOrWhiteSpace(packagePath);
 
     int checkedAssemblies = 0;
-    using ZipArchive zip = ZipFile.OpenRead(packagePath);
-    foreach (ZipArchiveEntry entry in zip.Entries)
+    using ZipArchive zipArchive = ZipFile.OpenRead(packagePath);
+    foreach (ZipArchiveEntry zipArchiveEntry in zipArchive.Entries)
     {
-      if (!IsPackedLibAssembly(entry.FullName))
+      if (!IsPackedLibAssembly(zipArchiveEntry.FullName))
       {
         continue;
       }
 
-      using Stream entryStream = entry.Open();
-      using MemoryStream copy = new();
-      entryStream.CopyTo(copy);
-      copy.Position = 0;
-      List<string> friends = ReadInternalsVisibleTo(copy, entry.Name);
+      using Stream entryStream = zipArchiveEntry.Open();
+      using MemoryStream memoryStream = new();
+      entryStream.CopyTo(memoryStream);
+      memoryStream.Position = 0;
+      List<string> friends = ReadInternalsVisibleTo(memoryStream, zipArchiveEntry.Name);
       checkedAssemblies++;
       if (friends.Count > 0)
       {
         throw new InvalidOperationException(
-          $"{entry.Name} in {Path.GetFileName(packagePath)} grants internals to {string.Join(", ", friends)}.");
+          $"{zipArchiveEntry.Name} in {Path.GetFileName(packagePath)} grants internals to {string.Join(", ", friends)}.");
       }
     }
 
@@ -174,21 +174,21 @@ internal static class ReleaseGate
       !name.EndsWith(".resources.dll", StringComparison.OrdinalIgnoreCase);
   }
 
-  private static List<string> ReadInternalsVisibleTo(Stream assembly, string displayName)
+  private static List<string> ReadInternalsVisibleTo(Stream stream, string displayName)
   {
     try
     {
-      using PEReader peReader = new(assembly, PEStreamOptions.LeaveOpen);
+      using PEReader peReader = new(stream, PEStreamOptions.LeaveOpen);
       if (!peReader.HasMetadata)
       {
         throw new InvalidOperationException($"{displayName} has no CLI metadata.");
       }
 
-      MetadataReader reader = peReader.GetMetadataReader();
+      MetadataReader metadataReader = peReader.GetMetadataReader();
       List<string> friends = [];
-      foreach (CustomAttributeHandle handle in reader.GetAssemblyDefinition().GetCustomAttributes())
+      foreach (CustomAttributeHandle customAttributeHandle in metadataReader.GetAssemblyDefinition().GetCustomAttributes())
       {
-        string? friend = ReadFriendName(reader, reader.GetCustomAttribute(handle));
+        string? friend = ReadFriendName(metadataReader, metadataReader.GetCustomAttribute(customAttributeHandle));
         if (friend is not null)
         {
           friends.Add(friend);
@@ -197,56 +197,56 @@ internal static class ReleaseGate
 
       return friends;
     }
-    catch (BadImageFormatException ex)
+    catch (BadImageFormatException badImageFormatException)
     {
-      throw new InvalidOperationException($"{displayName} is not a managed assembly.", ex);
+      throw new InvalidOperationException($"{displayName} is not a managed assembly.", badImageFormatException);
     }
   }
 
-  private static string? ReadFriendName(MetadataReader reader, CustomAttribute attribute)
+  private static string? ReadFriendName(MetadataReader metadataReader, CustomAttribute customAttribute)
   {
-    if (!IsInternalsVisibleToConstructor(reader, attribute.Constructor))
+    if (!IsInternalsVisibleToConstructor(metadataReader, customAttribute.Constructor))
     {
       return null;
     }
 
-    BlobReader blob = reader.GetBlobReader(attribute.Value);
-    if (blob.ReadUInt16() != 1)
+    BlobReader blobReader = metadataReader.GetBlobReader(customAttribute.Value);
+    if (blobReader.ReadUInt16() != 1)
     {
       throw new InvalidOperationException("InternalsVisibleTo attribute prolog is not 0x0001.");
     }
 
-    string? friend = ReadSerializedString(ref blob);
+    string? friend = ReadSerializedString(ref blobReader);
     return friend ?? string.Empty;
   }
 
-  private static bool IsInternalsVisibleToConstructor(MetadataReader reader, EntityHandle constructor)
+  private static bool IsInternalsVisibleToConstructor(MetadataReader metadataReader, EntityHandle entityHandle)
   {
-    if (constructor.Kind != HandleKind.MemberReference)
+    if (entityHandle.Kind != HandleKind.MemberReference)
     {
       return false;
     }
 
-    MemberReference member = reader.GetMemberReference((MemberReferenceHandle)constructor);
-    if (member.Parent.Kind != HandleKind.TypeReference)
+    MemberReference memberReference = metadataReader.GetMemberReference((MemberReferenceHandle)entityHandle);
+    if (memberReference.Parent.Kind != HandleKind.TypeReference)
     {
       return false;
     }
 
-    TypeReference type = reader.GetTypeReference((TypeReferenceHandle)member.Parent);
-    MetadataStringComparer comparer = reader.StringComparer;
-    return comparer.Equals(type.Namespace, "System.Runtime.CompilerServices") &&
-      comparer.Equals(type.Name, "InternalsVisibleToAttribute");
+    TypeReference typeReference = metadataReader.GetTypeReference((TypeReferenceHandle)memberReference.Parent);
+    MetadataStringComparer metadataStringComparer = metadataReader.StringComparer;
+    return metadataStringComparer.Equals(typeReference.Namespace, "System.Runtime.CompilerServices") &&
+      metadataStringComparer.Equals(typeReference.Name, "InternalsVisibleToAttribute");
   }
 
-  private static string? ReadSerializedString(ref BlobReader reader)
+  private static string? ReadSerializedString(ref BlobReader blobReader)
   {
-    if (reader.RemainingBytes == 0)
+    if (blobReader.RemainingBytes == 0)
     {
       throw new InvalidOperationException("InternalsVisibleTo attribute has no argument.");
     }
 
-    byte marker = reader.ReadByte();
+    byte marker = blobReader.ReadByte();
     if (marker == 0xFF)
     {
       return null;
@@ -257,14 +257,14 @@ internal static class ReleaseGate
     {
       if ((marker & 0xC0) == 0x80)
       {
-        length = ((marker & 0x3F) << 8) | reader.ReadByte();
+        length = ((marker & 0x3F) << 8) | blobReader.ReadByte();
       }
       else if ((marker & 0xE0) == 0xC0)
       {
         length = ((marker & 0x1F) << 24) |
-          (reader.ReadByte() << 16) |
-          (reader.ReadByte() << 8) |
-          reader.ReadByte();
+          (blobReader.ReadByte() << 16) |
+          (blobReader.ReadByte() << 8) |
+          blobReader.ReadByte();
       }
       else
       {
@@ -272,7 +272,7 @@ internal static class ReleaseGate
       }
     }
 
-    return reader.ReadUTF8(length);
+    return blobReader.ReadUTF8(length);
   }
 
   private static string Join(List<string> names) =>

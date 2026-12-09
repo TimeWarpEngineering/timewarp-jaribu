@@ -4,7 +4,10 @@ namespace TautologyAnalyzerFixture;
 // Methods that each match one static tautology rule.
 #endregion
 
+#region Design
 // An xUnit-style assertion type. The analyzer matches assertion APIs by type, not by method name.
+#endregion
+
 public static class Assert
 {
   public static void Equal<T>(T expected, T actual)

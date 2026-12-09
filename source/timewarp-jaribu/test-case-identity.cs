@@ -20,16 +20,9 @@ namespace TimeWarp.Jaribu;
 // The run reports that case as Error, including when the class tag misses.
 #endregion
 
-/// <summary>
-/// Builds the node ids and the case list shared by <see cref="TestRunner"/> and MTP discovery.
-/// </summary>
 public static class TestCaseIdentity
 {
-  /// <summary>
-  /// Returns the method-level id used when a method is one node.
-  /// An overloaded discovered test appends its parameter type list.
-  /// </summary>
-  public static string MethodUid(Type testClass, MethodInfo method)
+  public static string MethodUid([global::TimeWarp.Jaribu.TypeStemIdentifier("Shipped name")] Type testClass, [global::TimeWarp.Jaribu.TypeStemIdentifier("Shipped name")] MethodInfo method)
   {
     ArgumentNullException.ThrowIfNull(testClass);
     ArgumentNullException.ThrowIfNull(method);
@@ -42,23 +35,15 @@ public static class TestCaseIdentity
     return string.Concat(stem, "(", FormatParameterSignature(method), ")");
   }
 
-  /// <summary>
-  /// Returns the id of one <see cref="InputAttribute"/> row.
-  /// </summary>
-  public static string InputUid(Type testClass, MethodInfo method, int inputOrdinal)
+  public static string InputUid([global::TimeWarp.Jaribu.TypeStemIdentifier("Shipped name")] Type testClass, [global::TimeWarp.Jaribu.TypeStemIdentifier("Shipped name")] MethodInfo method, int inputOrdinal)
   {
     string ordinal = inputOrdinal.ToString(CultureInfo.InvariantCulture);
     return $"{MethodUid(testClass, method)}[{ordinal}]";
   }
 
-  /// <summary>
-  /// Returns the id <see cref="TestRunner.RunSingleTestAsync"/> stamps on a node.
-  /// An explicit ordinal wins. Otherwise non-empty arguments are formatted so a direct
-  /// call still does not reuse the method id.
-  /// </summary>
   public static string CaseUid(
-    Type testClass,
-    MethodInfo method,
+    [global::TimeWarp.Jaribu.TypeStemIdentifier("Shipped name")] Type testClass,
+    [global::TimeWarp.Jaribu.TypeStemIdentifier("Shipped name")] MethodInfo method,
     int? inputOrdinal,
     IReadOnlyList<object?>? parameters)
   {
@@ -75,13 +60,9 @@ public static class TestCaseIdentity
     return MethodUid(testClass, method);
   }
 
-  /// <summary>
-  /// Returns the display name discovery and execution share for one method or row.
-  /// Overloaded methods include the parameter type list before any argument text.
-  /// </summary>
   public static string FormatReportedName(
-    Type testClass,
-    MethodInfo method,
+    [global::TimeWarp.Jaribu.TypeStemIdentifier("Shipped name")] Type testClass,
+    [global::TimeWarp.Jaribu.TypeStemIdentifier("Shipped name")] MethodInfo method,
     IReadOnlyList<object?>? parameters)
   {
     ArgumentNullException.ThrowIfNull(testClass);
@@ -89,10 +70,6 @@ public static class TestCaseIdentity
     return NodeDisplayName(testClass, method, parameters);
   }
 
-  /// <summary>
-  /// Formats a display name. Rows with no arguments keep the method name.
-  /// Arguments use the invariant culture. Strings are quoted. Arrays list their elements.
-  /// </summary>
   public static string FormatDisplayName(string methodName, IReadOnlyList<object?>? parameters)
   {
     ArgumentException.ThrowIfNullOrEmpty(methodName);
@@ -104,10 +81,7 @@ public static class TestCaseIdentity
     return $"{methodName}({FormatArgumentList(parameters)})";
   }
 
-  /// <summary>
-  /// Expands every <see cref="InputAttribute"/> row. A method with none yields one method-level case.
-  /// </summary>
-  public static IReadOnlyList<ReportedTestCase> ExpandInputs(Type testClass, MethodInfo method)
+  public static IReadOnlyList<ReportedTestCase> ExpandInputs([global::TimeWarp.Jaribu.TypeStemIdentifier("Shipped name")] Type testClass, [global::TimeWarp.Jaribu.TypeStemIdentifier("Shipped name")] MethodInfo method)
   {
     ArgumentNullException.ThrowIfNull(testClass);
     ArgumentNullException.ThrowIfNull(method);
@@ -134,72 +108,38 @@ public static class TestCaseIdentity
     return cases;
   }
 
-  /// <summary>
-  /// Returns the nodes a discovery listing and a normal run both emit.
-  /// </summary>
-  /// <param name="testClass">Class that declares <paramref name="method"/>.</param>
-  /// <param name="method">Candidate test method.</param>
-  /// <param name="filterTag">
-  /// Active tag filter. A class or method whose own tags exist and none match contributes one method-level node.
-  /// </param>
   public static IReadOnlyList<ReportedTestCase> EnumerateReportedCases(
-    Type testClass,
-    MethodInfo method,
+    [global::TimeWarp.Jaribu.TypeStemIdentifier("Shipped name")] Type testClass,
+    [global::TimeWarp.Jaribu.TypeStemIdentifier("Shipped name")] MethodInfo method,
     string? filterTag)
   {
     return EnumerateReportedCases(testClass, method, TestFilter.IncludeOnly(filterTag));
   }
 
-  /// <summary>
-  /// Returns the nodes a discovery listing and a normal run both emit for an already resolved selection.
-  /// </summary>
   internal static IReadOnlyList<ReportedTestCase> EnumerateReportedCases(
-    Type testClass,
-    MethodInfo method,
-    TagSelection selection)
+    Type type,
+    MethodInfo methodInfo,
+    TagSelection tagSelection)
   {
-    ArgumentNullException.ThrowIfNull(testClass);
-    ArgumentNullException.ThrowIfNull(method);
+    ArgumentNullException.ThrowIfNull(type);
+    ArgumentNullException.ThrowIfNull(methodInfo);
 
-    if (JaribuAttributeRead.TryRejectMethod(method, out _))
+    if (JaribuAttributeRead.TryRejectMethod(methodInfo, out _))
     {
-      return [MethodCase(testClass, method)];
+      return [MethodCase(type, methodInfo)];
     }
 
-    if (TestFilter.TagSkipReason(testClass, method, selection) is not null ||
-        TestRunner.GetMethodMetadata(method).Skip is not null)
+    if (TestFilter.TagSkipReason(type, methodInfo, tagSelection) is not null ||
+        TestRunner.GetMethodMetadata(methodInfo).CurrentSkipAttribute is not null)
     {
-      return [MethodCase(testClass, method)];
+      return [MethodCase(type, methodInfo)];
     }
 
-    return ExpandInputs(testClass, method);
+    return ExpandInputs(type, methodInfo);
   }
 
-  /// <summary>
-  /// Lists every reported case for <paramref name="testClass"/> in discovery order.
-  /// </summary>
-  /// <param name="testClass">The test class type to discover tests from.</param>
-  /// <param name="filterTag">
-  /// One include tag. A comma stays part of the tag.
-  /// Null on the outer run reads <c>JARIBU_FILTER_TAG</c> as a comma list. Null inside a run does not.
-  /// A blank value is not a filter.
-  /// A class or method whose tags exist and none match contributes one method-level node.
-  /// </param>
-  /// <param name="methodNameContains">
-  /// Optional substring filter on method name (ordinal ignore-case). Non-matches are omitted.
-  /// </param>
-  /// <param name="methodPredicate">Optional additional selection predicate. Non-matches are omitted.</param>
-  /// <param name="casePredicate">
-  /// Optional per-node predicate. A node is omitted when it does not match.
-  /// </param>
-  /// <param name="filterTags">More include tags. Each entry is one tag. See <paramref name="filterTag"/>.</param>
-  /// <param name="excludeTag">One exclude tag. A comma stays part of the tag.</param>
-  /// <param name="excludeTags">
-  /// More exclude tags. Null with a null <paramref name="excludeTag"/> reads <c>JARIBU_EXCLUDE_TAG</c>
-  /// on the outer run only.
-  /// </param>
   public static IEnumerable<ReportedTestCase> DiscoverTestCases(
-    Type testClass,
+    [global::TimeWarp.Jaribu.TypeStemIdentifier("Shipped name")] Type testClass,
     string? filterTag = null,
     string? methodNameContains = null,
     Func<MethodInfo, bool>? methodPredicate = null,
@@ -209,7 +149,7 @@ public static class TestCaseIdentity
     IEnumerable<string>? excludeTags = null)
   {
     ArgumentNullException.ThrowIfNull(testClass);
-    TagSelection selection = TestFilter.Resolve(
+    TagSelection tagSelection = TestFilter.Resolve(
       filterTag,
       filterTags,
       excludeTag,
@@ -217,42 +157,42 @@ public static class TestCaseIdentity
       TestRunner.ActiveRunDepth);
     return TestFilter.SelectReportedCases(
       testClass,
-      selection,
+      tagSelection,
       methodNameContains,
       methodPredicate,
       casePredicate);
   }
 
-  internal static ReportedTestCase MethodCase(Type testClass, MethodInfo method)
+  internal static ReportedTestCase MethodCase(Type type, MethodInfo methodInfo)
   {
     return new ReportedTestCase(
-      method,
+      methodInfo,
       InputOrdinal: null,
-      MethodUid(testClass, method),
-      FormatReportedName(testClass, method, parameters: null),
+      MethodUid(type, methodInfo),
+      FormatReportedName(type, methodInfo, parameters: null),
       Parameters: null);
   }
 
   private static string NodeDisplayName(
-    Type testClass,
-    MethodInfo method,
+    Type type,
+    MethodInfo methodInfo,
     IReadOnlyList<object?>? parameters)
   {
-    string name = method.Name;
-    if (HasDiscoveredOverload(testClass, method))
+    string name = methodInfo.Name;
+    if (HasDiscoveredOverload(type, methodInfo))
     {
-      name = string.Concat(name, "(", FormatParameterSignature(method), ")");
+      name = string.Concat(name, "(", FormatParameterSignature(methodInfo), ")");
     }
 
     return FormatDisplayName(name, parameters);
   }
 
-  private static bool HasDiscoveredOverload(Type testClass, MethodInfo method)
+  private static bool HasDiscoveredOverload(Type type, MethodInfo methodInfo)
   {
     int count = 0;
-    foreach (MethodInfo candidate in TestRunner.DiscoverTests(testClass))
+    foreach (MethodInfo candidateMethodInfo in TestRunner.DiscoverTests(type))
     {
-      if (!string.Equals(candidate.Name, method.Name, StringComparison.Ordinal))
+      if (!string.Equals(candidateMethodInfo.Name, methodInfo.Name, StringComparison.Ordinal))
       {
         continue;
       }
@@ -267,9 +207,9 @@ public static class TestCaseIdentity
     return false;
   }
 
-  private static string FormatParameterSignature(MethodInfo method)
+  private static string FormatParameterSignature(MethodInfo methodInfo)
   {
-    ParameterInfo[] parameters = method.GetParameters();
+    ParameterInfo[] parameters = methodInfo.GetParameters();
     string[] parts = new string[parameters.Length];
     for (int index = 0; index < parameters.Length; index++)
     {
@@ -353,34 +293,34 @@ public static class TestCaseIdentity
 
   private static string Quote(string text)
   {
-    StringBuilder builder = new(text.Length + 2);
-    builder.Append('"');
+    StringBuilder stringBuilder = new(text.Length + 2);
+    stringBuilder.Append('"');
     foreach (char character in text)
     {
       switch (character)
       {
         case '\\':
-          builder.Append("\\\\");
+          stringBuilder.Append("\\\\");
           break;
         case '"':
-          builder.Append("\\\"");
+          stringBuilder.Append("\\\"");
           break;
         case '\r':
-          builder.Append("\\r");
+          stringBuilder.Append("\\r");
           break;
         case '\n':
-          builder.Append("\\n");
+          stringBuilder.Append("\\n");
           break;
         case '\t':
-          builder.Append("\\t");
+          stringBuilder.Append("\\t");
           break;
         default:
-          builder.Append(character);
+          stringBuilder.Append(character);
           break;
       }
     }
 
-    builder.Append('"');
-    return builder.ToString();
+    stringBuilder.Append('"');
+    return stringBuilder.ToString();
   }
 }

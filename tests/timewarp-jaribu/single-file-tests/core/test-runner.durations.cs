@@ -34,27 +34,27 @@ namespace TestRunner_
     public static async Task MultiFile_Should_RecordEveryCaseAndLeaveSkippedUntimed()
     {
       string path = Path.Combine(Path.GetTempPath(), "jaribu-durations-" + Guid.NewGuid().ToString("N") + ".json");
-      CommandOutput output = await LaunchAsync("multi", path, optOut: false, workingDirectory: FindRepoRoot());
-      output.ExitCode.ShouldBe(0, output.Combined);
-      File.Exists(path).ShouldBeTrue(output.Combined);
+      CommandOutput commandOutput = await LaunchAsync("multi", path, optOut: false, workingDirectory: FindRepoRoot());
+      commandOutput.ExitCode.ShouldBe(0, commandOutput.Combined);
+      File.Exists(path).ShouldBeTrue(commandOutput.Combined);
 
       List<RecordedCase> records = Read(path);
       records.Count.ShouldBe(5);
-      RecordedCase passed = One(records, "Should_Pass", caseIndex: null);
-      passed.Outcome.ShouldBe("passed");
-      passed.DurationMilliseconds.ShouldNotBeNull();
-      passed.Tags.ShouldBe(["Suite", "Fast"]);
+      RecordedCase passedRecordedCase = One(records, "Should_Pass", caseIndex: null);
+      passedRecordedCase.Outcome.ShouldBe("passed");
+      passedRecordedCase.DurationMilliseconds.ShouldNotBeNull();
+      passedRecordedCase.Tags.ShouldBe(["Suite", "Fast"]);
 
-      RecordedCase skipped = One(records, "Should_Skip", caseIndex: null);
-      skipped.Outcome.ShouldBe("skipped");
-      skipped.DurationMilliseconds.ShouldBeNull();
-      skipped.Tags.ShouldBe(["Suite"]);
+      RecordedCase skippedRecordedCase = One(records, "Should_Skip", caseIndex: null);
+      skippedRecordedCase.Outcome.ShouldBe("skipped");
+      skippedRecordedCase.DurationMilliseconds.ShouldBeNull();
+      skippedRecordedCase.Tags.ShouldBe(["Suite"]);
 
-      RecordedCase first = One(records, "Should_Echo", caseIndex: 0);
-      first.Arguments.ShouldBe("\"one\"");
-      first.Outcome.ShouldBe("passed");
-      RecordedCase second = One(records, "Should_Echo", caseIndex: 1);
-      second.Arguments.ShouldBe("\"two\"");
+      RecordedCase firstRecordedCase = One(records, "Should_Echo", caseIndex: 0);
+      firstRecordedCase.Arguments.ShouldBe("\"one\"");
+      firstRecordedCase.Outcome.ShouldBe("passed");
+      RecordedCase secondRecordedCase = One(records, "Should_Echo", caseIndex: 1);
+      secondRecordedCase.Arguments.ShouldBe("\"two\"");
       One(records, "Should_AlsoPass", caseIndex: null).Tags.ShouldBeEmpty();
     }
 
@@ -62,8 +62,8 @@ namespace TestRunner_
     public static async Task NestedRun_Should_RecordOnlyTheOuterCases()
     {
       string path = Path.Combine(Path.GetTempPath(), "jaribu-durations-" + Guid.NewGuid().ToString("N") + ".json");
-      CommandOutput output = await LaunchAsync("nested", path, optOut: false, workingDirectory: FindRepoRoot());
-      output.ExitCode.ShouldBe(0, output.Combined);
+      CommandOutput commandOutput = await LaunchAsync("nested", path, optOut: false, workingDirectory: FindRepoRoot());
+      commandOutput.ExitCode.ShouldBe(0, commandOutput.Combined);
       List<RecordedCase> records = Read(path);
       records.Count.ShouldBe(3);
       One(records, "Should_RunNested", caseIndex: null).Outcome.ShouldBe("passed");
@@ -77,10 +77,10 @@ namespace TestRunner_
     {
       string directory = Path.Combine(Path.GetTempPath(), "jaribu-durations-" + Guid.NewGuid().ToString("N"));
       Directory.CreateDirectory(directory);
-      CommandOutput output = await LaunchAsync("single", durationsPath: null, optOut: false, directory);
-      output.ExitCode.ShouldBe(0, output.Combined);
+      CommandOutput commandOutput = await LaunchAsync("single", durationsPath: null, optOut: false, directory);
+      commandOutput.ExitCode.ShouldBe(0, commandOutput.Combined);
       string[] files = Directory.GetFiles(Path.Combine(directory, "artifacts", "jaribu"), "durations-*.json");
-      files.Length.ShouldBe(1, output.Combined);
+      files.Length.ShouldBe(1, commandOutput.Combined);
       List<RecordedCase> records = Read(files[0]);
       records.Count.ShouldBe(4);
       records.ShouldNotContain(record => record.Method == "Should_AlsoPass");
@@ -93,15 +93,15 @@ namespace TestRunner_
       string workingDirectory = Path.Combine(Path.GetTempPath(), "jaribu-durations-cwd-" + Guid.NewGuid().ToString("N"));
       string anchor = Path.Combine(Path.GetTempPath(), "jaribu-durations-anchor-" + Guid.NewGuid().ToString("N"));
       Directory.CreateDirectory(workingDirectory);
-      CommandOutput output = await LaunchAsync(
+      CommandOutput commandOutput = await LaunchAsync(
         "single",
         anchor + Path.DirectorySeparatorChar,
         optOut: false,
         workingDirectory);
-      output.ExitCode.ShouldBe(0, output.Combined);
+      commandOutput.ExitCode.ShouldBe(0, commandOutput.Combined);
       string[] files = Directory.GetFiles(anchor, "durations-*.json");
-      files.Length.ShouldBe(1, output.Combined);
-      Directory.Exists(Path.Combine(workingDirectory, "artifacts")).ShouldBeFalse(output.Combined);
+      files.Length.ShouldBe(1, commandOutput.Combined);
+      Directory.Exists(Path.Combine(workingDirectory, "artifacts")).ShouldBeFalse(commandOutput.Combined);
       Read(files[0]).Count.ShouldBe(4);
     }
 
@@ -109,9 +109,9 @@ namespace TestRunner_
     public static async Task OptOut_Should_WriteNothing()
     {
       string path = Path.Combine(Path.GetTempPath(), "jaribu-durations-" + Guid.NewGuid().ToString("N") + ".json");
-      CommandOutput output = await LaunchAsync("multi", path, optOut: true, workingDirectory: FindRepoRoot());
-      output.ExitCode.ShouldBe(0, output.Combined);
-      File.Exists(path).ShouldBeFalse(output.Combined);
+      CommandOutput commandOutput = await LaunchAsync("multi", path, optOut: true, workingDirectory: FindRepoRoot());
+      commandOutput.ExitCode.ShouldBe(0, commandOutput.Combined);
+      File.Exists(path).ShouldBeFalse(commandOutput.Combined);
     }
 
     private static RecordedCase One(List<RecordedCase> records, string method, int? caseIndex)
@@ -121,8 +121,8 @@ namespace TestRunner_
 
     private static List<RecordedCase> Read(string path)
     {
-      using JsonDocument document = JsonDocument.Parse(File.ReadAllText(path));
-      JsonElement records = document.RootElement.GetProperty("records");
+      using JsonDocument jsonDocument = JsonDocument.Parse(File.ReadAllText(path));
+      JsonElement records = jsonDocument.RootElement.GetProperty("records");
       List<RecordedCase> rows = [];
       foreach (JsonElement record in records.EnumerateArray())
       {
@@ -181,15 +181,15 @@ namespace TestRunner_
 
     private static string FindRepoRoot()
     {
-      DirectoryInfo? directory = new(Directory.GetCurrentDirectory());
-      while (directory is not null)
+      DirectoryInfo? directoryInfo = new(Directory.GetCurrentDirectory());
+      while (directoryInfo is not null)
       {
-        if (File.Exists(Path.Combine(directory.FullName, "timewarp-jaribu.slnx")))
+        if (File.Exists(Path.Combine(directoryInfo.FullName, "timewarp-jaribu.slnx")))
         {
-          return directory.FullName;
+          return directoryInfo.FullName;
         }
 
-        directory = directory.Parent;
+        directoryInfo = directoryInfo.Parent;
       }
 
       throw new DirectoryNotFoundException("timewarp-jaribu.slnx was not found.");
