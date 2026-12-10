@@ -9,6 +9,8 @@ namespace TimeWarp.Jaribu;
 // that table in source order. A method with no [Input] keeps {Type.FullName}.{Method}.
 // Each row is {Type.FullName}.{Method}[ordinal]. When discovery finds another
 // test method of the same name, both uids append the parameter type list.
+// Overloaded names are computed once per type: MethodUid and the display name
+// both ask, and a volume class asks once per test.
 // Argument text uses the invariant culture, quotes strings, and lists array
 // elements. A direct CaseUid call with arguments and no ordinal uses that text.
 // [Input(null)] is one null argument. [Skip] and a tag miss stay one method-level
@@ -22,6 +24,10 @@ namespace TimeWarp.Jaribu;
 
 public static class TestCaseIdentity
 {
+  private static readonly ConcurrentDictionary<Type, FrozenSet<string>> OverloadedNamesByType = new();
+
+  private static readonly FrozenSet<string> EmptyOverloadedNameFrozenSet = [];
+
   public static string MethodUid([global::TimeWarp.Jaribu.TypeStemIdentifier("Shipped name")] Type testClass, [global::TimeWarp.Jaribu.TypeStemIdentifier("Shipped name")] MethodInfo method)
   {
     ArgumentNullException.ThrowIfNull(testClass);
@@ -189,22 +195,32 @@ public static class TestCaseIdentity
 
   private static bool HasDiscoveredOverload(Type type, MethodInfo methodInfo)
   {
-    int count = 0;
-    foreach (MethodInfo candidateMethodInfo in TestRunner.DiscoverTests(type))
+    FrozenSet<string> overloadedNameFrozenSet = OverloadedNamesByType.GetOrAdd(type, static candidateType =>
     {
-      if (!string.Equals(candidateMethodInfo.Name, methodInfo.Name, StringComparison.Ordinal))
+      Dictionary<string, int> counts = [];
+      foreach (MethodInfo candidateMethodInfo in TestRunner.DiscoverTests(candidateType))
       {
-        continue;
+        string candidateName = candidateMethodInfo.Name;
+        counts.TryGetValue(candidateName, out int count);
+        counts[candidateName] = count + 1;
       }
 
-      count++;
-      if (count > 1)
+      List<string>? overloaded = null;
+      foreach (KeyValuePair<string, int> nameCountKeyValuePair in counts)
       {
-        return true;
-      }
-    }
+        if (nameCountKeyValuePair.Value < 2)
+        {
+          continue;
+        }
 
-    return false;
+        overloaded ??= [];
+        overloaded.Add(nameCountKeyValuePair.Key);
+      }
+
+      return overloaded is null ? EmptyOverloadedNameFrozenSet : overloaded.ToFrozenSet(StringComparer.Ordinal);
+    });
+
+    return overloadedNameFrozenSet.Contains(methodInfo.Name);
   }
 
   private static string FormatParameterSignature(MethodInfo methodInfo)

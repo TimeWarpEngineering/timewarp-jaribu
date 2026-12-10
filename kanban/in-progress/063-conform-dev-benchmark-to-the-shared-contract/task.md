@@ -31,18 +31,43 @@ Done means:
 
 ## Checklist
 
-- [ ] Re-read the contract and shared plumbing from nuru 578
-- [ ] Name Jaribu's benchmarks and expose them through `dev benchmark list`
-- [ ] Implement `dev benchmark run <name> --base <git-ref>` on the shared plumbing
-- [ ] Keep the nightly `benchmark.yml` working off the PR path; delete any old stored-number comparison it uses
-- [ ] Update docs
-- [ ] Second manual perf-sweep run once the first (mediator 035) has worked
+- [x] Re-read the contract and shared plumbing from nuru 578
+- [x] Name Jaribu's benchmarks and expose them through `dev benchmark list`
+- [x] Implement `dev benchmark run <name> --base <git-ref>` on the shared plumbing
+- [x] Keep the nightly `benchmark.yml` working off the PR path; delete any old stored-number comparison it uses
+- [x] Update docs
+- [x] Second manual perf-sweep run once the first (mediator 035) has worked
 
 ## Session
 
 - Created: 64677b22-d705-4b25-b537-4b53732bcb92 (2026-11-13)
+- Implementation: 2026-12-10. Six in-process workloads are the named benchmarks. The cross-framework table is `framework-compare`. The second manual run cached overloaded names on `TestCaseIdentity` and `volume-10k` returned `win`.
 
 ## Notes
 
 - Eval: https://github.com/TimeWarpEngineering/timewarp-intel/blob/master/evaluations/2026-11-11-agent-perf-sweep.md
 - why: Steven 2026-11-13, perf-sweep split across repos
+
+## Results
+
+`dev benchmark list` names six in-process workloads (`startup`, `volume-1k`, `volume-10k`, `parameterized`, `async-1k`, `fixtures`), each in nanoseconds per test. `dev benchmark run <name> --base <git-ref>` is the shared command and prints one `dev-benchmark/v1` verdict. The old `benchmark` route is now `framework-compare`, which still writes a local cross-framework snapshot and does not read a stored number. The committed files under `benchmarks/results/` are deleted. The nightly workflow stays off pull requests and runs `benchmark run startup --base HEAD`; it uploads the JSON and does not fail when the verdict is `regression`.
+
+The second manual run changed one component: `TestCaseIdentity` computes the set of overloaded names once per type instead of scanning the method table from `MethodUid` and the display name on every test. `./bin/dev benchmark run volume-10k --base HEAD --samples 3 --warmup 1` against commit `3cac37aa41f6e4672209c23750dacab4556d9669` (the conformance commit, before this cache) printed verdict `win` (ratio 0.0741, noise band 0.0458, base median 823311.8838 ns, head median 61022.8562 ns). Head was the uncommitted cache. No other runner change shipped.
+
+A same-commit smoke, `./bin/dev benchmark run startup --base HEAD --samples 3 --warmup 1` on `3cac37aa41f6e4672209c23750dacab4556d9669`, printed verdict `noise` (ratio 0.9488, noise band 0.2134).
+
+### How to validate
+
+Smoke: `./bin/dev benchmark list`, then `./bin/dev benchmark run startup --base HEAD --samples 3 --warmup 1`.
+
+Expect: the list starts with `startup` and `[ns]` and names all six workloads. The run exits 0 and prints one JSON object whose `schema` is `dev-benchmark/v1` and whose `verdict` is `win`, `noise`, or `regression`.
+
+Gates:
+
+- `./bin/dev build` — pass.
+- `./bin/dev test tests/timewarp-jaribu/single-file-tests/core/test-runner.case-display.cs` — pass, 6 passed, 0 failed. Standalone runfile (`#if !JARIBU_MULTI`).
+- `./bin/dev test tests/timewarp-jaribu/single-file-tests/core/test-runner.filter-parity.cs` — pass, 5 passed, 0 failed. Standalone runfile (`#if !JARIBU_MULTI`).
+- `./bin/dev deps check` — not a command in this CLI. The in-process project references `TimeWarp.Terminal`, which was already pinned at `2.0.0-beta.8`.
+- `./bin/dev benchmark list` — six lines, `startup` first, unit `ns`.
+- `./bin/dev benchmark run startup --base HEAD --samples 3 --warmup 1` — exit 0, `dev-benchmark/v1`, verdict `noise`.
+- `./bin/dev benchmark run volume-10k --base HEAD --samples 3 --warmup 1` — exit 0, `dev-benchmark/v1`, verdict `win` (ratio 0.0741, noise band 0.0458).
