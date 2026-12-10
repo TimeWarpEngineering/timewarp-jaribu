@@ -18,6 +18,7 @@
     <Compile Include="global-usings.cs" />
     <Compile Include="repo-root.cs" />
     <Compile Include="endpoints/**/*.cs" />
+    <Compile Include="benchmarks/**/*.cs" />
   </ItemGroup>
 
   <ItemGroup>

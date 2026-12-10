@@ -1,11 +1,25 @@
 #region Purpose
-// Hosts BenchmarkDotNet for in-process Jaribu runner timings.
+// Hosts BenchmarkDotNet for in-process Jaribu runner timings, and the `--metric` sample `dev benchmark run` reads.
 #endregion
 
 #region Design
-// BenchmarkSwitcher.Run returns a sequence of summaries. A critical validation
-// error, a failed report, or an empty run (unknown option, no match) exits 1.
+// `--metric <name>` prints one `ns=` sample and does not start BenchmarkDotNet.
+// `dev benchmark run` is that path. With no `--metric`, BenchmarkSwitcher.Run
+// returns a sequence of summaries. A critical validation error, a failed report,
+// or an empty run (unknown option, no match) exits 1.
 #endregion
+
+int metricIndex = Array.FindIndex(args, argument => string.Equals(argument, "--metric", StringComparison.Ordinal));
+if (metricIndex >= 0)
+{
+  if (metricIndex + 1 >= args.Length || args[metricIndex + 1].StartsWith('-', StringComparison.Ordinal))
+  {
+    await Terminal.Error.WriteLineAsync("Pass a workload name after --metric.").ConfigureAwait(false);
+    return 1;
+  }
+
+  return await MetricSample.RunAsync(args[metricIndex + 1]).ConfigureAwait(false);
+}
 
 IEnumerable<Summary> summaries = BenchmarkSwitcher.FromAssembly(typeof(JaribuRunnerBench).Assembly).Run(args);
 int failed = 0;

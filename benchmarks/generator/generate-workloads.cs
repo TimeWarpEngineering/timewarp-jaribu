@@ -14,8 +14,9 @@ using System.Linq;
 #endregion
 
 #region Design
-// The runfile is the only writer of benchmarks/generated. dev benchmark calls it
-// before every measurement so a hand edit of a generated test cannot survive.
+// The runfile is the only writer of benchmarks/generated. framework-compare and the
+// in-process project build call it before measuring, so a hand edit of a generated
+// test cannot survive.
 // A manifest records the spec id and case counts the report divides by.
 #endregion
 
