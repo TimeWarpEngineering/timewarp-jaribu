@@ -14,7 +14,7 @@ Part of the cross-repo perf sweep, umbrella timewarp-ganda 599.
 - mediator 038 and 035 (first conformer and first manual run)
 - ganda 599 (umbrella)
 
-Cross-repo order: do not start until nuru 578 has shipped the shared piece.
+nuru 578, mediator 038 and mediator 035 are done (checked 2026-12-10). This repo pins TimeWarp.Nuru.DevCli 4.0.0-beta.22.
 
 ## Checklist
 
@@ -32,5 +32,4 @@ Cross-repo order: do not start until nuru 578 has shipped the shared piece.
 ## Notes
 
 - Eval: https://github.com/TimeWarpEngineering/timewarp-intel/blob/master/evaluations/2026-11-11-agent-perf-sweep.md
-- Filed only; do not start until Steven says so.
 - why: Steven 2026-11-13, perf-sweep split across repos
