@@ -15,14 +15,10 @@ walk looped `dotnet run --file` over six runfiles by hand, 196s). Adopt the shar
 The command is opt-in. The package docs are `source/timewarp-nuru-devcli/dev-test.md` in
 timewarp-nuru (shipped in the package readme's `dev test` section).
 
-## Depends on
-
-A `TimeWarp.Nuru.DevCli` release that contains timewarp-nuru task 614 (4.0.0-beta.22 or later).
-This repo pins 4.0.0-beta.20.
-
 ## Requirements
 
-1. Bump `TimeWarp.Nuru.DevCli` to the release that carries task 614.
+1. Bump `TimeWarp.Nuru.DevCli` and `TimeWarp.Nuru` in `Directory.Packages.props` from
+   4.0.0-beta.21 to 4.0.0-beta.22. That release carries timewarp-nuru task 614.
 2. Delete this repo's own `TestCommand` and compile
    `$(NuruDevCliContentDirectory)test/*.cs` in `tools/dev-cli`.
 3. Register the runner in `DevTestRunners.ConfigureRunner`. Named files are Jaribu runfiles, so
@@ -34,14 +30,18 @@ This repo pins 4.0.0-beta.20.
    repo could honour all five for the suite; the runfile path honours only the tag options. A
    refused option must name itself and exit non-zero.
 5. `dev test` with no arguments still runs exactly what CI runs today.
+6. Set `<Version>` in `source/Directory.Build.props` from 1.0.0-beta.21 to 1.0.0-beta.22 in this
+   pull request. The last GitHub release is `v1.0.0-beta.21`. The prerelease suffix is `-beta.N`,
+   never `+beta.N`. This task does not cut the release.
 
 ## Checklist
 
-- [ ] DevCli bumped to the release with nuru 614
+- [ ] `TimeWarp.Nuru.DevCli` and `TimeWarp.Nuru` pinned at 4.0.0-beta.22; `ganda nuget outdated` reports nothing outdated
 - [ ] Own `test-command.cs` removed; shared content compiled
 - [ ] Runner registered; full suite unchanged
 - [ ] `./bin/dev test <file1> <file2>` runs each file alone and fails on a failing file
 - [ ] Unsupported selection options refuse the run
+- [ ] `<Version>` in `source/Directory.Build.props` is 1.0.0-beta.22
 
 ## Session
 
@@ -49,5 +49,6 @@ This repo pins 4.0.0-beta.20.
 
 ## Notes
 
+- 2026-12-10: TimeWarp.Nuru.DevCli 4.0.0-beta.22 is on nuget.org and its release notes list task 614, so the release prerequisite is met. Steven asked for the Jaribu version bump in this same task.
 - Source: timewarp-nuru task 614 (shared DevCli `dev test`), walk retro of this repo's task 083
   (https://github.com/TimeWarpEngineering/timewarp-jaribu/pull/78).
