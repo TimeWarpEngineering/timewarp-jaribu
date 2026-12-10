@@ -119,7 +119,7 @@ Pipeline (`dev workflow`):
 
 The ubuntu leg runs that pipeline unfiltered. The macOS leg sets `JARIBU_FILTER_TAG=macos` and the Windows leg sets `JARIBU_FILTER_TAG=windows`, so those legs run only the tests tagged for that OS. A filtered leg that executes no test fails.
 
-The compile set is [tests/timewarp-jaribu/multi-file-runners/ci-safe-tests.props](tests/timewarp-jaribu/multi-file-runners/ci-safe-tests.props). Registered meta-tests pass. Intentional failures stay inside nested fixtures, or in `tests/timewarp-jaribu-mtp-validation/`. `dev test` runs the same two targets as CI. The validation project is executed by the out-of-process harness in that suite, which compares reported node states to an expected table.
+The compile set is [tests/timewarp-jaribu/multi-file-runners/ci-safe-tests.props](tests/timewarp-jaribu/multi-file-runners/ci-safe-tests.props). Registered meta-tests pass. Intentional failures stay inside nested fixtures, or in `tests/timewarp-jaribu-mtp-validation/`. `dev test` runs the same two targets as CI. `dev test <file1> <file2> ...` (the shared TimeWarp.Nuru.DevCli command) runs only those runfiles, each alone and in order, with a PASS/FAIL line each, and exits 1 when any fails. It takes `--filter-tag` and `--exclude-tag`; `--filter`, `--filter-class` and `--filter-method` refuse the run. The runner is [tools/dev-cli/endpoints/ci-dev-test-runner.cs](tools/dev-cli/endpoints/ci-dev-test-runner.cs). The validation project is executed by the out-of-process harness in that suite, which compares reported node states to an expected table.
 
 ## Version Management
 
