@@ -29,17 +29,27 @@
 // with a trailing separator. The writer puts durations-<utc>.json there, including
 // when the test host's working directory is not the repo root. dev slow-tests
 // reads that same directory.
+// The optional environment (dev test's JARIBU_FILTER_TAG / JARIBU_EXCLUDE_TAG from
+// --filter-tag / --exclude-tag) is set on both legs. dev workflow passes none, so CI is unchanged.
 #endregion
 
 namespace DevCli.Commands;
 
 internal static class CiTestSuite
 {
-  public static async Task RunAsync(string repoRoot, CancellationToken cancellationToken)
+  public static Task RunAsync(string repoRoot, CancellationToken cancellationToken) =>
+    RunAsync(repoRoot, new Dictionary<string, string>(StringComparer.Ordinal), cancellationToken);
+
+  public static async Task RunAsync(
+    string repoRoot,
+    IReadOnlyDictionary<string, string> environment,
+    CancellationToken cancellationToken)
   {
+    ArgumentNullException.ThrowIfNull(environment);
+
     string durationsDirectory = DurationsDirectory(repoRoot);
-    await RunCiRunnerAsync(repoRoot, durationsDirectory, cancellationToken).ConfigureAwait(false);
-    await RunMtpRunnerAsync(repoRoot, durationsDirectory, cancellationToken).ConfigureAwait(false);
+    await RunCiRunnerAsync(repoRoot, durationsDirectory, environment, cancellationToken).ConfigureAwait(false);
+    await RunMtpRunnerAsync(repoRoot, durationsDirectory, environment, cancellationToken).ConfigureAwait(false);
   }
 
   private static string DurationsDirectory(string repoRoot)
@@ -52,6 +62,7 @@ internal static class CiTestSuite
   private static async Task RunCiRunnerAsync(
     string repoRoot,
     string durationsDirectory,
+    IReadOnlyDictionary<string, string> environment,
     CancellationToken cancellationToken)
   {
     string ciTestRunner = Path.Combine(
@@ -61,12 +72,17 @@ internal static class CiTestSuite
       "multi-file-runners",
       "ci-runner",
       "run-ci-tests.cs");
-    int exitCode = await DotNet.Run()
+    DotNetRunBuilder dotNetRunBuilder = DotNet.Run()
       .WithFile(ciTestRunner)
       .WithProperty("ExperimentalFileBasedProgramEnableTransitiveDirectives", "true")
       .WithWorkingDirectory(repoRoot)
-      .WithEnvironmentVariable("JARIBU_DURATIONS_PATH", durationsDirectory)
-      .RunAsync(cancellationToken);
+      .WithEnvironmentVariable("JARIBU_DURATIONS_PATH", durationsDirectory);
+    foreach (KeyValuePair<string, string> environmentKeyValuePair in environment)
+    {
+      dotNetRunBuilder = dotNetRunBuilder.WithEnvironmentVariable(environmentKeyValuePair.Key, environmentKeyValuePair.Value);
+    }
+
+    int exitCode = await dotNetRunBuilder.RunAsync(cancellationToken);
     if (exitCode != 0)
     {
       throw new InvalidOperationException("Tests failed!");
@@ -76,6 +92,7 @@ internal static class CiTestSuite
   private static async Task RunMtpRunnerAsync(
     string repoRoot,
     string durationsDirectory,
+    IReadOnlyDictionary<string, string> environment,
     CancellationToken cancellationToken)
   {
     string mtpProject = Path.Combine(
@@ -85,7 +102,7 @@ internal static class CiTestSuite
       "multi-file-runners",
       "mtp-runner",
       "timewarp-jaribu-tests-mtp.csproj");
-    int exitCode = await DotNet.Test()
+    DotNetTestBuilder dotNetTestBuilder = DotNet.Test()
       .WithProject(mtpProject)
       .WithConfiguration("Release")
       .WithResultsDirectory("artifacts/coverage")
@@ -98,8 +115,13 @@ internal static class CiTestSuite
         "coverage.cobertura.xml"
       )
       .WithWorkingDirectory(repoRoot)
-      .WithEnvironmentVariable("JARIBU_DURATIONS_PATH", durationsDirectory)
-      .RunAsync(cancellationToken);
+      .WithEnvironmentVariable("JARIBU_DURATIONS_PATH", durationsDirectory);
+    foreach (KeyValuePair<string, string> environmentKeyValuePair in environment)
+    {
+      dotNetTestBuilder = dotNetTestBuilder.WithEnvironmentVariable(environmentKeyValuePair.Key, environmentKeyValuePair.Value);
+    }
+
+    int exitCode = await dotNetTestBuilder.RunAsync(cancellationToken);
     if (exitCode != 0)
     {
       throw new InvalidOperationException("MTP tests failed!");

@@ -1,0 +1,10 @@
+<Project>
+  <!-- The shared `dev test` route and its Jaribu file runner are opt-in TimeWarp.Nuru.DevCli content.
+       Package props set NuruDevCliContentDirectory after Directory.Build.props, so the include lives
+       here, and the condition keeps the runfile's pre-restore evaluation from resolving the paths
+       against tools/dev-cli. endpoints/ci-dev-test-runner.cs registers the runner (kanban 085). -->
+  <ItemGroup Condition="'$(NuruDevCliContentDirectory)' != ''">
+    <Compile Include="$(NuruDevCliContentDirectory)test/*.cs" Visible="false" />
+    <Compile Include="$(NuruDevCliContentDirectory)test-runners/jaribu-dev-test-runner.cs" Visible="false" />
+  </ItemGroup>
+</Project>
