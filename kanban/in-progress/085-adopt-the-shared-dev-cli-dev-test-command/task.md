@@ -80,10 +80,20 @@ Smoke:
 - `./bin/dev test --filter-tag Jaribu --exclude-tag Slow tests/timewarp-jaribu/single-file-tests/core/test-runner.edges.cs`. Expect `(filtered by tag: Jaribu)`, PASS and exit 0. Observed.
 - `./bin/dev test` (no args). Expect the CI suite: the ci-runner runfile, then the MTP project. CI covers this.
 
+### Review
+
+Round 1, roster general, effort 2. Counts: bug 0, suggestion 0, nit 0 (all statuses 0). Disposition: clean. No wontfix and no escalation. The restatement matches the task, so there is no misread under Learnings. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
+
 ## Session
 
 - Created: 1558771 (2026-12-08), filed from timewarp-nuru task 614
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 8b99e2b4-aaa2-4d7c-b914-dade465ecb37, max-turns 500, Done — 2026-12-10T03:14:39Z
+- Review oracle: general (grok, session 01a25df2-2c38-7fd0-b438-80d0cd7532d9, ganda session 3114859), effort 2, round 1, clean — 2026-12-10
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a25df2-2c38-7fd0-b438-80d0cd7532d9, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-12-10T03:20:13Z
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
