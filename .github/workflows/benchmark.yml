@@ -1,6 +1,8 @@
 name: Benchmark
 
-# Off the pull-request path. The comparison is a manual run or a nightly run.
+# Off the pull-request path. Nightly and workflow_dispatch run a startup plumbing
+# smoke (a commit compared with itself). The cross-framework table is
+# `dev framework-compare`, which is not this job.
 on:
   workflow_dispatch:
   schedule:
@@ -17,7 +19,7 @@ jobs:
   benchmark:
     name: benchmark
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 45
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -77,13 +79,19 @@ jobs:
           key: ${{ runner.os }}-nuget-bench-${{ hashFiles('Directory.Packages.props', '**/*.csproj', '**/*.props') }}
           restore-keys: ${{ runner.os }}-nuget-bench-
 
-      - name: Run benchmark
-        run: dotnet run tools/dev-cli/dev.cs -- benchmark --runs 3
+      # Plumbing smoke: startup compared with itself. Prints a noise-band reading.
+      # Exit 0 for win, noise, and regression. A hosted runner is not the perf-sweep measurement.
+      - name: Benchmark smoke (startup)
+        run: |
+          $ErrorActionPreference = 'Stop'
+          dotnet run tools/dev-cli/dev.cs -- benchmark run startup --base HEAD --samples 5 --warmup 1 | Out-File -Encoding utf8NoBOM benchmark-verdict.json
+          if ($LASTEXITCODE -ne 0) { throw "dev benchmark run exited $LASTEXITCODE" }
+          Get-Content benchmark-verdict.json
 
-      - name: Upload results
+      - name: Upload verdict
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: benchmark-results-${{ github.run_number }}
-          path: benchmarks/results/*.md
+          name: benchmark-verdict-${{ github.run_number }}
+          path: benchmark-verdict.json
           if-no-files-found: warn

@@ -2,13 +2,27 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <!-- Assembly name matches the project file. BenchmarkDotNet locates the csproj by that name. -->
+    <BenchRepoRoot>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../../..'))</BenchRepoRoot>
+    <BenchGenerator>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../../generator/generate-workloads.cs'))</BenchGenerator>
+    <BenchGeneratedJaribu>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../../generated/jaribu'))</BenchGeneratedJaribu>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="BenchmarkDotNet" />
+    <PackageReference Include="TimeWarp.Terminal" />
     <ProjectReference Include="../../../source/timewarp-jaribu/timewarp-jaribu.csproj" />
-    <!-- Each workload folder carries the same probe. Compile one copy with every workload. -->
-    <Compile Include="../../generated/jaribu/**/*.g.cs" Exclude="../../generated/jaribu/**/bench-probe.g.cs" />
-    <Compile Include="../../generated/jaribu/startup/bench-probe.g.cs" />
   </ItemGroup>
+
+  <!-- Generated sources are gitignored. A fresh base worktree has none, so the build
+       writes them and then adds them to Compile. A static glob would be empty at evaluation. -->
+  <Target Name="GenerateBenchWorkloads" BeforeTargets="CoreCompile">
+    <Exec
+      Command="dotnet run --file &quot;$(BenchGenerator)&quot; -- --repo &quot;$(BenchRepoRoot)&quot;"
+      WorkingDirectory="$(BenchRepoRoot)"
+      EnvironmentVariables="DOTNET_NOLOGO=1;DOTNET_CLI_TELEMETRY_OPTOUT=1" />
+    <ItemGroup>
+      <Compile Include="$(BenchGeneratedJaribu)/**/*.g.cs" Exclude="$(BenchGeneratedJaribu)/**/bench-probe.g.cs" />
+      <Compile Include="$(BenchGeneratedJaribu)/startup/bench-probe.g.cs" />
+    </ItemGroup>
+  </Target>
 </Project>

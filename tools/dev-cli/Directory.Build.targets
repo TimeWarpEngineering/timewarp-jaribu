@@ -6,5 +6,7 @@
   <ItemGroup Condition="'$(NuruDevCliContentDirectory)' != ''">
     <Compile Include="$(NuruDevCliContentDirectory)test/*.cs" Visible="false" />
     <Compile Include="$(NuruDevCliContentDirectory)test-runners/jaribu-dev-test-runner.cs" Visible="false" />
+    <!-- ReportedMetricBenchmark is opt-in. Compiling it only when AddRepoBenchmarks constructs it avoids CA1812. -->
+    <Compile Include="$(NuruDevCliContentDirectory)benchmarks/reported-metric-benchmark.cs" Visible="false" />
   </ItemGroup>
 </Project>
