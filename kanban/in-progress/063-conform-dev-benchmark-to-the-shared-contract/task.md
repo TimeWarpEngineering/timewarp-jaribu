@@ -43,6 +43,7 @@ Done means:
 - Created: 64677b22-d705-4b25-b537-4b53732bcb92 (2026-11-13)
 - Implementation: 2026-12-10. Six in-process workloads are the named benchmarks. The cross-framework table is `framework-compare`. The second manual run cached overloaded names on `TestCaseIdentity` and `volume-10k` returned `win`.
 - Implement oracle: implemented by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a26059-0663-7f80-a983-2ec23d8c84d6, max-turns 500, Done — 2026-12-10T14:51:12Z
+- Audit fix: `readme.md` stays at 688 lines. The benchmark commands share the Documentation sentence. The line-cap baseline is unchanged. 2026-12-10
 - Review oracle: claude (model claude-opus-5-5), effort 2, roster general, turn cap 120, round 1, disposition clean — 2026-12-10
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session adcb6374-6571-40af-8cae-8ff63c56a066, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-12-10T14:52:59Z
 
@@ -63,6 +64,8 @@ The second manual run changed one component: `TestCaseIdentity` computes the set
 
 A same-commit smoke, `./bin/dev benchmark run startup --base HEAD --samples 3 --warmup 1` on `3cac37aa41f6e4672209c23750dacab4556d9669`, printed verdict `noise` (ratio 0.9488, noise band 0.2134).
 
+`readme.md` describes `benchmark list`, `benchmark run <name> --base <git-ref>`, and `framework-compare` in the Documentation section. That file is 688 logical lines, the same count `.timewarp/line-cap-baseline.json` records. The recorded count was not raised. This pass edited no production code, so build and test were not re-run.
+
 ### How to validate
 
 Smoke: `./bin/dev benchmark list`, then `./bin/dev benchmark run startup --base HEAD --samples 3 --warmup 1`.
@@ -78,6 +81,7 @@ Gates:
 - `./bin/dev benchmark list` — six lines, `startup` first, unit `ns`.
 - `./bin/dev benchmark run startup --base HEAD --samples 3 --warmup 1` — exit 0, `dev-benchmark/v1`, verdict `noise`.
 - `./bin/dev benchmark run volume-10k --base HEAD --samples 3 --warmup 1` — exit 0, `dev-benchmark/v1`, verdict `win` (ratio 0.0741, noise band 0.0458).
+- `readme.md` logical line count — 688, equal to `.timewarp/line-cap-baseline.json`. No production code changed in the line-cap pass, so `./bin/dev build` and `./bin/dev test` were not re-run.
 
 ### Review disposition
 
