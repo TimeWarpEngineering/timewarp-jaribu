@@ -58,8 +58,21 @@ Expect: the solution build succeeds, both runfiles pass, both benchmark projects
 - `dotnet build benchmarks/xunit/xunit-bench.csproj -c Release -p:BenchWorkload=startup --nologo` — pass, 0 warnings
 - `ganda nuget outdated` — all 27 packages up to date
 
+### Review disposition
+
+- Rounds: 1. Effort 1, roster: general.
+- Final counts: bug 0, suggestion 0, nit 1 (0 open, 0 fixed, 1 wontfix).
+- Disposition: **accepted-exceptions**. M1 (nit): the benchmark build was checked at the `startup` workload only. It is accepted because the benchmarks are dev-only, the attributes involved are stable, and the bumps are minor/patch.
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
+
 ## Session
 
 - Created: a46fc965-ddd2-4a3d-85b1-a6bdc71a1516 (2026-12-10), filed for Steven after `ganda nuget outdated`
 - Implementation: implementer walk (2026-12-10)
 - Implement oracle: implemented by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a25d45-927e-7930-b4d3-bf5caab81d52, max-turns 500, Done — 2026-12-10T00:13:28Z
+- Review oracle: claude (Anthropic, model claude-opus-5-5), effort 1, roster general, turn cap 80, round 1, disposition accepted-exceptions — 2026-12-10
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 676c5183-72f0-4a44-bae3-e45d56dbe010, max-turns 80, artifacts general.md, merged.md, disposition.md — 2026-12-10T00:14:36Z
+
+## Review
+
+- Round 1: Done
