@@ -38,3 +38,7 @@ Gates (run once on this tree):
 
 Smoke: `dotnet run --file tools/dev-cli/dev.cs -- self-install && ./bin/dev --help`
 Expect: the install succeeds with no warnings, and help prints the dev command list.
+
+## Session
+
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session c58a3e18-af12-4230-9526-4d6321e7a89f, max-turns 500, Done — 2026-12-20T17:10:55Z
