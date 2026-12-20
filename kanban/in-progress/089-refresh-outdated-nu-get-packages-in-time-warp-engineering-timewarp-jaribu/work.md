@@ -11,6 +11,10 @@
 - Hand-fix only the ids it reports with no code fix and the sites it leaves; hand-fix ids whose fix deletes text (TWA0053).
 - Edit Directory.Packages.props in this repo only.
 
+## Review
+
+- Round 1: Done
+
 ## Notes
 
 - Both pins live in the root `Directory.Packages.props` (central package management); `tools/dev-cli/Directory.Build.props` only references them by name, so it is unchanged.
@@ -39,6 +43,13 @@ Gates (run once on this tree):
 Smoke: `dotnet run --file tools/dev-cli/dev.cs -- self-install && ./bin/dev --help`
 Expect: the install succeeds with no warnings, and help prints the dev command list.
 
+### Review
+
+Round 1 (general, effort 1) concluded with accepted-exceptions. No open or fixed findings, no bugs or suggestions, and one wontfix nit. M1 concerns the existing Amuru minimum in the comment above the Nuru pin. Both Nuru versions require beta.15 and the central pin already supplies it, so the comment does not affect this refresh. See [framework](review/review-framework.md), [merged review](review/round-1/merged.md), and [verdict](review/round-1/verdict.json).
+
 ## Session
 
+- Round 1 review by Codex (general, effort 1, uncapped), with a read-only package search by pins (gpt-6-luna).
+
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session c58a3e18-af12-4230-9526-4d6321e7a89f, max-turns 500, Done — 2026-12-20T17:10:55Z
+- Review oracle: review by reviewer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 80), artifacts verdict.json — 2026-12-20T17:12:05Z
