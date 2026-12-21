@@ -13,6 +13,10 @@
 - Done when, on the merged default branch, `.timewarp/dev.jsonc`, `.timewarp/ganda.jsonc`, `.timewarp/suppression-baseline.json`, `.timewarp/line-cap-baseline.json`, `.timewarp/source-comments-baseline.json`, `.timewarp/region-annotations-baseline.json` are all missing.
 - Recheck first: test those conditions in the claimed worktree before changing anything.
 
+## Review
+
+- Round 1: Done
+
 ## Notes
 
 - Recheck (2026-12-21): `.timewarp/dev.jsonc`, `.timewarp/suppression-baseline.json`, `.timewarp/line-cap-baseline.json` are tracked; the change is needed.
@@ -68,6 +72,14 @@ Checks:
 - Q10 host: see the walk's audit and attest step and the pull request checks
 - Q11 after merge: Flow 273. P8/Q8 show no push workflow runs for these paths (workflow.yml push paths filter), so the merge commit's push run starts only for its other paths
 
+### Review disposition
+
+Round 1 (general, effort 1) was clean. No bugs, suggestions or nits were raised. Counts were 0 open, 0 fixed and 0 wontfix. The three renames preserve Git blob IDs and modes. The comment points to the new DevCli config. The recorded build, classification probes and audit ratchet checks cover the migration.
+
+The host records the review in `review/review-framework.md`, `review/round-1/merged.md` and `review/round-1/verdict.json`.
+
 ## Session
 
+- Codex general reviewer, round 1, effort 1, session 01a297d3-13ad-7f22-9022-20937d74f886, uncapped. A read-only search helper checked legacy references.
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 434054fc-b4d8-4275-8b51-d37b320e6299, max-turns 500, Done — 2026-12-21T08:58:20Z
+- Review oracle: review by reviewer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 80), artifacts verdict.json — 2026-12-21T08:59:39Z
