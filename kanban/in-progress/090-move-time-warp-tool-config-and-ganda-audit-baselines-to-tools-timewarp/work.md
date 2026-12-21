@@ -67,3 +67,7 @@ Checks:
 - Q9 n/a: worktree.onCreate is not declared
 - Q10 host: see the walk's audit and attest step and the pull request checks
 - Q11 after merge: Flow 273. P8/Q8 show no push workflow runs for these paths (workflow.yml push paths filter), so the merge commit's push run starts only for its other paths
+
+## Session
+
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 434054fc-b4d8-4275-8b51-d37b320e6299, max-turns 500, Done — 2026-12-21T08:58:20Z
