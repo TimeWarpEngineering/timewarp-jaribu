@@ -7,7 +7,7 @@
 // Classify is PullRequestBuildClassifier (TimeWarp.Nuru.DevCli). On a pull
 // request that changes only declared non-build paths it prints its message
 // and the run exits 0. Push and release do not take that skip. readme.md and
-// assets/logo.png are packed, so .timewarp/dev.jsonc lists them under
+// assets/logo.png are packed, so .tools/timewarp/dev-cli/dev.jsonc lists them under
 // pullRequestBuild.buildPaths. There is no local copy of the rule.
 // --pack adds the pack step. workflow.yml passes it on the ubuntu leg only; that
 // leg uploads artifacts/packages as Packages-<run_number> on master (task 074).
