@@ -108,7 +108,7 @@ using System.Net.Sockets;
     {
       ActivityListener = new ActivityListener
       {
-        ShouldListenTo = static source => source.Name == JaribuTelemetry.ActivitySourceName,
+        ShouldListenTo = static activitySource => activitySource.Name == JaribuTelemetry.ActivitySourceName,
         Sample = static (ref ActivityCreationOptions<ActivityContext> _) =>
           ActivitySamplingResult.AllDataAndRecorded,
         ActivityStopped = OnStopped
@@ -124,8 +124,8 @@ using System.Net.Sockets;
     {
       return
       [
-        .. Spans.Where(span =>
-          span.Tags.TryGetValue(JaribuTelemetry.ClassAttribute, out string? value) &&
+        .. Spans.Where(capturedSpan =>
+          capturedSpan.Tags.TryGetValue(JaribuTelemetry.ClassAttribute, out string? value) &&
           value == className)
       ];
     }
@@ -134,8 +134,8 @@ using System.Net.Sockets;
     {
       return
       [
-        .. ForClass(className).Where(span =>
-          span.Name.StartsWith(JaribuTelemetry.TestSpanPrefix, StringComparison.Ordinal))
+        .. ForClass(className).Where(capturedSpan =>
+          capturedSpan.Name.StartsWith(JaribuTelemetry.TestSpanPrefix, StringComparison.Ordinal))
       ];
     }
 
@@ -143,9 +143,9 @@ using System.Net.Sockets;
     {
       return
       [
-        .. Spans.Where(span =>
-          span.ParentSpanId == parentSpanId &&
-          span.Name.StartsWith(namePrefix, StringComparison.Ordinal))
+        .. Spans.Where(capturedSpan =>
+          capturedSpan.ParentSpanId == parentSpanId &&
+          capturedSpan.Name.StartsWith(namePrefix, StringComparison.Ordinal))
       ];
     }
 

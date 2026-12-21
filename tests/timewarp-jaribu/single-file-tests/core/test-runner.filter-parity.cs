@@ -58,14 +58,14 @@ public class FilterParity_Given_
     testRunStats.SkippedCount.ShouldBe(4);
     ClassFilterParityFixture.BodyRuns.ShouldBe(0);
     ClassFilterParityFixture.SetupOnceRuns.ShouldBe(0);
-    filterParitySink.Results.ShouldAllBe(node => node.State == TestNodeState.Skipped);
-    filterParitySink.Results.ShouldAllBe(node => node.Message == "No matching tag 'missing'");
-    filterParitySink.Results.ShouldContain(node => node.DisplayName == nameof(ClassFilterParityFixture.Rows));
-    filterParitySink.Results.ShouldNotContain(node => node.Uid.Contains("[0]", StringComparison.Ordinal));
+    filterParitySink.Results.ShouldAllBe(testNodeInfo => testNodeInfo.State == TestNodeState.Skipped);
+    filterParitySink.Results.ShouldAllBe(testNodeInfo => testNodeInfo.Message == "No matching tag 'missing'");
+    filterParitySink.Results.ShouldContain(testNodeInfo => testNodeInfo.DisplayName == nameof(ClassFilterParityFixture.Rows));
+    filterParitySink.Results.ShouldNotContain(testNodeInfo => testNodeInfo.Uid.Contains("[0]", StringComparison.Ordinal));
 
     List<string> discovered =
     [
-      .. TestRunner.DiscoverTestCases(typeof(ClassFilterParityFixture), "missing").Select(testCase => testCase.Uid)
+      .. TestRunner.DiscoverTestCases(typeof(ClassFilterParityFixture), "missing").Select(reportedTestCase => reportedTestCase.Uid)
     ];
     discovered.ShouldBe(CompletedUids(filterParitySink));
   }
@@ -80,13 +80,13 @@ public class FilterParity_Given_
     testRunStats.PassedCount.ShouldBe(4);
     testRunStats.SkippedCount.ShouldBe(1);
     MethodFilterParityFixture.BodyRuns.ShouldBe(4);
-    TestNodeInfo testNodeInfo = filterParitySink.Results.Single(node => node.State == TestNodeState.Skipped);
+    TestNodeInfo testNodeInfo = filterParitySink.Results.Single(testNodeInfo => testNodeInfo.State == TestNodeState.Skipped);
     testNodeInfo.DisplayName.ShouldBe(nameof(MethodFilterParityFixture.Drop));
     testNodeInfo.Message.ShouldBe("No matching tag 'Keep'");
 
     List<string> discovered =
     [
-      .. TestRunner.DiscoverTestCases(typeof(MethodFilterParityFixture), "Keep").Select(testCase => testCase.Uid)
+      .. TestRunner.DiscoverTestCases(typeof(MethodFilterParityFixture), "Keep").Select(reportedTestCase => reportedTestCase.Uid)
     ];
     discovered.ShouldBe(CompletedUids(filterParitySink));
   }
@@ -107,7 +107,7 @@ public class FilterParity_Given_
 
       List<string> trimmedDiscovered =
       [
-        .. TestRunner.DiscoverTestCases(typeof(MethodFilterParityFixture)).Select(testCase => testCase.Uid)
+        .. TestRunner.DiscoverTestCases(typeof(MethodFilterParityFixture)).Select(reportedTestCase => reportedTestCase.Uid)
       ];
       trimmedDiscovered.ShouldBe(CompletedUids(trimmedFilterParitySink));
 
@@ -119,12 +119,12 @@ public class FilterParity_Given_
         filterTag: "Keep");
       explicitStatsTestRunStats.PassedCount.ShouldBe(4);
       explicitStatsTestRunStats.SkippedCount.ShouldBe(1);
-      explicitTagFilterParitySink.Results.Single(node => node.State == TestNodeState.Skipped)
+      explicitTagFilterParitySink.Results.Single(testNodeInfo => testNodeInfo.State == TestNodeState.Skipped)
         .DisplayName.ShouldBe(nameof(MethodFilterParityFixture.Drop));
       List<string> explicitDiscovered =
       [
         .. TestRunner.DiscoverTestCases(typeof(MethodFilterParityFixture), "Keep")
-          .Select(testCase => testCase.Uid)
+          .Select(reportedTestCase => reportedTestCase.Uid)
       ];
       explicitDiscovered.ShouldBe(CompletedUids(explicitTagFilterParitySink));
     }
@@ -150,7 +150,7 @@ public class FilterParity_Given_
 
     List<string> discovered =
     [
-      .. TestRunner.DiscoverTestCases(typeof(DerivedFilterParityFixture), "missing").Select(testCase => testCase.Uid)
+      .. TestRunner.DiscoverTestCases(typeof(DerivedFilterParityFixture), "missing").Select(reportedTestCase => reportedTestCase.Uid)
     ];
     discovered.ShouldBe(CompletedUids(missedFilterParitySink));
   }
@@ -178,19 +178,19 @@ public class FilterParity_Given_
       filterTag: "Suite",
       methodNameContains: null,
       uid: null,
-      methodPredicate: method => method.Name == nameof(ClassFilterParityFixture.Alpha));
+      methodPredicate: methodInfo => methodInfo.Name == nameof(ClassFilterParityFixture.Alpha));
     await AssertSameUidsAsync(
       typeof(MethodFilterParityFixture),
       filterTag: "Keep",
       methodNameContains: "e",
       uid: MethodUid(typeof(MethodFilterParityFixture), nameof(MethodFilterParityFixture.Keep)),
-      methodPredicate: method => method.Name.Contains('e'));
+      methodPredicate: methodInfo => methodInfo.Name.Contains('e'));
     await AssertSameUidsAsync(
       typeof(ClassFilterParityFixture),
       filterTag: "missing",
       methodNameContains: "Rows",
       uid: MethodUid(typeof(ClassFilterParityFixture), nameof(ClassFilterParityFixture.Rows)),
-      methodPredicate: method => method.Name.Contains("Row", StringComparison.Ordinal));
+      methodPredicate: methodInfo => methodInfo.Name.Contains("Row", StringComparison.Ordinal));
   }
 
   private static async Task AssertSameUidsAsync(
@@ -202,7 +202,7 @@ public class FilterParity_Given_
   {
     Func<ReportedTestCase, bool>? casePredicate = uid is null
       ? null
-      : testCase => string.Equals(testCase.Uid, uid, StringComparison.Ordinal);
+      : reportedTestCase => string.Equals(reportedTestCase.Uid, uid, StringComparison.Ordinal);
 
     List<string> discovered =
     [
@@ -211,7 +211,7 @@ public class FilterParity_Given_
         filterTag,
         methodNameContains,
         methodPredicate,
-        casePredicate).Select(testCase => testCase.Uid)
+        casePredicate).Select(reportedTestCase => reportedTestCase.Uid)
     ];
 
     FilterParitySink filterParitySink = new();
@@ -223,7 +223,7 @@ public class FilterParity_Given_
       methodPredicate,
       casePredicate);
 
-    List<string> ran = [.. filterParitySink.Results.Select(node => node.Uid)];
+    List<string> ran = [.. filterParitySink.Results.Select(testNodeInfo => testNodeInfo.Uid)];
     ran.ShouldBe(
       discovered,
       $"tag '{filterTag ?? "<null>"}' name '{methodNameContains ?? "<null>"}' uid '{uid ?? "<null>"}'");
@@ -257,7 +257,7 @@ public class FilterParity_Given_
 
   private static string MethodUid(Type type, string name) => $"{type.FullName}.{name}";
 
-  private static List<string> CompletedUids(FilterParitySink filterParitySink) => [.. filterParitySink.Results.Select(node => node.Uid)];
+  private static List<string> CompletedUids(FilterParitySink filterParitySink) => [.. filterParitySink.Results.Select(testNodeInfo => testNodeInfo.Uid)];
 
   private sealed class FilterParitySink : ITestResultSink
   {

@@ -72,20 +72,20 @@ namespace TestRunner_
       CollectingSink collectingSink = new();
       TestRunStats testRunStats = await TestRunner.RunTestsAsync<MixedResultsTests>(collectingSink);
 
-      TestNodeInfo? passedResultTestNodeInfo = collectingSink.Results.FirstOrDefault(r => r.State == TestNodeState.Passed);
+      TestNodeInfo? passedResultTestNodeInfo = collectingSink.Results.FirstOrDefault(testNodeInfo => testNodeInfo.State == TestNodeState.Passed);
       passedResultTestNodeInfo.ShouldNotBeNull();
       passedResultTestNodeInfo.DisplayName.ShouldBe("PassingTest");
       passedResultTestNodeInfo.Duration.ShouldNotBeNull();
       passedResultTestNodeInfo.Duration.Value.ShouldBeGreaterThan(TimeSpan.Zero);
       passedResultTestNodeInfo.Message.ShouldBeNull();
 
-      TestNodeInfo? failedResultTestNodeInfo = collectingSink.Results.FirstOrDefault(r => r.State is TestNodeState.Failed or TestNodeState.Error);
+      TestNodeInfo? failedResultTestNodeInfo = collectingSink.Results.FirstOrDefault(testNodeInfo => testNodeInfo.State is TestNodeState.Failed or TestNodeState.Error);
       failedResultTestNodeInfo.ShouldNotBeNull();
       failedResultTestNodeInfo.DisplayName.ShouldBe("FailingTest");
       failedResultTestNodeInfo.Message.ShouldNotBeNullOrEmpty();
       failedResultTestNodeInfo.Exception.ShouldNotBeNull();
 
-      TestNodeInfo? skippedResultTestNodeInfo = collectingSink.Results.FirstOrDefault(r => r.State == TestNodeState.Skipped);
+      TestNodeInfo? skippedResultTestNodeInfo = collectingSink.Results.FirstOrDefault(testNodeInfo => testNodeInfo.State == TestNodeState.Skipped);
       skippedResultTestNodeInfo.ShouldNotBeNull();
       skippedResultTestNodeInfo.DisplayName.ShouldBe("SkippedTest");
       skippedResultTestNodeInfo.Message.ShouldNotBeNullOrEmpty();

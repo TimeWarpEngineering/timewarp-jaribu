@@ -212,7 +212,7 @@ public static partial class TestRunner
     TautologyOptions tautologyOptions,
     CancellationToken cancellationToken)
   {
-    Task<TestNodeInfo> RunOnce(CancellationToken token)
+    Task<TestNodeInfo> RunOnce(CancellationToken attemptCancellationToken)
     {
       return RunPreparedTestAsync(
         type,
@@ -222,7 +222,7 @@ public static partial class TestRunner
         setupMethodInfo,
         cleanUpMethodInfo,
         startedAt,
-        token);
+        attemptCancellationToken);
     }
 
     return TautologyExecutor.RunAsync(RunOnce, currentMethodInfo, tautologyOptions, cancellationToken);

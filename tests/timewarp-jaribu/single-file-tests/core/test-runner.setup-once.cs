@@ -149,7 +149,7 @@ namespace TestRunner_
       CleanUpOnceFailureFixture.CleanUpOnceCount.ShouldBe(1);
       CleanUpOnceFailureFixture.BodyCount.ShouldBe(1);
 
-      TestNodeInfo? testNodeInfo = setupOnceCollectingSink.Results.FirstOrDefault(r => r.DisplayName == "CleanUpOnce");
+      TestNodeInfo? testNodeInfo = setupOnceCollectingSink.Results.FirstOrDefault(testNodeInfo => testNodeInfo.DisplayName == "CleanUpOnce");
       testNodeInfo.ShouldNotBeNull();
       testNodeInfo.State.ShouldBe(TestNodeState.Failed);
       testNodeInfo.Uid.ShouldBe($"{typeof(CleanUpOnceFailureFixture).FullName}.CleanUpOnce");
@@ -192,7 +192,7 @@ namespace TestRunner_
     [Proves(typeof(TestRunner), nameof(TestRunner.DiscoverTests))]
     public static async Task Discovery_Should_ExcludeOnceHookNames()
     {
-      List<string> names = [.. TestRunner.DiscoverTests(typeof(DiscoveryExclusionFixture)).Select(m => m.Name)];
+      List<string> names = [.. TestRunner.DiscoverTests(typeof(DiscoveryExclusionFixture)).Select(methodInfo => methodInfo.Name)];
 
       names.ShouldContain("RealTest");
       names.ShouldNotContain("SetupOnce");

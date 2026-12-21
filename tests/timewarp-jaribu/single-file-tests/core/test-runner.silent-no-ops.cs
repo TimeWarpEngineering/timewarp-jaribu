@@ -75,8 +75,8 @@ namespace TestRunner_
 
       testRunStats.Success.ShouldBeFalse();
       testRunStats.PassedCount.ShouldBe(1);
-      silentNoOpsCollectingSink.Results.Count(node => node.State == TestNodeState.Error).ShouldBe(5);
-      silentNoOpsCollectingSink.Results.ShouldContain(node => node.DisplayName == nameof(NearMissBesideRealFixture.ReturnsValueTask));
+      silentNoOpsCollectingSink.Results.Count(testNodeInfo => testNodeInfo.State == TestNodeState.Error).ShouldBe(5);
+      silentNoOpsCollectingSink.Results.ShouldContain(testNodeInfo => testNodeInfo.DisplayName == nameof(NearMissBesideRealFixture.ReturnsValueTask));
       await Task.CompletedTask;
     }
 
@@ -279,8 +279,8 @@ namespace TestRunner_
       [
         .. typeof(TestRunner)
           .GetMethods(BindingFlags.Public | BindingFlags.Static)
-          .SelectMany(method => method.GetParameters())
-          .Select(parameter => parameter.Name)
+          .SelectMany(methodInfo => methodInfo.GetParameters())
+          .Select(parameterInfo => parameterInfo.Name)
           .OfType<string>()
       ];
       names.ShouldNotContain("clearCache");

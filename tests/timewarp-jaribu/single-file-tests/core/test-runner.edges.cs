@@ -53,7 +53,7 @@ namespace TestRunner_
     {
       List<string> names =
       [
-        .. TestRunner.DiscoverTests(typeof(EdgesDiscoveryFixture)).Select(method => method.Name)
+        .. TestRunner.DiscoverTests(typeof(EdgesDiscoveryFixture)).Select(methodInfo => methodInfo.Name)
       ];
 
       names.ShouldContain(nameof(EdgesDiscoveryFixture.ClosedMethod_Should_Run));
@@ -199,12 +199,12 @@ namespace TestRunner_
 
       syncStatsTestRunStats.Success.ShouldBeFalse();
       asyncStatsTestRunStats.Success.ShouldBeFalse();
-      TestNodeInfo syncNodeTestNodeInfo = edgesCollectingSink.Results.Single(node => node.DisplayName == "Sync");
+      TestNodeInfo syncNodeTestNodeInfo = edgesCollectingSink.Results.Single(testNodeInfo => testNodeInfo.DisplayName == "Sync");
       syncNodeTestNodeInfo.State.ShouldBe(TestNodeState.Failed);
       syncNodeTestNodeInfo.Exception.ShouldBeOfType<InvalidOperationException>();
       syncNodeTestNodeInfo.Exception.Message.ShouldBe("setup boom");
 
-      TestNodeInfo asyncNodeTestNodeInfo = edgesCollectingSink.Results.Single(node => node.DisplayName == "Async");
+      TestNodeInfo asyncNodeTestNodeInfo = edgesCollectingSink.Results.Single(testNodeInfo => testNodeInfo.DisplayName == "Async");
       asyncNodeTestNodeInfo.State.ShouldBe(TestNodeState.Failed);
       asyncNodeTestNodeInfo.Exception.ShouldBeOfType<InvalidOperationException>();
       asyncNodeTestNodeInfo.Exception.Message.ShouldBe("setup async");
@@ -216,7 +216,7 @@ namespace TestRunner_
       EdgesEmptyFixture.CleanUpCount = 0;
       List<string> names =
       [
-        .. TestRunner.DiscoverTests(typeof(EdgesEmptyFixture)).Select(method => method.Name)
+        .. TestRunner.DiscoverTests(typeof(EdgesEmptyFixture)).Select(methodInfo => methodInfo.Name)
       ];
       names.ShouldBeEmpty();
 

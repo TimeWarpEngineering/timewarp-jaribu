@@ -111,9 +111,9 @@ public sealed class TerminalSink : ITestResultSink, IDisposable
     ArgumentNullException.ThrowIfNull(stats);
     ArgumentNullException.ThrowIfNull(results);
 #pragma warning disable CA1849
-    Terminal.WriteTable(table =>
+    Terminal.WriteTable(tableBuilder =>
     {
-      table
+      tableBuilder
         .AddColumn("Test")
         .AddColumn("Status")
         .AddColumn("Duration", Alignment.Right)
@@ -157,7 +157,7 @@ public sealed class TerminalSink : ITestResultSink, IDisposable
           message = string.Concat(message.AsSpan(0, MaxMessageWidth - 3), "...");
         }
 
-        table.AddRow(TestHelpers.FormatTestName(testNodeInfo.DisplayName), status, duration, message);
+        tableBuilder.AddRow(TestHelpers.FormatTestName(testNodeInfo.DisplayName), status, duration, message);
       }
     });
 

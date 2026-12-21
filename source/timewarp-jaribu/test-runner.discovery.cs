@@ -12,12 +12,12 @@ public static partial class TestRunner
 
     return testClass
       .GetMethods(BindingFlags.Public | BindingFlags.Static)
-      .Where(method =>
-        method.IsPublic &&
-        method.IsStatic &&
-        method.ReturnType == typeof(Task) &&
-        !method.IsGenericMethodDefinition &&
-        method.Name is not "CleanUp" and not "Setup" and not "SetupOnce" and not "CleanUpOnce");
+      .Where(methodInfo =>
+        methodInfo.IsPublic &&
+        methodInfo.IsStatic &&
+        methodInfo.ReturnType == typeof(Task) &&
+        !methodInfo.IsGenericMethodDefinition &&
+        methodInfo.Name is not "CleanUp" and not "Setup" and not "SetupOnce" and not "CleanUpOnce");
   }
 
   public static IEnumerable<ReportedTestCase> DiscoverTestCases(

@@ -253,7 +253,7 @@ internal sealed class JaribuTestFramework : ITestFramework, IDataProducer, IOutp
         {
           Func<ReportedTestCase, bool>? discoveryPredicate = testExecutionFilter is NopFilter
             ? null
-            : testCase => MtpTreeFilter.Matches(type, testCase, testExecutionFilter);
+            : reportedTestCase => MtpTreeFilter.Matches(type, reportedTestCase, testExecutionFilter);
           foreach (ReportedTestCase reportedTestCase in TestRunner.DiscoverTestCases(
             type,
             filterTag: null,
@@ -282,7 +282,7 @@ internal sealed class JaribuTestFramework : ITestFramework, IDataProducer, IOutp
         {
           Func<ReportedTestCase, bool>? casePredicate = testExecutionFilter is NopFilter
             ? null
-            : testCase => MtpTreeFilter.Matches(type, testCase, testExecutionFilter);
+            : reportedTestCase => MtpTreeFilter.Matches(type, reportedTestCase, testExecutionFilter);
           bool selectionFilter = casePredicate is not null || filterMethod is not null;
           TestRunStats testRunStats = await TestRunner.RunTestsAsync(
             type,

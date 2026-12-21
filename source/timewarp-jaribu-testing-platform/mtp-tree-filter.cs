@@ -34,7 +34,7 @@ internal static class MtpTreeFilter
     {
       NopFilter => true,
       TestNodeUidListFilter testNodeUidListFilter =>
-        testNodeUidListFilter.TestNodeUids.Any(uid => string.Equals(uid.Value, reportedTestCase.Uid, StringComparison.Ordinal)),
+        testNodeUidListFilter.TestNodeUids.Any(testNodeUid => string.Equals(testNodeUid.Value, reportedTestCase.Uid, StringComparison.Ordinal)),
       TreeNodeFilter treeNodeFilter =>
         treeNodeFilter.MatchesFilter(BuildPath(type, reportedTestCase.Method), BuildProperties(type, reportedTestCase)),
       _ => throw new NotSupportedException(
