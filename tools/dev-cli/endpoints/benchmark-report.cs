@@ -48,7 +48,7 @@ internal static class BenchmarkReport
     stringBuilder.AppendLine();
     stringBuilder.AppendLine("## Versions");
     stringBuilder.AppendLine();
-    foreach (KeyValuePair<string, string> keyValuePair in versions.OrderBy(pair => pair.Key, StringComparer.Ordinal))
+    foreach (KeyValuePair<string, string> keyValuePair in versions.OrderBy(versionKeyValuePair => versionKeyValuePair.Key, StringComparer.Ordinal))
     {
       stringBuilder.AppendLine("- " + keyValuePair.Key + " " + keyValuePair.Value);
     }
@@ -126,7 +126,7 @@ internal static class BenchmarkReport
     stringBuilder.AppendLine();
     stringBuilder.AppendLine("| Host | Volume-1k warm ms | Volume-10k warm ms | Marginal µs |");
     stringBuilder.AppendLine("| --- | ---: | ---: | ---: |");
-    foreach (string host in results.Select(result => result.Host).Distinct(StringComparer.Ordinal))
+    foreach (string host in results.Select(workloadResult => workloadResult.Host).Distinct(StringComparer.Ordinal))
     {
       WorkloadResult? smallWorkloadResult = Find(results, host, "volume-1k");
       WorkloadResult? largeWorkloadResult = Find(results, host, "volume-10k");

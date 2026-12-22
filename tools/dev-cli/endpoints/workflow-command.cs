@@ -168,7 +168,7 @@ internal sealed class WorkflowCommand : ICommand<Unit>
       IReadOnlyList<PackableProject> packableProjects = await PackableProjectService
         .GetPackableProjectsAsync(repoRoot, cancellationToken)
         .ConfigureAwait(false);
-      ReleaseGate.RequirePackageIds([.. packableProjects.Select(project => project.PackageId)]);
+      ReleaseGate.RequirePackageIds([.. packableProjects.Select(packableProject => packableProject.PackageId)]);
 
       string version = await EvaluateReleaseVersionAsync(repoRoot, packableProjects, cancellationToken);
       string? releaseTag = Environment.GetEnvironmentVariable("GITHUB_REF_NAME");
@@ -250,7 +250,7 @@ internal sealed class WorkflowCommand : ICommand<Unit>
       IReadOnlyList<PackableProject> packableProjects = await PackableProjectService
         .GetPackableProjectsAsync(repoRoot, cancellationToken)
         .ConfigureAwait(false);
-      ReleaseGate.RequirePackageIds([.. packableProjects.Select(project => project.PackageId)]);
+      ReleaseGate.RequirePackageIds([.. packableProjects.Select(packableProject => packableProject.PackageId)]);
       string version = await EvaluateReleaseVersionAsync(repoRoot, packableProjects, cancellationToken);
 
       string artifactsDir = Path.Combine(repoRoot, "artifacts", "packages");
@@ -289,7 +289,7 @@ internal sealed class WorkflowCommand : ICommand<Unit>
     {
       IReadOnlyList<string> packagePaths = ReleaseGate.RequireFreshPackagePaths(
         artifactsDir,
-        [.. packableProjects.Select(project => project.PackageId)],
+        [.. packableProjects.Select(packableProject => packableProject.PackageId)],
         version);
       foreach (string packagePath in packagePaths)
       {

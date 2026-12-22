@@ -195,7 +195,7 @@ internal static class BenchmarkSuite
       {
         throw new InvalidOperationException(
           "Unknown host '" + id + "'. Expected "
-          + string.Join(", ", BenchHosts.All.Select(candidate => candidate.Id)) + ".");
+          + string.Join(", ", BenchHosts.All.Select(benchHost => benchHost.Id)) + ".");
       }
 
       foreach (BenchHost alreadyBenchHost in selected)
