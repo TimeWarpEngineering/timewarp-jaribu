@@ -51,7 +51,7 @@ namespace TestRunner_
     {
       List<string> names =
       [
-        .. TestRunner.DiscoverTests(typeof(DiscoveryLifecycleFixture)).Select(method => method.Name)
+        .. TestRunner.DiscoverTests(typeof(DiscoveryLifecycleFixture)).Select(methodInfo => methodInfo.Name)
       ];
 
       names.ShouldContain(nameof(DiscoveryLifecycleFixture.BasicMethod_Should_Pass));
@@ -89,14 +89,14 @@ namespace TestRunner_
       TestRunStats testRunStats = await TestRunner.RunTestsAsync<DiscoveryLifecycleFixture>(discoveryCollectingSink);
 
       testRunStats.Success.ShouldBeFalse();
-      TestNodeInfo testNodeInfo = discoveryCollectingSink.Results.Single(node =>
-        node.DisplayName == nameof(DiscoveryLifecycleFixture.IntentionalFailure_Should_Fail));
+      TestNodeInfo testNodeInfo = discoveryCollectingSink.Results.Single(testNodeInfo =>
+        testNodeInfo.DisplayName == nameof(DiscoveryLifecycleFixture.IntentionalFailure_Should_Fail));
       testNodeInfo.State.ShouldBe(TestNodeState.Failed);
       testNodeInfo.Exception.ShouldNotBeNull();
       testNodeInfo.Exception.ShouldBeOfType<ArgumentException>();
       testNodeInfo.Exception.Message.ShouldContain("Intentional failure");
 
-      discoveryCollectingSink.Results.Count(node => node.State == TestNodeState.Passed).ShouldBe(3);
+      discoveryCollectingSink.Results.Count(testNodeInfo => testNodeInfo.State == TestNodeState.Passed).ShouldBe(3);
     }
   }
 

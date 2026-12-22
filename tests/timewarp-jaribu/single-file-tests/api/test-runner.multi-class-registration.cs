@@ -152,12 +152,12 @@ namespace TestRunner_
 
         MultiClassCollectingSink multiClassCollectingSink = await MultiClassHelper.RunAllRegisteredAsync();
 
-        int expectedTotal = multiClassCollectingSink.ClassStats.Sum(r => r.TotalTests);
-        int expectedPassed = multiClassCollectingSink.ClassStats.Sum(r => r.PassedCount);
+        int expectedTotal = multiClassCollectingSink.ClassStats.Sum(testRunStats => testRunStats.TotalTests);
+        int expectedPassed = multiClassCollectingSink.ClassStats.Sum(testRunStats => testRunStats.PassedCount);
 
         expectedTotal.ShouldBeGreaterThan(0);
         expectedPassed.ShouldBe(expectedTotal);
-        multiClassCollectingSink.ClassStats.All(s => s.Success).ShouldBeTrue();
+        multiClassCollectingSink.ClassStats.All(testRunStats => testRunStats.Success).ShouldBeTrue();
       });
     }
 
@@ -183,7 +183,7 @@ namespace TestRunner_
 
         MultiClassCollectingSink multiClassCollectingSink = await MultiClassHelper.RunAllRegisteredAsync(filterTag: "Integration");
 
-        multiClassCollectingSink.ClassStats.Any(r => r.ClassName == "TaggedSampleTestClass").ShouldBeTrue();
+        multiClassCollectingSink.ClassStats.Any(testRunStats => testRunStats.ClassName == "TaggedSampleTestClass").ShouldBeTrue();
         multiClassCollectingSink.ClassStats.Count.ShouldBe(2);
       });
     }

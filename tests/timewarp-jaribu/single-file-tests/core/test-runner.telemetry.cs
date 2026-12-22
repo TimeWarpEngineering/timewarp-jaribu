@@ -42,8 +42,8 @@ namespace TestRunner_
       await TestRunner.RunTestsAsync<TelemetrySpanFixture>(NullSink.Instance);
 
       string className = typeof(TelemetrySpanFixture).FullName!;
-      CapturedSpan classSpanCapturedSpan = telemetryCapture.ForClass(className).Single(span =>
-        span.Name.StartsWith(JaribuTelemetry.ClassSpanPrefix, StringComparison.Ordinal));
+      CapturedSpan classSpanCapturedSpan = telemetryCapture.ForClass(className).Single(capturedSpan =>
+        capturedSpan.Name.StartsWith(JaribuTelemetry.ClassSpanPrefix, StringComparison.Ordinal));
       classSpanCapturedSpan.Tags[JaribuTelemetry.ClassAttribute].ShouldBe(className);
       classSpanCapturedSpan.Tags[JaribuTelemetry.OutcomeAttribute].ShouldBe(JaribuTelemetry.OutcomeFailed);
       classSpanCapturedSpan.activityStatusCode.ShouldBe(ActivityStatusCode.Error);
@@ -80,12 +80,12 @@ namespace TestRunner_
       betaCapturedSpan.Tags[JaribuTelemetry.CaseArgumentsAttribute].ShouldBe("\"beta\"");
 
       List<CapturedSpan> hooks = telemetryCapture.Children(classSpanCapturedSpan.SpanId, JaribuTelemetry.HookSpanPrefix);
-      hooks.ShouldContain(span => span.Tags[JaribuTelemetry.HookNameAttribute] == JaribuTelemetry.HookSetupOnce);
-      hooks.ShouldContain(span => span.Tags[JaribuTelemetry.HookNameAttribute] == JaribuTelemetry.HookCleanUpOnce);
+      hooks.ShouldContain(capturedSpan => capturedSpan.Tags[JaribuTelemetry.HookNameAttribute] == JaribuTelemetry.HookSetupOnce);
+      hooks.ShouldContain(capturedSpan => capturedSpan.Tags[JaribuTelemetry.HookNameAttribute] == JaribuTelemetry.HookCleanUpOnce);
 
       List<CapturedSpan> setup = telemetryCapture.Children(passedCapturedSpan.SpanId, JaribuTelemetry.HookSpanPrefix);
-      setup.ShouldContain(span => span.Tags[JaribuTelemetry.HookNameAttribute] == JaribuTelemetry.HookSetup);
-      setup.ShouldContain(span => span.Tags[JaribuTelemetry.HookNameAttribute] == JaribuTelemetry.HookCleanUp);
+      setup.ShouldContain(capturedSpan => capturedSpan.Tags[JaribuTelemetry.HookNameAttribute] == JaribuTelemetry.HookSetup);
+      setup.ShouldContain(capturedSpan => capturedSpan.Tags[JaribuTelemetry.HookNameAttribute] == JaribuTelemetry.HookCleanUp);
       telemetryCapture.Children(skippedCapturedSpan.SpanId, JaribuTelemetry.HookSpanPrefix).ShouldBeEmpty();
     }
 
@@ -97,10 +97,10 @@ namespace TestRunner_
       testRunStats.Success.ShouldBeFalse();
 
       string className = typeof(TelemetryFaultingSetupOnceFixture).FullName!;
-      CapturedSpan classSpanCapturedSpan = telemetryCapture.ForClass(className).Single(span =>
-        span.Name.StartsWith(JaribuTelemetry.ClassSpanPrefix, StringComparison.Ordinal));
+      CapturedSpan classSpanCapturedSpan = telemetryCapture.ForClass(className).Single(capturedSpan =>
+        capturedSpan.Name.StartsWith(JaribuTelemetry.ClassSpanPrefix, StringComparison.Ordinal));
       CapturedSpan hookCapturedSpan = telemetryCapture.Children(classSpanCapturedSpan.SpanId, JaribuTelemetry.HookSpanPrefix)
-        .Single(span => span.Tags[JaribuTelemetry.HookNameAttribute] == JaribuTelemetry.HookSetupOnce);
+        .Single(capturedSpan => capturedSpan.Tags[JaribuTelemetry.HookNameAttribute] == JaribuTelemetry.HookSetupOnce);
       hookCapturedSpan.Tags[JaribuTelemetry.OutcomeAttribute].ShouldBe(JaribuTelemetry.OutcomeFailed);
       hookCapturedSpan.activityStatusCode.ShouldBe(ActivityStatusCode.Error);
     }
@@ -121,7 +121,7 @@ namespace TestRunner_
         using TelemetryCapture telemetryCapture = new();
         await TestRunner.RunTestsAsync<TelemetryParentFixture>(NullSink.Instance);
         CapturedSpan classSpanCapturedSpan = telemetryCapture.ForClass(typeof(TelemetryParentFixture).FullName!)
-          .Single(span => span.Name.StartsWith(JaribuTelemetry.ClassSpanPrefix, StringComparison.Ordinal));
+          .Single(capturedSpan => capturedSpan.Name.StartsWith(JaribuTelemetry.ClassSpanPrefix, StringComparison.Ordinal));
         classSpanCapturedSpan.TraceId.ShouldBe(TraceId);
         classSpanCapturedSpan.ParentSpanId.ShouldBe(ParentSpanId);
         CapturedSpan testCapturedSpan = telemetryCapture.TestsFor(typeof(TelemetryParentFixture).FullName!).Single();
@@ -148,7 +148,7 @@ namespace TestRunner_
         using TelemetryCapture telemetryCapture = new();
         await TestRunner.RunTestsAsync<TelemetryParentFixture>(NullSink.Instance);
         CapturedSpan capturedSpan = telemetryCapture.ForClass(typeof(TelemetryParentFixture).FullName!)
-          .Single(span => span.Name.StartsWith(JaribuTelemetry.ClassSpanPrefix, StringComparison.Ordinal));
+          .Single(capturedSpan => capturedSpan.Name.StartsWith(JaribuTelemetry.ClassSpanPrefix, StringComparison.Ordinal));
         capturedSpan.ParentSpanId.ShouldBe("0000000000000000");
         capturedSpan.TraceId.ShouldNotBe(TraceId);
       }
@@ -196,7 +196,7 @@ namespace TestRunner_
       activity.SetTag(JaribuTelemetry.OutcomeAttribute, JaribuTelemetry.OutcomePassed);
       activity.Dispose();
 
-      CapturedSpan capturedSpan = telemetryCapture.Spans.Single(item => item.Name == "jaribu.test source");
+      CapturedSpan capturedSpan = telemetryCapture.Spans.Single(capturedSpan => capturedSpan.Name == "jaribu.test source");
       capturedSpan.Tags[JaribuTelemetry.SourceFileAttribute].ShouldBe("tests/example.cs");
       await Task.CompletedTask;
     }
@@ -242,7 +242,7 @@ namespace TestRunner_
 
     private static CapturedSpan One(List<CapturedSpan> tests, string suffix)
     {
-      return tests.Single(span => span.Name.EndsWith(suffix, StringComparison.Ordinal));
+      return tests.Single(capturedSpan => capturedSpan.Name.EndsWith(suffix, StringComparison.Ordinal));
     }
 
     private static Task<int> LaunchProbe(

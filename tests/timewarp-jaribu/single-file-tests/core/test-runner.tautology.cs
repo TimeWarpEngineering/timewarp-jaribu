@@ -358,10 +358,10 @@ namespace Tautology_
     {
       JaribuCommandLineOptionsProvider jaribuCommandLineOptionsProvider = new();
       IReadOnlyCollection<CommandLineOption> options = jaribuCommandLineOptionsProvider.GetCommandLineOptions();
-      options.Select(option => option.Name).ShouldContain(JaribuCommandLineOptionsProvider.ProveOption);
-      options.Select(option => option.Name).ShouldContain(JaribuCommandLineOptionsProvider.StrictTautologyOption);
-      options.Select(option => option.Name).ShouldContain(JaribuCommandLineOptionsProvider.PerTestCoverageOption);
-      options.Select(option => option.Name).ShouldContain(JaribuCommandLineOptionsProvider.RequireClaimsOption);
+      options.Select(commandLineOption => commandLineOption.Name).ShouldContain(JaribuCommandLineOptionsProvider.ProveOption);
+      options.Select(commandLineOption => commandLineOption.Name).ShouldContain(JaribuCommandLineOptionsProvider.StrictTautologyOption);
+      options.Select(commandLineOption => commandLineOption.Name).ShouldContain(JaribuCommandLineOptionsProvider.PerTestCoverageOption);
+      options.Select(commandLineOption => commandLineOption.Name).ShouldContain(JaribuCommandLineOptionsProvider.RequireClaimsOption);
       await Task.CompletedTask;
     }
 

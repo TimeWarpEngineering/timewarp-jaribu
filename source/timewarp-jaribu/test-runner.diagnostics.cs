@@ -83,7 +83,7 @@ public static partial class TestRunner
         NearMiss nearMiss = nearMisses[index];
         string indexText = index.ToString(CultureInfo.InvariantCulture);
         string displayName = nearMiss.MethodInfo.Name;
-        if (results.Exists(node => node.DisplayName == displayName))
+        if (results.Exists(testNodeInfo => testNodeInfo.DisplayName == displayName))
         {
           displayName = $"{displayName}#{indexText}";
         }
@@ -103,7 +103,7 @@ public static partial class TestRunner
       }
     }
 
-    bool alreadyFailing = results.Exists(node => TestRunStats.IsFailingState(node.State));
+    bool alreadyFailing = results.Exists(testNodeInfo => TestRunStats.IsFailingState(testNodeInfo.State));
     if (classHadTests || allowEmpty || cancellationRequested || alreadyFailing || selectionFilterActive)
     {
       return;

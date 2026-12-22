@@ -69,7 +69,7 @@ namespace TestRunner_
       One(records, "Should_RunNested", caseIndex: null).Outcome.ShouldBe("passed");
       One(records, "Should_StillRecord", caseIndex: null).Outcome.ShouldBe("passed");
       One(records, "Should_RecordTheLaterClass", caseIndex: null).Outcome.ShouldBe("passed");
-      records.ShouldNotContain(record => record.ClassName.Contains("Nested", StringComparison.Ordinal));
+      records.ShouldNotContain(recordedCase => recordedCase.ClassName.Contains("Nested", StringComparison.Ordinal));
     }
 
     [KnownTautology("child process asserts the durations file")]
@@ -83,7 +83,7 @@ namespace TestRunner_
       files.Length.ShouldBe(1, commandOutput.Combined);
       List<RecordedCase> records = Read(files[0]);
       records.Count.ShouldBe(4);
-      records.ShouldNotContain(record => record.Method == "Should_AlsoPass");
+      records.ShouldNotContain(recordedCase => recordedCase.Method == "Should_AlsoPass");
       One(records, "Should_Skip", caseIndex: null).DurationMilliseconds.ShouldBeNull();
     }
 
@@ -116,7 +116,7 @@ namespace TestRunner_
 
     private static RecordedCase One(List<RecordedCase> records, string method, int? caseIndex)
     {
-      return records.Single(record => record.Method == method && record.CaseIndex == caseIndex);
+      return records.Single(recordedCase => recordedCase.Method == method && recordedCase.CaseIndex == caseIndex);
     }
 
     private static List<RecordedCase> Read(string path)

@@ -64,14 +64,14 @@ namespace TestRunner_
       ParameterizedBehaviorFixture.TypeMismatchRuns.ShouldBe(0);
       ParameterizedBehaviorFixture.ZeroParamRuns.ShouldBe(0);
 
-      TestNodeInfo mismatchTestNodeInfo = parameterizedCollectingSink.Results.Single(node =>
-        node.DisplayName.StartsWith(nameof(ParameterizedBehaviorFixture.TypeMismatch_Should_FailInvocation), StringComparison.Ordinal));
+      TestNodeInfo mismatchTestNodeInfo = parameterizedCollectingSink.Results.Single(testNodeInfo =>
+        testNodeInfo.DisplayName.StartsWith(nameof(ParameterizedBehaviorFixture.TypeMismatch_Should_FailInvocation), StringComparison.Ordinal));
       mismatchTestNodeInfo.State.ShouldBe(TestNodeState.Error);
       mismatchTestNodeInfo.Exception.ShouldNotBeNull();
       mismatchTestNodeInfo.Exception.ShouldBeOfType<ArgumentException>();
 
-      TestNodeInfo zeroTestNodeInfo = parameterizedCollectingSink.Results.Single(node =>
-        node.DisplayName == nameof(ParameterizedBehaviorFixture.ZeroParamsForMultiParam_Should_FailOrDefault));
+      TestNodeInfo zeroTestNodeInfo = parameterizedCollectingSink.Results.Single(testNodeInfo =>
+        testNodeInfo.DisplayName == nameof(ParameterizedBehaviorFixture.ZeroParamsForMultiParam_Should_FailOrDefault));
       zeroTestNodeInfo.State.ShouldBe(TestNodeState.Error);
       zeroTestNodeInfo.Exception.ShouldNotBeNull();
       zeroTestNodeInfo.Exception.ShouldBeOfType<TargetParameterCountException>();

@@ -60,8 +60,8 @@ namespace TestRunner_
       testRunStats.Success.ShouldBeFalse();
       SkipExceptionsFixture.SkipBodyRuns.ShouldBe(0);
 
-      TestNodeInfo testNodeInfo = skipExceptionsCollectingSink.Results.Single(node =>
-        node.DisplayName == nameof(SkipExceptionsFixture.SkipAttribute_Should_ReportReason));
+      TestNodeInfo testNodeInfo = skipExceptionsCollectingSink.Results.Single(testNodeInfo =>
+        testNodeInfo.DisplayName == nameof(SkipExceptionsFixture.SkipAttribute_Should_ReportReason));
       testNodeInfo.State.ShouldBe(TestNodeState.Skipped);
       testNodeInfo.Message.ShouldBe("WIP - Work in progress");
       testNodeInfo.Exception.ShouldBeNull();
@@ -73,8 +73,8 @@ namespace TestRunner_
       SkipExceptionsCollectingSink skipExceptionsCollectingSink = new();
       await TestRunner.RunTestsAsync<SkipExceptionsFixture>(skipExceptionsCollectingSink);
 
-      TestNodeInfo testNodeInfo = skipExceptionsCollectingSink.Results.Single(result =>
-        result.DisplayName == nameof(SkipExceptionsFixture.RuntimeException_Should_Fail));
+      TestNodeInfo testNodeInfo = skipExceptionsCollectingSink.Results.Single(testNodeInfo =>
+        testNodeInfo.DisplayName == nameof(SkipExceptionsFixture.RuntimeException_Should_Fail));
       testNodeInfo.State.ShouldBe(TestNodeState.Failed);
       testNodeInfo.Exception.ShouldNotBeNull();
       testNodeInfo.Exception.ShouldBeOfType<ArgumentException>();
@@ -87,8 +87,8 @@ namespace TestRunner_
       SkipExceptionsCollectingSink skipExceptionsCollectingSink = new();
       await TestRunner.RunTestsAsync<SkipExceptionsFixture>(skipExceptionsCollectingSink);
 
-      TestNodeInfo testNodeInfo = skipExceptionsCollectingSink.Results.Single(result =>
-        result.DisplayName == nameof(SkipExceptionsFixture.InvocationException_Should_UnwrapAndFail));
+      TestNodeInfo testNodeInfo = skipExceptionsCollectingSink.Results.Single(testNodeInfo =>
+        testNodeInfo.DisplayName == nameof(SkipExceptionsFixture.InvocationException_Should_UnwrapAndFail));
       testNodeInfo.State.ShouldBe(TestNodeState.Failed);
       testNodeInfo.Exception.ShouldNotBeNull();
       testNodeInfo.Exception.ShouldBeOfType<InvalidOperationException>();
@@ -101,8 +101,8 @@ namespace TestRunner_
       SkipExceptionsCollectingSink skipExceptionsCollectingSink = new();
       await TestRunner.RunTestsAsync<SkipExceptionsFixture>(skipExceptionsCollectingSink);
 
-      TestNodeInfo testNodeInfo = skipExceptionsCollectingSink.Results.Single(result =>
-        result.DisplayName == nameof(SkipExceptionsFixture.AsyncException_Should_FailAfterAwait));
+      TestNodeInfo testNodeInfo = skipExceptionsCollectingSink.Results.Single(testNodeInfo =>
+        testNodeInfo.DisplayName == nameof(SkipExceptionsFixture.AsyncException_Should_FailAfterAwait));
       testNodeInfo.State.ShouldBe(TestNodeState.Failed);
       testNodeInfo.Exception.ShouldNotBeNull();
       testNodeInfo.Exception.ShouldBeOfType<NotSupportedException>();
@@ -116,8 +116,8 @@ namespace TestRunner_
       SkipExceptionsCollectingSink skipExceptionsCollectingSink = new();
       await TestRunner.RunTestsAsync<SkipExceptionsFixture>(skipExceptionsCollectingSink);
 
-      TestNodeInfo testNodeInfo = skipExceptionsCollectingSink.Results.Single(result =>
-        result.DisplayName == nameof(SkipExceptionsFixture.PassingMethod_Should_NotBeAffectedBySkips));
+      TestNodeInfo testNodeInfo = skipExceptionsCollectingSink.Results.Single(testNodeInfo =>
+        testNodeInfo.DisplayName == nameof(SkipExceptionsFixture.PassingMethod_Should_NotBeAffectedBySkips));
       testNodeInfo.State.ShouldBe(TestNodeState.Passed);
       SkipExceptionsFixture.PassingRuns.ShouldBe(1);
     }

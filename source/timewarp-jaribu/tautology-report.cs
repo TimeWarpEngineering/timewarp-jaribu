@@ -12,10 +12,10 @@ public static class TautologyReport
     return
     [
       .. findings
-        .OrderByDescending(finding => finding.Violation)
-        .ThenBy(finding => finding.KillsPerSecond)
-        .ThenByDescending(finding => finding.Seconds)
-        .ThenBy(finding => finding.TestId, StringComparer.Ordinal)
+        .OrderByDescending(tautologyFinding => tautologyFinding.Violation)
+        .ThenBy(tautologyFinding => tautologyFinding.KillsPerSecond)
+        .ThenByDescending(tautologyFinding => tautologyFinding.Seconds)
+        .ThenBy(tautologyFinding => tautologyFinding.TestId, StringComparer.Ordinal)
     ];
   }
 

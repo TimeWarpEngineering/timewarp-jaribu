@@ -231,19 +231,19 @@ namespace TestingPlatformProps_
     private static void AssertPackageLayout(string packagePath)
     {
       using ZipArchive zipArchive = ZipFile.OpenRead(packagePath);
-      bool hasDirectProps = zipArchive.Entries.Any(entry =>
-        entry.FullName.Equals(
+      bool hasDirectProps = zipArchive.Entries.Any(zipArchiveEntry =>
+        zipArchiveEntry.FullName.Equals(
           "build/timewarp.jaribu.testingplatform.props",
           StringComparison.OrdinalIgnoreCase));
-      bool hasTransitiveProps = zipArchive.Entries.Any(entry =>
-        entry.FullName.Equals(
+      bool hasTransitiveProps = zipArchive.Entries.Any(zipArchiveEntry =>
+        zipArchiveEntry.FullName.Equals(
           "buildTransitive/timewarp.jaribu.testingplatform.props",
           StringComparison.OrdinalIgnoreCase));
-      bool hasTransitiveTargets = zipArchive.Entries.Any(entry =>
-        entry.FullName.Equals(
+      bool hasTransitiveTargets = zipArchive.Entries.Any(zipArchiveEntry =>
+        zipArchiveEntry.FullName.Equals(
           "buildTransitive/timewarp.jaribu.testingplatform.targets",
           StringComparison.OrdinalIgnoreCase));
-      string entryNames = string.Join(Environment.NewLine, zipArchive.Entries.Select(entry => entry.FullName));
+      string entryNames = string.Join(Environment.NewLine, zipArchive.Entries.Select(zipArchiveEntry => zipArchiveEntry.FullName));
       hasDirectProps.ShouldBeTrue(packagePath);
       hasTransitiveProps.ShouldBeFalse(entryNames);
       hasTransitiveTargets.ShouldBeTrue(entryNames);

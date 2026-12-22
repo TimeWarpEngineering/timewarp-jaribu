@@ -36,12 +36,12 @@ namespace TestRunner_
       discovered.Count.ShouldBe(2);
       string intUid = $"{overloadedType.FullName}.Sum(System.Int32)[0]";
       string stringUid = $"{overloadedType.FullName}.Sum(System.String)[0]";
-      discovered.ShouldContain(testCase => testCase.Uid == intUid);
-      discovered.ShouldContain(testCase => testCase.Uid == stringUid);
-      discovered.ShouldNotContain(testCase => testCase.Uid.EndsWith(".Sum[0]", StringComparison.Ordinal));
+      discovered.ShouldContain(reportedTestCase => reportedTestCase.Uid == intUid);
+      discovered.ShouldContain(reportedTestCase => reportedTestCase.Uid == stringUid);
+      discovered.ShouldNotContain(reportedTestCase => reportedTestCase.Uid.EndsWith(".Sum[0]", StringComparison.Ordinal));
 
-      ReportedTestCase intCaseReportedTestCase = discovered.Single(testCase => testCase.Uid == intUid);
-      ReportedTestCase stringCaseReportedTestCase = discovered.Single(testCase => testCase.Uid == stringUid);
+      ReportedTestCase intCaseReportedTestCase = discovered.Single(reportedTestCase => reportedTestCase.Uid == intUid);
+      ReportedTestCase stringCaseReportedTestCase = discovered.Single(reportedTestCase => reportedTestCase.Uid == stringUid);
       intCaseReportedTestCase.DisplayName.ShouldBe("Sum(System.Int32)(2)");
       stringCaseReportedTestCase.DisplayName.ShouldBe("Sum(System.String)(\"two\")");
 
@@ -49,8 +49,8 @@ namespace TestRunner_
       TestRunStats testRunStats = await TestRunner.RunTestsAsync(overloadedType, collectingSink);
       testRunStats.PassedCount.ShouldBe(2);
       testRunStats.FailedCount.ShouldBe(0);
-      collectingSink.Results.Single(node => node.Uid == intUid).DisplayName.ShouldBe(intCaseReportedTestCase.DisplayName);
-      collectingSink.Results.Single(node => node.Uid == stringUid).DisplayName.ShouldBe(stringCaseReportedTestCase.DisplayName);
+      collectingSink.Results.Single(testNodeInfo => testNodeInfo.Uid == intUid).DisplayName.ShouldBe(intCaseReportedTestCase.DisplayName);
+      collectingSink.Results.Single(testNodeInfo => testNodeInfo.Uid == stringUid).DisplayName.ShouldBe(stringCaseReportedTestCase.DisplayName);
 
       Type singleType = typeof(SingleSumFixture);
       MethodInfo methodInfo = singleType.GetMethod(nameof(SingleSumFixture.Sum))!;
@@ -62,10 +62,10 @@ namespace TestRunner_
     public static async Task GenericOverloads_Should_UseParameterTypeNames()
     {
       Type type = typeof(GenericOverloadFixture);
-      MethodInfo[] methods = [.. type.GetMethods(BindingFlags.Public | BindingFlags.Static).Where(method => method.Name == "Row")];
+      MethodInfo[] methods = [.. type.GetMethods(BindingFlags.Public | BindingFlags.Static).Where(methodInfo => methodInfo.Name == "Row")];
       methods.Length.ShouldBe(2);
-      string intUid = TestCaseIdentity.MethodUid(type, methods.Single(method => method.GetParameters()[0].ParameterType == typeof(List<int>)));
-      string stringUid = TestCaseIdentity.MethodUid(type, methods.Single(method => method.GetParameters()[0].ParameterType == typeof(List<string>)));
+      string intUid = TestCaseIdentity.MethodUid(type, methods.Single(methodInfo => methodInfo.GetParameters()[0].ParameterType == typeof(List<int>)));
+      string stringUid = TestCaseIdentity.MethodUid(type, methods.Single(methodInfo => methodInfo.GetParameters()[0].ParameterType == typeof(List<string>)));
       intUid.ShouldBe($"{type.FullName}.Row(System.Collections.Generic.List<System.Int32>)");
       stringUid.ShouldBe($"{type.FullName}.Row(System.Collections.Generic.List<System.String>)");
       intUid.ShouldNotBe(stringUid);
@@ -92,7 +92,7 @@ namespace TestRunner_
 
         Type type = typeof(FormatFixture);
         List<ReportedTestCase> discovered = [.. TestRunner.DiscoverTestCases(type)];
-        discovered.Select(testCase => testCase.DisplayName).ShouldBe(
+        discovered.Select(reportedTestCase => reportedTestCase.DisplayName).ShouldBe(
         [
           "Show(1234.5)",
           "Show(\"1\")",
@@ -108,7 +108,7 @@ namespace TestRunner_
         TestRunStats testRunStats = await TestRunner.RunTestsAsync(type, collectingSink);
         testRunStats.PassedCount.ShouldBe(4);
         testRunStats.FailedCount.ShouldBe(0);
-        collectingSink.Results.Select(node => node.DisplayName).ShouldBe(discovered.Select(testCase => testCase.DisplayName));
+        collectingSink.Results.Select(testNodeInfo => testNodeInfo.DisplayName).ShouldBe(discovered.Select(reportedTestCase => reportedTestCase.DisplayName));
       }
       finally
       {

@@ -60,8 +60,8 @@ namespace TestRunner_
       tagFilterSink.FilterLabel.ShouldBe("ci,smoke");
       TagFilterIncludeFixture.PlainRuns.ShouldBe(1);
       TagFilterIncludeFixture.CiRuns.ShouldBe(0);
-      tagFilterSink.Results.Where(node => node.State == TestNodeState.Skipped)
-        .ShouldAllBe(node => node.Message == "No matching tag 'ci,smoke'");
+      tagFilterSink.Results.Where(testNodeInfo => testNodeInfo.State == TestNodeState.Skipped)
+        .ShouldAllBe(testNodeInfo => testNodeInfo.Message == "No matching tag 'ci,smoke'");
       await Task.CompletedTask;
     }
 
@@ -115,8 +115,8 @@ namespace TestRunner_
       testRunStats.SkippedCount.ShouldBe(2);
       TagFilterClassExcludeFixture.BodyRuns.ShouldBe(0);
       TagFilterClassExcludeFixture.SetupOnceRuns.ShouldBe(0);
-      tagFilterSink.Results.ShouldAllBe(node => node.Message == "excluded by tag \"slow\"");
-      tagFilterSink.Results.ShouldAllBe(node => !node.Uid.Contains("[0]", StringComparison.Ordinal));
+      tagFilterSink.Results.ShouldAllBe(testNodeInfo => testNodeInfo.Message == "excluded by tag \"slow\"");
+      tagFilterSink.Results.ShouldAllBe(testNodeInfo => !testNodeInfo.Uid.Contains("[0]", StringComparison.Ordinal));
       Discovered<TagFilterClassExcludeFixture>(excludeTag: "slow").ShouldBe(CompletedUids(tagFilterSink));
       await Task.CompletedTask;
     }
@@ -227,11 +227,11 @@ namespace TestRunner_
           filterTag,
           filterTags: filterTags,
           excludeTag: excludeTag,
-          excludeTags: excludeTags).Select(testCase => testCase.Uid)
+          excludeTags: excludeTags).Select(reportedTestCase => reportedTestCase.Uid)
       ];
     }
 
-    private static List<string> CompletedUids(TagFilterSink tagFilterSink) => [.. tagFilterSink.Results.Select(node => node.Uid)];
+    private static List<string> CompletedUids(TagFilterSink tagFilterSink) => [.. tagFilterSink.Results.Select(testNodeInfo => testNodeInfo.Uid)];
 
     private static void ShouldShowOutcome(string report, string testName, string marker)
     {
@@ -252,7 +252,7 @@ namespace TestRunner_
 
     private static string Message(TagFilterSink tagFilterSink, string displayName)
     {
-      return tagFilterSink.Results.Single(node => node.DisplayName == displayName).Message ?? string.Empty;
+      return tagFilterSink.Results.Single(testNodeInfo => testNodeInfo.DisplayName == displayName).Message ?? string.Empty;
     }
 
     private static async Task<string> LaunchProbeAsync(string filter, string exclude)

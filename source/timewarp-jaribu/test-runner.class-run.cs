@@ -169,8 +169,8 @@ public static partial class TestRunner
 
         await EndOwnedSessionIntoResultsAsync().ConfigureAwait(false);
         overallStopwatch.Stop();
-        int filteredFailures = results.Count(r => TestRunStats.IsFailingState(r.State));
-        int filteredSkipped = results.Count(r => r.State == TestNodeState.Skipped);
+        int filteredFailures = results.Count(testNodeInfo => TestRunStats.IsFailingState(testNodeInfo.State));
+        int filteredSkipped = results.Count(testNodeInfo => testNodeInfo.State == TestNodeState.Skipped);
         TestRunStats filteredStatsTestRunStats = new(
           className,
           startTime,
@@ -196,7 +196,7 @@ public static partial class TestRunner
 
       if (methodNameContains is not null)
       {
-        testMethods = [.. testMethods.Where(method => TestFilter.MethodNameMatches(method, methodNameContains))];
+        testMethods = [.. testMethods.Where(methodInfo => TestFilter.MethodNameMatches(methodInfo, methodNameContains))];
       }
 
       if (methodPredicate is not null)
@@ -317,7 +317,7 @@ public static partial class TestRunner
               cancellationToken);
             results.AddRange(methodResults);
             if (cancellationToken.IsCancellationRequested ||
-                methodResults.Exists(result => result.State == TestNodeState.Cancelled))
+                methodResults.Exists(testNodeInfo => testNodeInfo.State == TestNodeState.Cancelled))
             {
               break;
             }
@@ -373,9 +373,9 @@ public static partial class TestRunner
 
       overallStopwatch.Stop();
 
-      int passedCount = results.Count(r => r.State == TestNodeState.Passed);
-      int failedCount = results.Count(r => TestRunStats.IsFailingState(r.State));
-      int skippedCount = results.Count(r => r.State == TestNodeState.Skipped);
+      int passedCount = results.Count(testNodeInfo => testNodeInfo.State == TestNodeState.Passed);
+      int failedCount = results.Count(testNodeInfo => TestRunStats.IsFailingState(testNodeInfo.State));
+      int skippedCount = results.Count(testNodeInfo => testNodeInfo.State == TestNodeState.Skipped);
 
       TestRunStats testRunStats = new(
         className,

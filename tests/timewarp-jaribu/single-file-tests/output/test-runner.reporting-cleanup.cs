@@ -62,8 +62,8 @@ namespace TestRunner_
       ReportingMixedFixture.CleanUpCount.ShouldBe(3);
       ReportingMixedFixture.PassCount.ShouldBe(2);
 
-      TestNodeInfo testNodeInfo = reportingCollectingSink.Results.Single(node =>
-        node.DisplayName == nameof(ReportingMixedFixture.MixedResults_Should_CountFailingTest));
+      TestNodeInfo testNodeInfo = reportingCollectingSink.Results.Single(testNodeInfo =>
+        testNodeInfo.DisplayName == nameof(ReportingMixedFixture.MixedResults_Should_CountFailingTest));
       testNodeInfo.State.ShouldBe(TestNodeState.Failed);
       testNodeInfo.Exception.ShouldNotBeNull();
       testNodeInfo.Exception.ShouldBeOfType<InvalidOperationException>();
@@ -100,7 +100,7 @@ namespace TestRunner_
       ReportingFilterFixture.UntaggedRuns.ShouldBe(1);
       ReportingFilterFixture.TaggedRuns.ShouldBe(0);
 
-      TestNodeInfo testNodeInfo = reportingCollectingSink.Results.Single(node => node.State == TestNodeState.Skipped);
+      TestNodeInfo testNodeInfo = reportingCollectingSink.Results.Single(testNodeInfo => testNodeInfo.State == TestNodeState.Skipped);
       testNodeInfo.DisplayName.ShouldBe(nameof(ReportingFilterFixture.TaggedMethod_Should_SkipWhenUnmatched));
       testNodeInfo.Message.ShouldBe("No matching tag 'feature'");
     }

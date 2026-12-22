@@ -211,9 +211,9 @@ public static partial class TestRunner
       findings.AddRange(testRunStats.TautologyFindings);
     }
 
-    int totalPassed = allStats.Sum(s => s.PassedCount);
-    int totalFailed = allStats.Sum(s => s.FailedCount);
-    int totalSkipped = allStats.Sum(s => s.SkippedCount);
+    int totalPassed = allStats.Sum(testRunStats => testRunStats.PassedCount);
+    int totalFailed = allStats.Sum(testRunStats => testRunStats.FailedCount);
+    int totalSkipped = allStats.Sum(testRunStats => testRunStats.SkippedCount);
 
     if (allStats.Count > 1)
     {
@@ -221,10 +221,10 @@ public static partial class TestRunner
 
 #pragma warning disable CA1849
       terminal
-        .WriteRule(rule => rule.Title("Grand Total").Style(LineStyle.Doubled))
-        .WriteTable(table =>
+        .WriteRule(ruleBuilder => ruleBuilder.Title("Grand Total").Style(LineStyle.Doubled))
+        .WriteTable(tableBuilder =>
         {
-          table
+          tableBuilder
             .AddColumn("Class")
             .AddColumn("Passed", Alignment.Right)
             .AddColumn("Failed", Alignment.Right)
@@ -234,7 +234,7 @@ public static partial class TestRunner
 
           foreach (TestRunStats testRunStats in allStats)
           {
-            table.AddRow
+            tableBuilder.AddRow
             (
               testRunStats.ClassName,
               testRunStats.PassedCount.ToString(CultureInfo.InvariantCulture).Green(),
@@ -277,7 +277,7 @@ public static partial class TestRunner
     }
 
     TautologyReport.Write(terminal, findings);
-    return allStats.Any(s => !s.Success) ? 1 : 0;
+    return allStats.Any(testRunStats => !testRunStats.Success) ? 1 : 0;
   }
 
   private static async Task<TestRunStats> RunRegisteredClassAsync(

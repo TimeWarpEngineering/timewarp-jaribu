@@ -205,7 +205,7 @@ public sealed class TautologyAnalyzer : DiagnosticAnalyzer
 
   private static void Forget(List<AssignedLiteral> assigned, string name)
   {
-    assigned.RemoveAll(entry => entry.Name == name);
+    assigned.RemoveAll(assignedLiteral => assignedLiteral.Name == name);
   }
 
   private static bool ClearsLiterals(StatementSyntax statementSyntax, AssertionApi assertionApi)

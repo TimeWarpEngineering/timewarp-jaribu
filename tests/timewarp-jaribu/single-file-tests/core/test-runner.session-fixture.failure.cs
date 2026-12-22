@@ -27,9 +27,9 @@ public partial class SessionFixture_Given_
       testRunStats.Success.ShouldBeFalse();
       testRunStats.FailedCount.ShouldBeGreaterThanOrEqualTo(1);
       FailingCreateSessionFixture.CreateCount.ShouldBe(1);
-      sessionFixtureCollectingSink.Results.Any(r =>
-        r.State == TestNodeState.Error &&
-        r.Exception?.Message.Contains("create boom", StringComparison.Ordinal) == true).ShouldBeTrue();
+      sessionFixtureCollectingSink.Results.Any(testNodeInfo =>
+        testNodeInfo.State == TestNodeState.Error &&
+        testNodeInfo.Exception?.Message.Contains("create boom", StringComparison.Ordinal) == true).ShouldBeTrue();
     }
     finally
     {
@@ -154,7 +154,7 @@ public partial class SessionFixture_Given_
       TestRunStats testRunStats = await run.WaitAsync(TimeSpan.FromSeconds(2));
 
       testRunStats.Success.ShouldBeFalse();
-      TestNodeInfo testNodeInfo = sessionFixtureCollectingSink.Results.Single(result => result.DisplayName == "OnlyTest");
+      TestNodeInfo testNodeInfo = sessionFixtureCollectingSink.Results.Single(testNodeInfo => testNodeInfo.DisplayName == "OnlyTest");
       testNodeInfo.State.ShouldBe(TestNodeState.Error);
       testNodeInfo.Exception.ShouldBeOfType<InvalidOperationException>();
       testNodeInfo.Exception.Message.ShouldContain("ended while");
@@ -185,10 +185,10 @@ public partial class SessionFixture_Given_
       testRunStats.FailedCount.ShouldBeGreaterThanOrEqualTo(1);
       FailingDisposeSessionFixture.DisposeCount.ShouldBe(1);
 
-      TestNodeInfo bodyTestNodeInfo = sessionFixtureCollectingSink.Results.Single(node => node.DisplayName == "OnlyTest");
+      TestNodeInfo bodyTestNodeInfo = sessionFixtureCollectingSink.Results.Single(testNodeInfo => testNodeInfo.DisplayName == "OnlyTest");
       bodyTestNodeInfo.State.ShouldBe(TestNodeState.Passed);
 
-      TestNodeInfo disposeNodeTestNodeInfo = sessionFixtureCollectingSink.Results.Single(node => node.DisplayName == "SessionFixtureDispose");
+      TestNodeInfo disposeNodeTestNodeInfo = sessionFixtureCollectingSink.Results.Single(testNodeInfo => testNodeInfo.DisplayName == "SessionFixtureDispose");
       disposeNodeTestNodeInfo.State.ShouldBe(TestNodeState.Failed);
       disposeNodeTestNodeInfo.Message.ShouldNotBeNull();
       disposeNodeTestNodeInfo.Message.ShouldContain("dispose boom");
@@ -233,11 +233,11 @@ public partial class SessionFixture_Given_
       TestRunStats testRunStats = await TestRunner.RunTestsAsync<UsesFailingDisposeAndFailingBody>(sessionFixtureCollectingSink);
 
       testRunStats.Success.ShouldBeFalse();
-      TestNodeInfo testNodeInfo = sessionFixtureCollectingSink.Results.Single(node => node.DisplayName == "OnlyTest");
+      TestNodeInfo testNodeInfo = sessionFixtureCollectingSink.Results.Single(testNodeInfo => testNodeInfo.DisplayName == "OnlyTest");
       testNodeInfo.State.ShouldBe(TestNodeState.Failed);
       testNodeInfo.Exception.ShouldBeOfType<ArgumentException>();
       testNodeInfo.Exception.Message.ShouldBe("body boom");
-      sessionFixtureCollectingSink.Results.Any(node => node.DisplayName == "SessionFixtureDispose").ShouldBeTrue();
+      sessionFixtureCollectingSink.Results.Any(testNodeInfo => testNodeInfo.DisplayName == "SessionFixtureDispose").ShouldBeTrue();
       FailingDisposeSessionFixture.DisposeCount.ShouldBe(1);
     }
     finally

@@ -108,7 +108,7 @@ namespace TestRunner_
       MethodFilterCollectingSink methodFilterCollectingSink = new();
       TestRunStats testRunStats = await TestRunner.RunTestsAsync<MethodFilterFixture>(
         methodFilterCollectingSink,
-        methodPredicate: method => method.Name == nameof(MethodFilterFixture.AlphaTest));
+        methodPredicate: methodInfo => methodInfo.Name == nameof(MethodFilterFixture.AlphaTest));
 
       testRunStats.Success.ShouldBeTrue();
       testRunStats.PassedCount.ShouldBe(1);

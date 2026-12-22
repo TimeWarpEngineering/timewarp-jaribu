@@ -178,28 +178,28 @@ internal static class SignozSlowTests
           rate));
     }
 
-    ranked.Sort(static (left, right) =>
+    ranked.Sort(static (leftSignozGroup, rightSignozGroup) =>
     {
-      int p50 = right.P50Milliseconds.CompareTo(left.P50Milliseconds);
+      int p50 = rightSignozGroup.P50Milliseconds.CompareTo(leftSignozGroup.P50Milliseconds);
       if (p50 != 0)
       {
         return p50;
       }
 
-      int p95 = right.P95Milliseconds.CompareTo(left.P95Milliseconds);
+      int p95 = rightSignozGroup.P95Milliseconds.CompareTo(leftSignozGroup.P95Milliseconds);
       if (p95 != 0)
       {
         return p95;
       }
 
-      int className = string.CompareOrdinal(left.ClassName, right.ClassName);
+      int className = string.CompareOrdinal(leftSignozGroup.ClassName, rightSignozGroup.ClassName);
       if (className != 0)
       {
         return className;
       }
 
-      int method = string.CompareOrdinal(left.Method, right.Method);
-      return method != 0 ? method : Nullable.Compare(left.CaseIndex, right.CaseIndex);
+      int method = string.CompareOrdinal(leftSignozGroup.Method, rightSignozGroup.Method);
+      return method != 0 ? method : Nullable.Compare(leftSignozGroup.CaseIndex, rightSignozGroup.CaseIndex);
     });
     return ranked;
   }

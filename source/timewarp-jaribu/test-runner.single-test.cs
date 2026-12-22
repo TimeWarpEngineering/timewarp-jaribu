@@ -143,7 +143,7 @@ public static partial class TestRunner
     Stopwatch stopwatch = Stopwatch.StartNew();
 
     TestNodeInfo Complete(
-      TestNodeState state,
+      TestNodeState testNodeState,
       TimeSpan? duration,
       Exception? exception,
       string? message)
@@ -152,7 +152,7 @@ public static partial class TestRunner
       return new TestNodeInfo(
         testNodeUid,
         displayName,
-        state,
+        testNodeState,
         duration,
         exception,
         message,

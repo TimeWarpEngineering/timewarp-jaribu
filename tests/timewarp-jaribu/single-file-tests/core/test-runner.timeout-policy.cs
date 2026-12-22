@@ -176,7 +176,7 @@ namespace TestRunner_
         testRunStats.Success.ShouldBeFalse();
         testRunStats.FailedCount.ShouldBe(2);
         timeoutPolicyCollectingSink.Results.Count.ShouldBe(2);
-        timeoutPolicyCollectingSink.Results.ShouldAllBe(node => node.State == TestNodeState.Timeout);
+        timeoutPolicyCollectingSink.Results.ShouldAllBe(testNodeInfo => testNodeInfo.State == TestNodeState.Timeout);
         SetupOnceHangFixture.Body.ShouldBe(0);
       }
       finally
@@ -199,8 +199,8 @@ namespace TestRunner_
         TestRunStats testRunStats = await run.WaitAsync(TimeSpan.FromSeconds(2));
 
         testRunStats.Success.ShouldBeFalse();
-        timeoutPolicyCollectingSink.Results.Single(node => node.DisplayName == "Only").State.ShouldBe(TestNodeState.Passed);
-        TestNodeInfo testNodeInfo = timeoutPolicyCollectingSink.Results.Single(node => node.DisplayName == "CleanUpOnce");
+        timeoutPolicyCollectingSink.Results.Single(testNodeInfo => testNodeInfo.DisplayName == "Only").State.ShouldBe(TestNodeState.Passed);
+        TestNodeInfo testNodeInfo = timeoutPolicyCollectingSink.Results.Single(testNodeInfo => testNodeInfo.DisplayName == "CleanUpOnce");
         testNodeInfo.State.ShouldBe(TestNodeState.Timeout);
         testNodeInfo.Exception.ShouldBeOfType<TimeoutException>();
       }
@@ -255,9 +255,9 @@ namespace TestRunner_
         TestRunStats secondTestRunStats = await TestRunner.RunTestsAsync<RetriesCreateFixture>(timeoutPolicyCollectingSink);
 
         firstTestRunStats.Success.ShouldBeFalse();
-        timeoutPolicyCollectingSink.Results.Single(node => node.DisplayName == "First").State.ShouldBe(TestNodeState.Timeout);
+        timeoutPolicyCollectingSink.Results.Single(testNodeInfo => testNodeInfo.DisplayName == "First").State.ShouldBe(TestNodeState.Timeout);
         secondTestRunStats.Success.ShouldBeTrue();
-        timeoutPolicyCollectingSink.Results.Single(node => node.DisplayName == "Second").State.ShouldBe(TestNodeState.Passed);
+        timeoutPolicyCollectingSink.Results.Single(testNodeInfo => testNodeInfo.DisplayName == "Second").State.ShouldBe(TestNodeState.Passed);
         RetryAfterTimeoutFixture.Started.ShouldBe(2);
       }
       finally
@@ -291,7 +291,7 @@ namespace TestRunner_
         TestRunStats testRunStats = await run.WaitAsync(TimeSpan.FromSeconds(2));
 
         testRunStats.Success.ShouldBeFalse();
-        TestNodeInfo testNodeInfo = timeoutPolicyCollectingSink.Results.Single(result => result.DisplayName == "Only");
+        TestNodeInfo testNodeInfo = timeoutPolicyCollectingSink.Results.Single(testNodeInfo => testNodeInfo.DisplayName == "Only");
         testNodeInfo.State.ShouldBe(TestNodeState.Timeout);
         testNodeInfo.Exception.ShouldBeOfType<TimeoutException>();
         testNodeInfo.Message.ShouldNotBeNull();

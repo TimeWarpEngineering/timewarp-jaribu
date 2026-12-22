@@ -81,7 +81,7 @@ sealed class RecordingTimeProvider : TimeProvider
   {
     lock (Lock)
     {
-      return StoredTimers.Exists(static timer => !timer.Disposed);
+      return StoredTimers.Exists(static recordingTimer => !recordingTimer.Disposed);
     }
   }
 

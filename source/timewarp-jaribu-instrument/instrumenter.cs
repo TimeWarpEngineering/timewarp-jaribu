@@ -146,8 +146,8 @@ internal static class Instrumenter
 
   private static bool HasMarker(AssemblyDefinition assemblyDefinition)
   {
-    return assemblyDefinition.CustomAttributes.Any(attribute =>
-      attribute.AttributeType.Name == "InstrumentedAssemblyAttribute");
+    return assemblyDefinition.CustomAttributes.Any(customAttribute =>
+      customAttribute.AttributeType.Name == "InstrumentedAssemblyAttribute");
   }
 
   private static MethodReference ImportMethod(
@@ -160,13 +160,13 @@ internal static class Instrumenter
     if (sameAssembly)
     {
       TypeDefinition localTypeDefinition = FindType(moduleDefinition, "TimeWarp.Jaribu.TautologyProbe");
-      return localTypeDefinition.Methods.Single(method => method.Name == name && method.Parameters.Count == (name == "Enter" ? 1 : 0));
+      return localTypeDefinition.Methods.Single(candidateMethodDefinition => candidateMethodDefinition.Name == name && candidateMethodDefinition.Parameters.Count == (name == "Enter" ? 1 : 0));
     }
 
     using AssemblyDefinition probeAssemblyDefinition = AssemblyDefinition.ReadAssembly(probePath);
     TypeDefinition typeDefinition = FindType(probeAssemblyDefinition.MainModule, "TimeWarp.Jaribu.TautologyProbe");
-    MethodDefinition methodDefinition = typeDefinition.Methods.Single(method =>
-      method.Name == name && method.Parameters.Count == (name == "Enter" ? 1 : 0));
+    MethodDefinition methodDefinition = typeDefinition.Methods.Single(candidateMethodDefinition =>
+      candidateMethodDefinition.Name == name && candidateMethodDefinition.Parameters.Count == (name == "Enter" ? 1 : 0));
     return moduleDefinition.ImportReference(methodDefinition);
   }
 
@@ -176,13 +176,13 @@ internal static class Instrumenter
     if (sameAssembly)
     {
       TypeDefinition typeDefinition = FindType(assemblyDefinition.MainModule, "TimeWarp.Jaribu.InstrumentedAssemblyAttribute");
-      methodReference = typeDefinition.Methods.Single(method => method.IsConstructor && method.Parameters.Count == 0);
+      methodReference = typeDefinition.Methods.Single(candidateMethodDefinition => candidateMethodDefinition.IsConstructor && candidateMethodDefinition.Parameters.Count == 0);
     }
     else
     {
       using AssemblyDefinition probeAssemblyDefinition = AssemblyDefinition.ReadAssembly(probePath);
       TypeDefinition typeDefinition = FindType(probeAssemblyDefinition.MainModule, "TimeWarp.Jaribu.InstrumentedAssemblyAttribute");
-      MethodDefinition methodDefinition = typeDefinition.Methods.Single(method => method.IsConstructor && method.Parameters.Count == 0);
+      MethodDefinition methodDefinition = typeDefinition.Methods.Single(candidateMethodDefinition => candidateMethodDefinition.IsConstructor && candidateMethodDefinition.Parameters.Count == 0);
       methodReference = assemblyDefinition.MainModule.ImportReference(methodDefinition);
     }
 
@@ -318,8 +318,8 @@ internal static class Instrumenter
 
   private static bool HasCompilerGenerated(ICustomAttributeProvider customAttributeProvider)
   {
-    return customAttributeProvider.CustomAttributes.Any(attribute =>
-      attribute.AttributeType.Name == "CompilerGeneratedAttribute");
+    return customAttributeProvider.CustomAttributes.Any(customAttribute =>
+      customAttribute.AttributeType.Name == "CompilerGeneratedAttribute");
   }
 
   private static string Token(AssemblyDefinition assemblyDefinition, MethodDefinition methodDefinition)
@@ -328,7 +328,7 @@ internal static class Instrumenter
     string typeName = methodDefinition.DeclaringType.FullName.Replace('/', '+');
     string parameters = string.Join(
       ',',
-      methodDefinition.Parameters.Select(parameter => parameter.ParameterType.FullName.Replace('/', '+')));
+      methodDefinition.Parameters.Select(parameterDefinition => parameterDefinition.ParameterType.FullName.Replace('/', '+')));
     return assemblyName + "|" + typeName + "." + methodDefinition.Name + "(" + parameters + ")";
   }
 

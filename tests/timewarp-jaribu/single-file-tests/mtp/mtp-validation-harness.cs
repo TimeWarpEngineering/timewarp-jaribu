@@ -128,7 +128,7 @@ namespace Mtp_
     {
       CommandOutput basicCommandOutput = await RunValidationAsync(detailed: false, "--list-tests", "--", "--filter-class", "Basic");
       AssertExit(basicCommandOutput, 0);
-      string[] expectedNames = [.. BasicNodes.Select(node => node.Name)];
+      string[] expectedNames = [.. BasicNodes.Select(expectedNode => expectedNode.Name)];
       ListedNames(basicCommandOutput.Combined).ShouldBe(expectedNames, basicCommandOutput.Combined);
       DiscoveredCount(basicCommandOutput.Combined).ShouldBe(BasicNodes.Length);
 
@@ -158,14 +158,14 @@ namespace Mtp_
       List<string> actualText =
       [
         .. actual
-          .Where(node => !IsHostSignatureWarning(node))
-          .Select(node => $"{node.State} {node.Name}")
+          .Where(reportedNode => !IsHostSignatureWarning(reportedNode))
+          .Select(reportedNode => $"{reportedNode.State} {reportedNode.Name}")
           .Order(StringComparer.Ordinal)
       ];
       List<string> expectedText =
       [
         .. expected
-          .Select(node => $"{node.State} {node.Name}")
+          .Select(expectedNode => $"{expectedNode.State} {expectedNode.Name}")
           .Order(StringComparer.Ordinal)
       ];
       actualText.ShouldBe(expectedText, Normalize(output));

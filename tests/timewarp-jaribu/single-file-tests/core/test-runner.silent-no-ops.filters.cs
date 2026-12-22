@@ -32,21 +32,21 @@ public partial class SilentNoOps_Given_
 
     currentTestRunStats.Success.ShouldBeFalse();
     currentTestRunStats.PassedCount.ShouldBe(1);
-    TestNodeInfo[] errors = [.. currentSilentNoOpsCollectingSink.Results.Where(node => node.State == TestNodeState.Error)];
+    TestNodeInfo[] errors = [.. currentSilentNoOpsCollectingSink.Results.Where(testNodeInfo => testNodeInfo.State == TestNodeState.Error)];
     errors.Length.ShouldBe(2);
-    errors.Select(node => node.Uid).Distinct().Count().ShouldBe(2);
-    errors.ShouldContain(node => taskOfIntMethodInfo.Equals(node.Method) && node.Uid.Contains("#near-miss-", StringComparison.Ordinal));
-    errors.ShouldContain(node => valueTaskMethodInfo.Equals(node.Method) && node.Uid.Contains("#near-miss-", StringComparison.Ordinal));
+    errors.Select(testNodeInfo => testNodeInfo.Uid).Distinct().Count().ShouldBe(2);
+    errors.ShouldContain(testNodeInfo => taskOfIntMethodInfo.Equals(testNodeInfo.Method) && testNodeInfo.Uid.Contains("#near-miss-", StringComparison.Ordinal));
+    errors.ShouldContain(testNodeInfo => valueTaskMethodInfo.Equals(testNodeInfo.Method) && testNodeInfo.Uid.Contains("#near-miss-", StringComparison.Ordinal));
 
     SilentNoOpsCollectingSink besideInputSilentNoOpsCollectingSink = new();
     TestRunStats inputStatsTestRunStats = await TestRunner.RunTestsAsync<NearMissBesideInputFixture>(
       besideInputSilentNoOpsCollectingSink,
       strictSignatures: true);
     inputStatsTestRunStats.PassedCount.ShouldBe(1);
-    TestNodeInfo inputErrorTestNodeInfo = besideInputSilentNoOpsCollectingSink.Results.Single(node => node.State == TestNodeState.Error);
+    TestNodeInfo inputErrorTestNodeInfo = besideInputSilentNoOpsCollectingSink.Results.Single(testNodeInfo => testNodeInfo.State == TestNodeState.Error);
     inputErrorTestNodeInfo.Uid.ShouldContain("#near-miss-");
     inputErrorTestNodeInfo.Method!.ReturnType.ShouldBe(typeof(Task<int>));
-    besideInputSilentNoOpsCollectingSink.Results.Single(node => node.State == TestNodeState.Passed).Uid.ShouldContain("[0]");
+    besideInputSilentNoOpsCollectingSink.Results.Single(testNodeInfo => testNodeInfo.State == TestNodeState.Passed).Uid.ShouldContain("[0]");
 
     SilentNoOpsCollectingSink filteredSilentNoOpsCollectingSink = new();
     TestRunStats filteredStatsTestRunStats = await TestRunner.RunTestsAsync<NearMissBesideFilteredFixture>(
@@ -54,7 +54,7 @@ public partial class SilentNoOps_Given_
       methodNameContains: "Keep",
       strictSignatures: true);
     filteredStatsTestRunStats.PassedCount.ShouldBe(1);
-    TestNodeInfo filteredErrorTestNodeInfo = filteredSilentNoOpsCollectingSink.Results.Single(node => node.State == TestNodeState.Error);
+    TestNodeInfo filteredErrorTestNodeInfo = filteredSilentNoOpsCollectingSink.Results.Single(testNodeInfo => testNodeInfo.State == TestNodeState.Error);
     filteredErrorTestNodeInfo.Method!.GetParameters().Length.ShouldBe(1);
     filteredErrorTestNodeInfo.Uid.ShouldNotBe($"{typeof(NearMissBesideFilteredFixture).FullName}.Bar");
     filteredErrorTestNodeInfo.Uid.ShouldContain("#near-miss-");
@@ -127,11 +127,11 @@ public partial class SilentNoOps_Given_
     SilentNoOpsCollectingSink selectedSilentNoOpsCollectingSink = new();
     TestRunStats selectedStatsTestRunStats = await TestRunner.RunTestsAsync<NearMissBesideRealFixture>(
       selectedSilentNoOpsCollectingSink,
-      casePredicate: testCase => testCase.Method.Name == nameof(NearMissBesideRealFixture.Real),
+      casePredicate: reportedTestCase => reportedTestCase.Method.Name == nameof(NearMissBesideRealFixture.Real),
       strictSignatures: true);
     selectedStatsTestRunStats.PassedCount.ShouldBe(1);
     selectedStatsTestRunStats.Success.ShouldBeFalse();
-    selectedSilentNoOpsCollectingSink.Results.Count(node => node.State == TestNodeState.Error).ShouldBe(5);
+    selectedSilentNoOpsCollectingSink.Results.Count(testNodeInfo => testNodeInfo.State == TestNodeState.Error).ShouldBe(5);
 
     SilentNoOpsCollectingSink byNameSilentNoOpsCollectingSink = new();
     TestRunStats byNameStatsTestRunStats = await TestRunner.RunTestsAsync<NearMissBesideFilteredFixture>(
@@ -139,8 +139,8 @@ public partial class SilentNoOps_Given_
       methodNameContains: "missing",
       strictSignatures: true);
     byNameStatsTestRunStats.Success.ShouldBeFalse();
-    byNameSilentNoOpsCollectingSink.Results.Count(node => node.State == TestNodeState.Error).ShouldBe(1);
-    byNameSilentNoOpsCollectingSink.Results.ShouldNotContain(node => node.DisplayName == "NoTests");
+    byNameSilentNoOpsCollectingSink.Results.Count(testNodeInfo => testNodeInfo.State == TestNodeState.Error).ShouldBe(1);
+    byNameSilentNoOpsCollectingSink.Results.ShouldNotContain(testNodeInfo => testNodeInfo.DisplayName == "NoTests");
     await Task.CompletedTask;
   }
 }
