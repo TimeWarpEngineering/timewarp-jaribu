@@ -53,11 +53,19 @@ Gates run on the final tree (commit after the audit --fix bump):
 - `ganda repo fix TWA0023 --dry-run` — no shipped code fix; 0 remain after the hand-fix (186 before)
 - `ganda repo audit --fix` — the first run bumped Amuru/Amuru.Tools/Terminal (committed). The re-run on the final tree: 47 passed, 0 failed, 0 warnings, no changes.
 
+### Review disposition
+
+Round 1, roster general, effort 2. Counts: bug 0, suggestion 0, nit 0 (open 0, fixed 0, wontfix 0). Disposition: clean. The goal restatement matches the task; no misread. The host records `review/review-framework.md`, `review/round-1/`, and the disposition from this round. Review did not re-run build, test, or audit.
+
 ## Spec corrections
 
 - Original: "Outdated: TimeWarp.Terminal 2.0.0-beta.8 -> 2.0.0-beta.9 / TimeWarp.Build.Tasks … / TimeWarp.SourceGenerators …" (three packages).
   Change: TimeWarp.Nuru and TimeWarp.Nuru.DevCli also move from 4.0.0-beta.26 to 4.0.0-beta.27. The dev-cli runfile compiles DevCli's package content files, and the 4.0.0-beta.26 content fails TWA0023 under SourceGenerators 1.0.0-beta.23 (about 25 sites in files under ~/.nuget, which cannot be edited). Without this bump `./bin/dev` cannot be rebuilt. The goal is unchanged: it is a refresh of outdated TimeWarp* packages.
 - `ganda repo audit --fix` also bumped TimeWarp.Amuru and TimeWarp.Amuru.Tools 3.0.0-beta.15 -> 3.0.0-beta.17 and TimeWarp.Terminal 2.0.0-beta.9 -> 2.0.0-beta.10. These are audit policy, committed as the baseline.
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
@@ -66,3 +74,5 @@ Gates run on the final tree (commit after the audit --fix bump):
 ## Session
 
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 26fbb521-dc01-4e9b-b38c-0aa9830cdd09, max-turns 500, Done — 2026-12-22T00:26:00Z
+- Review oracle: round 1, general, effort 2, grok (Grok 4.7), session 01a29b24-6eb8-7880-91e8-78df216d9192, turn cap 120, Done — clean, 0 findings — 2026-12-22
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7-build), session 01a29b24-6eb8-7880-91e8-78df216d9192, max-turns 120, artifacts verdict.json — 2026-12-22T00:31:41Z
