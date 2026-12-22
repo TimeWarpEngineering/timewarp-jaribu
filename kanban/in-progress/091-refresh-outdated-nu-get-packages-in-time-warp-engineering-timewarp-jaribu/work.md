@@ -62,3 +62,7 @@ Gates run on the final tree (commit after the audit --fix bump):
 ## Notes
 
 - 186 TWA0023 sites were renamed with a small throwaway script outside the repo. It renamed each flagged lambda parameter and its uses within the lambda body, and skipped any site where the new name was already used in that body. The compiler caught one two-parameter comparer lambda that collapsed to one name; it was fixed by hand to `leftSignozGroup`/`rightSignozGroup`. Local-function parameters (`state`, `token`) were fixed by hand.
+
+## Session
+
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 26fbb521-dc01-4e9b-b38c-0aa9830cdd09, max-turns 500, Done — 2026-12-22T00:26:00Z
