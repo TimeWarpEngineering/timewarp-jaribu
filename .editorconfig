@@ -477,3 +477,5 @@ dotnet_diagnostic.IDE0005.severity = none
 # NuGet imports this directory name as written. A kebab rename would not flow
 # the adapter targets (task 056).
 kebab-path-names.prune = buildTransitive
+# Jaribu loads CodeStyle and its own analyzer in the SDK compiler (task 092).
+package-pin-currency.ceiling = Microsoft.CodeAnalysis.CSharp=sdk-roslyn, Microsoft.CodeAnalysis.CSharp.CodeStyle=sdk-roslyn
