@@ -1,0 +1,29 @@
+# Refresh outdated NuGet packages in TimeWarpEngineering/timewarp-jaribu
+
+## Description
+
+Refresh outdated NuGet packages in TimeWarpEngineering/timewarp-jaribu.
+Filter: (all)
+Outdated:
+  TimeWarp.Amuru 3.0.0-beta.17 -> 3.0.0-beta.18 (library: source/timewarp-jaribu/timewarp-jaribu.csproj has no PrivateAssets=all; a dev-only reference does not relax this pin)
+  TimeWarp.Nuru 4.0.0-beta.27 -> 4.0.0-beta.28 (dev-only: tools/dev-cli/Directory.Build.props)
+  TimeWarp.Nuru.DevCli 4.0.0-beta.27 -> 4.0.0-beta.28 (dev-only: tools/dev-cli/Directory.Build.props)
+  Roslynator.Analyzers 5.0.1 -> 5.1.0 (dev-only: PrivateAssets=all on Directory.Build.props)
+  Roslynator.CodeAnalysis.Analyzers 5.0.1 -> 5.1.0 (dev-only: PrivateAssets=all on Directory.Build.props)
+  Roslynator.Formatting.Analyzers 5.0.1 -> 5.1.0 (dev-only: PrivateAssets=all on Directory.Build.props)
+  TimeWarp.Amuru.Tools 3.0.0-beta.17 -> 3.0.0-beta.18 (library: source/timewarp-jaribu/timewarp-jaribu.csproj has no PrivateAssets=all; a dev-only reference does not relax this pin)
+  TUnit 1.92.1 -> 1.95.10 (dev-only: benchmarks/tunit/tunit-bench.csproj)
+  OpenTelemetry 1.21.0 -> 1.22.0 (library: source/timewarp-jaribu/timewarp-jaribu.csproj has no PrivateAssets=all)
+  OpenTelemetry.Exporter.OpenTelemetryProtocol 1.21.0 -> 1.22.0 (library: source/timewarp-jaribu/timewarp-jaribu.csproj has no PrivateAssets=all)
+Bump the dev-only pins in this same task, so one release carries them.
+After the bump, build. Commit the bump, then for each new diagnostic id run `ganda repo fix <ID> --dry-run`. When it applies a code fix the bumped analyzer package ships, run `ganda repo fix <ID>` and commit that diff. Hand-fix only the ids it reports with no code fix and the sites it leaves. Do not name an id whose fix deletes text (TWA0053 deletes every comment it reports); hand-fix those.
+Edit Directory.Packages.props in this repo only.
+Microsoft.CodeAnalysis.CSharp.CodeStyle ceiling Microsoft.CodeAnalysis.CSharp.CodeStyle=sdk-roslyn (5.12.0), selected 5.12.0, deferred incompatible 5.13.0
+Microsoft.CodeAnalysis.CSharp ceiling Microsoft.CodeAnalysis.CSharp=sdk-roslyn (5.12.0), selected 5.12.0, deferred incompatible 5.13.0
+
+Version: set <Version> in source/Directory.Build.props from 1.0.0-beta.26 to 1.0.0-beta.27 in this pull request. The prerelease suffix is -beta.N, never +beta.N. The wave releases it after merge.
+
+## Session
+
+- Minted by ganda task wave run 20261223T000515Z-1aec6b
+- Wave plan: release 1.0.0-beta.27
