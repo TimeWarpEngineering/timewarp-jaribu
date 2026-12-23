@@ -2,16 +2,16 @@
 
 - Phase: challenge
 - Status: active
-- Next action: challenge round 1 (not started): all 78 `open` rows of `findings.md`, using the revised fixes in `synthesis.md` (Settled here, Session object). Every finding was raised by claude-opus-5-6, so prefer a challenger on a different model. A round may have several challenger files; output `challenge/round-1/<challenger>.md`
+- Next action: challenge round 2: the three round-1 revisions RR-runner-02, RR-tautology-05, and RR-build-release-02. Challenger must not be grok-4.7 (revised them) or claude-opus-5-6 (raised them). Output `challenge/round-2/<challenger>.md`
 - Snapshot: b64f65aa9 (see scope.md, Local change identity)
-- Updated: 2026-12-23 by claude-opus-5-6 / ce2a951a-e724-4689-a024-0f44e6fcea0d
+- Updated: 2026-12-23 by grok-4.7 / reviewer-grok
 
 ## Budgets
 | Budget | Limit | Used |
 |--------|-------|------|
 | Boundary reviews | 7 | 7 |
 | Files per boundary reviewer | 45 | - |
-| Challenge rounds | 2 | 0 |
+| Challenge rounds | 2 | 1 |
 | Debate iterations each | 3 | 0 |
 | Launcher units per run | 24 | - |
 
@@ -26,5 +26,6 @@
 - 2026-12-23 boundary runner-tests done, claude-opus-5-6 / fefaf7ef-bc4b-4edd-a282-b61d5f725f62 -> boundaries/runner-tests/opus-fefaf7ef-bc4b-4edd-a282-b61d5f725f62.md
 - 2026-12-23 boundary benchmarks done, claude-opus-5-6 / 2fbff7ce-77da-44ca-8ae2-b67aa032b273 -> boundaries/benchmarks/opus-2fbff7ce-77da-44ca-8ae2-b67aa032b273.md
 - 2026-12-23 synthesis done, claude-opus-5-6 / ce2a951a-e724-4689-a024-0f44e6fcea0d -> synthesis.md
+- 2026-12-23 challenge round 1 done, grok-4.7 / reviewer-grok -> challenge/round-1/grok-4.7-reviewer-grok.md
 
 ## Failures

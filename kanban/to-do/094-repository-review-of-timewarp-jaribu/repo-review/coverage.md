@@ -3,6 +3,8 @@
 Statuses are `examined`, `sampled`, `skipped`, or `unverified`. Paths per boundary are in
 `scope.md`. A boundary's reviewer replaces its row, and splits it when parts differ.
 
+Challenge round 1 re-read the cited lines of the open findings. Area statuses are unchanged.
+
 | Area | Boundary | Status | Reason |
 |------|----------|--------|--------|
 | Runner core, 35 files | `runner` | examined | Read every file. Consumer repositories and runner tests were sampled to check findings |
