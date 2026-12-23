@@ -35,6 +35,8 @@ Update Amuru and its tools to 3.0.0-beta.18, OpenTelemetry and its OTLP exporter
 
 - Smoke — run `./bin/dev build` in the claimed worktree.
 - Expect — the build succeeds without new analyzer diagnostics. Verify the ten central pins against task 093 and the package version in `source/Directory.Build.props`.
+- Smoke — run `./bin/dev framework-compare --runs 1 --workloads startup --hosts tunit --skip-in-process` to exercise the benchmark project outside the solution.
+- Expect — `benchmarks/results/latest.md` lists TUnit 1.95.10 and one startup case with cold and warm measurements.
 
 ### Gate results
 
@@ -43,6 +45,10 @@ Update Amuru and its tools to 3.0.0-beta.18, OpenTelemetry and its OTLP exporter
 - Python XML checks passed for all ten requested pins, both Roslyn ceilings and the Jaribu version.
 - Both generated NuGet manifests use 1.0.0-beta.27. Jaribu declares the updated Amuru and OpenTelemetry dependencies, and TestingPlatform references Jaribu 1.0.0-beta.27.
 - `ganda repo audit --fix` passed all 46 checks with zero warnings.
+
+### Round 1 follow-up
+
+M1 addressed. The TUnit startup command above exited 0 at `473e7a2`. The host built and ran one generated case in both cold and warm launches. Both `benchmarks/tunit/obj/project.assets.json` and the benchmark report confirmed TUnit 1.95.10. No product change was needed for this finding.
 
 ## Review
 
