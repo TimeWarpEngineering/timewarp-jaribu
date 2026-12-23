@@ -6,7 +6,7 @@ Statuses are `examined`, `sampled`, `skipped`, or `unverified`. Paths per bounda
 | Area | Boundary | Status | Reason |
 |------|----------|--------|--------|
 | Runner core, 35 files | `runner` | examined | Read every file. Consumer repositories and runner tests were sampled to check findings |
-| MTP adapter and its tests, 26 files | `testing-platform` | unverified | Boundary review not started. Inventory read the project file, props, targets, and source regions |
+| MTP adapter and its tests, 26 files | `testing-platform` | examined | Read every file. The test platform, the SDK, and consumer repositories were sampled to check findings |
 | Tautology modes, instrumenter, analyzer, 33 files | `tautology` | unverified | Boundary review not started. Inventory read the project files, targets, and source regions |
 | Coverage relaunch, telemetry, durations, slow tests, 30 files | `run-artifacts` | unverified | Boundary review not started. Inventory read the source regions |
 | Build, CI, and release, 41 files | `build-release` | unverified | Boundary review not started. Inventory read the root manifests, `workflow.yml`, and source regions |
