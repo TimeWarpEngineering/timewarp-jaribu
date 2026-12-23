@@ -2,14 +2,14 @@
 
 - Phase: boundary-review
 - Status: active
-- Next action: review boundary `run-artifacts` (not started); then `build-release`, `runner-tests`, `benchmarks`, one per unit (paths in scope.md)
+- Next action: review boundary `build-release` (not started); then `runner-tests`, `benchmarks`, one per unit (paths in scope.md)
 - Snapshot: b64f65aa9 (see scope.md, Local change identity)
-- Updated: 2026-12-23 by claude-opus-5-6 / 35423124-499a-4310-b153-d18e2e7d6e74
+- Updated: 2026-12-23 by claude-opus-5-6 / f293f4c9-bc0d-43d9-a935-2c1f30960953
 
 ## Budgets
 | Budget | Limit | Used |
 |--------|-------|------|
-| Boundary reviews | 7 | 3 |
+| Boundary reviews | 7 | 4 |
 | Files per boundary reviewer | 45 | - |
 | Challenge rounds | 2 | 0 |
 | Debate iterations each | 3 | 0 |
@@ -21,5 +21,6 @@
 - 2026-12-23 boundary runner done, claude-opus-5-6 / e1123f2b-ab12-4761-a3b1-87354c8e49ff -> boundaries/runner/opus-e1123f2b-ab12-4761-a3b1-87354c8e49ff.md
 - 2026-12-23 boundary testing-platform done, claude-opus-5-6 / ef42be68-f329-44e2-b47a-745d24e3f25c -> boundaries/testing-platform/opus-ef42be68-f329-44e2-b47a-745d24e3f25c.md
 - 2026-12-23 boundary tautology done, claude-opus-5-6 / 35423124-499a-4310-b153-d18e2e7d6e74 -> boundaries/tautology/opus-35423124-499a-4310-b153-d18e2e7d6e74.md
+- 2026-12-23 boundary run-artifacts done, claude-opus-5-6 / f293f4c9-bc0d-43d9-a935-2c1f30960953 -> boundaries/run-artifacts/opus-f293f4c9-bc0d-43d9-a935-2c1f30960953.md
 
 ## Failures
