@@ -9,7 +9,8 @@ Statuses are `examined`, `sampled`, `skipped`, or `unverified`. Paths per bounda
 | MTP adapter and its tests, 26 files | `testing-platform` | examined | Read every file. The test platform, the SDK, and consumer repositories were sampled to check findings |
 | Tautology modes, instrumenter, analyzer, 33 files | `tautology` | examined | Read every file. Runner and adapter call sites and consumer repositories were sampled to check findings |
 | Coverage relaunch, telemetry, durations, slow tests, 30 files | `run-artifacts` | examined | Read every file. Runner call sites and consumer repositories were sampled to check findings. No live SigNoz query was permitted |
-| Build, CI, and release, 41 files | `build-release` | unverified | Boundary review not started. Inventory read the root manifests, `workflow.yml`, and source regions |
+| Build, CI, and release, all but the next row, 39 files | `build-release` | examined | Read every file. The shared DevCli package, recorded CI runs, and sibling repositories were sampled to check findings |
+| `.gitignore` and `suppression-baseline.json` | `build-release` | sampled | Read the repository-specific end of the first and the start of the second |
 | Runner tests and shared documentation, 45 files | `runner-tests` | unverified | Boundary review not started. Inventory read the props files, two runners, `test-plan.md`, and `documentation/architecture.md` |
 | Benchmarks, 32 files | `benchmarks` | unverified | Boundary review not started. Inventory read the project files, `benchmark.yml`, and source regions |
 | `assets/`, 8 files | none | skipped | Images; only the packed `logo.png` path matters, under `build-release` |
