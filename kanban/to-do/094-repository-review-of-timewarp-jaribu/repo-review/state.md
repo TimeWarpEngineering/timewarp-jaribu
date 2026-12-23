@@ -1,10 +1,10 @@
 # Repository review state
 
-- Phase: synthesis
+- Phase: challenge
 - Status: active
-- Next action: write `synthesis.md` from all seven boundary files (not started); then challenge round 1
+- Next action: challenge round 1 (not started): all 78 `open` rows of `findings.md`, using the revised fixes in `synthesis.md` (Settled here, Session object). Every finding was raised by claude-opus-5-6, so prefer a challenger on a different model. A round may have several challenger files; output `challenge/round-1/<challenger>.md`
 - Snapshot: b64f65aa9 (see scope.md, Local change identity)
-- Updated: 2026-12-23 by claude-opus-5-6 / 2fbff7ce-77da-44ca-8ae2-b67aa032b273
+- Updated: 2026-12-23 by claude-opus-5-6 / ce2a951a-e724-4689-a024-0f44e6fcea0d
 
 ## Budgets
 | Budget | Limit | Used |
@@ -25,5 +25,6 @@
 - 2026-12-23 boundary build-release done, claude-opus-5-6 / accbb856-6e17-4078-9ace-7cce99c953a0 -> boundaries/build-release/opus-accbb856-6e17-4078-9ace-7cce99c953a0.md
 - 2026-12-23 boundary runner-tests done, claude-opus-5-6 / fefaf7ef-bc4b-4edd-a282-b61d5f725f62 -> boundaries/runner-tests/opus-fefaf7ef-bc4b-4edd-a282-b61d5f725f62.md
 - 2026-12-23 boundary benchmarks done, claude-opus-5-6 / 2fbff7ce-77da-44ca-8ae2-b67aa032b273 -> boundaries/benchmarks/opus-2fbff7ce-77da-44ca-8ae2-b67aa032b273.md
+- 2026-12-23 synthesis done, claude-opus-5-6 / ce2a951a-e724-4689-a024-0f44e6fcea0d -> synthesis.md
 
 ## Failures

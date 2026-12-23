@@ -12,3 +12,4 @@ Review state and next action: `repo-review/state.md`.
 - 2026-12-23 boundary build-release: claude-opus-5-6 / accbb856-6e17-4078-9ace-7cce99c953a0
 - 2026-12-23 boundary runner-tests: claude-opus-5-6 / fefaf7ef-bc4b-4edd-a282-b61d5f725f62
 - 2026-12-23 boundary benchmarks: claude-opus-5-6 / 2fbff7ce-77da-44ca-8ae2-b67aa032b273
+- 2026-12-23 synthesis: claude-opus-5-6 / ce2a951a-e724-4689-a024-0f44e6fcea0d
