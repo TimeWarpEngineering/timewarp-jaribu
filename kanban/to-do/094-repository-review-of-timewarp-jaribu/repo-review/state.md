@@ -2,14 +2,14 @@
 
 - Phase: boundary-review
 - Status: active
-- Next action: review boundary `runner-tests` (not started); then `benchmarks`, one per unit (paths in scope.md)
+- Next action: review boundary `benchmarks` (not started); then synthesis (paths in scope.md)
 - Snapshot: b64f65aa9 (see scope.md, Local change identity)
-- Updated: 2026-12-23 by claude-opus-5-6 / accbb856-6e17-4078-9ace-7cce99c953a0
+- Updated: 2026-12-23 by claude-opus-5-6 / fefaf7ef-bc4b-4edd-a282-b61d5f725f62
 
 ## Budgets
 | Budget | Limit | Used |
 |--------|-------|------|
-| Boundary reviews | 7 | 5 |
+| Boundary reviews | 7 | 6 |
 | Files per boundary reviewer | 45 | - |
 | Challenge rounds | 2 | 0 |
 | Debate iterations each | 3 | 0 |
@@ -23,5 +23,6 @@
 - 2026-12-23 boundary tautology done, claude-opus-5-6 / 35423124-499a-4310-b153-d18e2e7d6e74 -> boundaries/tautology/opus-35423124-499a-4310-b153-d18e2e7d6e74.md
 - 2026-12-23 boundary run-artifacts done, claude-opus-5-6 / f293f4c9-bc0d-43d9-a935-2c1f30960953 -> boundaries/run-artifacts/opus-f293f4c9-bc0d-43d9-a935-2c1f30960953.md
 - 2026-12-23 boundary build-release done, claude-opus-5-6 / accbb856-6e17-4078-9ace-7cce99c953a0 -> boundaries/build-release/opus-accbb856-6e17-4078-9ace-7cce99c953a0.md
+- 2026-12-23 boundary runner-tests done, claude-opus-5-6 / fefaf7ef-bc4b-4edd-a282-b61d5f725f62 -> boundaries/runner-tests/opus-fefaf7ef-bc4b-4edd-a282-b61d5f725f62.md
 
 ## Failures

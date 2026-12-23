@@ -10,3 +10,4 @@ Review state and next action: `repo-review/state.md`.
 - 2026-12-23 boundary tautology: claude-opus-5-6 / 35423124-499a-4310-b153-d18e2e7d6e74
 - 2026-12-23 boundary run-artifacts: claude-opus-5-6 / f293f4c9-bc0d-43d9-a935-2c1f30960953
 - 2026-12-23 boundary build-release: claude-opus-5-6 / accbb856-6e17-4078-9ace-7cce99c953a0
+- 2026-12-23 boundary runner-tests: claude-opus-5-6 / fefaf7ef-bc4b-4edd-a282-b61d5f725f62
