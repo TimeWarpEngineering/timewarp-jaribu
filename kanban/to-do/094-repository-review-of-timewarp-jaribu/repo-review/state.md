@@ -1,10 +1,10 @@
 # Repository review state
 
 - Phase: challenge
-- Status: active
-- Next action: challenge round 2: the three round-1 revisions RR-runner-02, RR-tautology-05, and RR-build-release-02. Challenger must not be grok-4.7 (revised them) or claude-opus-5-6 (raised them). Output `challenge/round-2/<challenger>.md`
+- Status: parked
+- Next action: challenge round 2: the three round-1 revisions RR-runner-02, RR-tautology-05, and RR-build-release-02. Needs a challenger other than grok-4.7 (revised them in challenge/round-1/grok-4.7-reviewer-grok.md) and other than claude-opus-5-6 (raised them). Output `challenge/round-2/<challenger>.md`. Attack the corrected claims in that round-1 file. `challenge/round-2/unavailable.md` is independence `unavailable` for grok-4.7 / 01a2a304-16f2-7432-a4f5-d2f967fa019c and is not a verdict. Move on to disposition only when that challenger file is checkpointed, or when the user says no independent reviewer will be available.
 - Snapshot: b64f65aa9 (see scope.md, Local change identity)
-- Updated: 2026-12-23 by grok-4.7 / reviewer-grok
+- Updated: 2026-12-23 by grok-4.7 / 01a2a304-16f2-7432-a4f5-d2f967fa019c
 
 ## Budgets
 | Budget | Limit | Used |
@@ -27,5 +27,6 @@
 - 2026-12-23 boundary benchmarks done, claude-opus-5-6 / 2fbff7ce-77da-44ca-8ae2-b67aa032b273 -> boundaries/benchmarks/opus-2fbff7ce-77da-44ca-8ae2-b67aa032b273.md
 - 2026-12-23 synthesis done, claude-opus-5-6 / ce2a951a-e724-4689-a024-0f44e6fcea0d -> synthesis.md
 - 2026-12-23 challenge round 1 done, grok-4.7 / reviewer-grok -> challenge/round-1/grok-4.7-reviewer-grok.md
+- 2026-12-23 challenge round 2 parked, grok-4.7 / 01a2a304-16f2-7432-a4f5-d2f967fa019c -> challenge/round-2/unavailable.md
 
 ## Failures
