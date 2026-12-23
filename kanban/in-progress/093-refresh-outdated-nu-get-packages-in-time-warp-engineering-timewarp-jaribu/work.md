@@ -51,6 +51,14 @@ Update Amuru and its tools to 3.0.0-beta.18, OpenTelemetry and its OTLP exporter
 
 M1 addressed. The TUnit startup command above exited 0 at `473e7a2`. The host built and ran one generated case in both cold and warm launches. Both `benchmarks/tunit/obj/project.assets.json` and the benchmark report confirmed TUnit 1.95.10. No product change was needed for this finding.
 
+### Review disposition
+
+- Disposition: clean. Two rounds, effort 1, roster `general`.
+- Final counts: bug 0 open, 1 fixed (M1); suggestion 0; nit 0; no `wontfix`.
+- Round 2 read the local benchmark report and `project.assets.json`. Both show TUnit 1.95.10, measured at `473e7a2`.
+- Artifacts: `review/review-framework.md`, `review/round-1/`, `review/round-2/`.
+
 ## Review
 
 - Round 1: Blocked — open M1
+- Round 2: Done
