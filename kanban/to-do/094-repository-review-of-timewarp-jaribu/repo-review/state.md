@@ -2,14 +2,14 @@
 
 - Phase: boundary-review
 - Status: active
-- Next action: review boundary `runner` (not started); then `testing-platform`, `tautology`, `run-artifacts`, `build-release`, `runner-tests`, `benchmarks`, one per unit (paths in scope.md)
+- Next action: review boundary `testing-platform` (not started); then `tautology`, `run-artifacts`, `build-release`, `runner-tests`, `benchmarks`, one per unit (paths in scope.md)
 - Snapshot: b64f65aa9 (see scope.md, Local change identity)
-- Updated: 2026-12-23 by claude-opus-5-6 / eee9ce30-2d82-462d-99d9-40d2484e83da
+- Updated: 2026-12-23 by claude-opus-5-6 / e1123f2b-ab12-4761-a3b1-87354c8e49ff
 
 ## Budgets
 | Budget | Limit | Used |
 |--------|-------|------|
-| Boundary reviews | 7 | 0 |
+| Boundary reviews | 7 | 1 |
 | Files per boundary reviewer | 45 | - |
 | Challenge rounds | 2 | 0 |
 | Debate iterations each | 3 | 0 |
@@ -18,5 +18,6 @@
 ## Checkpoints
 - 2026-12-23 workspace created by ganda repo review -> state.md, scope.md
 - 2026-12-23 inventory done, claude-opus-5-6 / eee9ce30-2d82-462d-99d9-40d2484e83da -> scope.md, inventory.md, architecture.md
+- 2026-12-23 boundary runner done, claude-opus-5-6 / e1123f2b-ab12-4761-a3b1-87354c8e49ff -> boundaries/runner/opus-e1123f2b-ab12-4761-a3b1-87354c8e49ff.md
 
 ## Failures

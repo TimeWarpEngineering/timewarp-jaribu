@@ -5,3 +5,4 @@ Review state and next action: `repo-review/state.md`.
 ## Session
 
 - 2026-12-23 inventory: claude-opus-5-6 / eee9ce30-2d82-462d-99d9-40d2484e83da
+- 2026-12-23 boundary runner: claude-opus-5-6 / e1123f2b-ab12-4761-a3b1-87354c8e49ff
