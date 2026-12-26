@@ -7,10 +7,10 @@
 - Challenge replies this run: 3
 - Challenge calls this run: 3 of 192
 - Verified RR-tautology-05 round 2: Revise gpt-6.3-astra challenge/round-2/rr-tautology-05.md
-- Decisions: Q1 RR-x-01: leave out tests that a tag filter removes? / Q2 RR-tautology-07: run prove mode in a gate or delete it? / Q3 RR-tautology-02: what must a test do to count as proved, if prove mode stays? / Q4 RR-benchmarks-06: delete the comparison with other test frameworks? / Q5 RR-run-artifacts-05: write the durations file only on request? / Q6 RR-build-release-04: publish without waiting for macOS? / Q7 RR-runner-tests-03: run child-process tests in one leg only? / Q8 RR-benchmarks-05: replace the nightly benchmark job? / Q9 RR-runner-11: drop Shouldly from the core package? / Q10 RR-run-artifacts-08: move the exporter and Amuru out of the core package? / Q11 RR-runner-tests-10: let a test body read the cancellation token? / Q12 RR-runner-13: run tests declared on a base class? / Effect: these 12 findings become conditional tasks, and Q1, Q2, and Q4 also change other tasks (disposition.md)
+- Decisions: Q1 RR-x-01: leave out tests that a tag filter removes? / Q2 RR-tautology-07: run prove mode in a gate or delete it? / Q3 RR-tautology-02: what must a test do to count as proved, if prove mode stays? / Q4 RR-benchmarks-06: delete the comparison with other test frameworks? / Q5 RR-run-artifacts-05: write the durations file only on request? / Q6 RR-build-release-04: publish without waiting for macOS? / Q7 RR-runner-tests-03: run child-process tests in one leg only? / Q8 RR-benchmarks-05: replace the nightly benchmark job? / Q9 RR-runner-11: drop Shouldly from the core package? / Q10 RR-run-artifacts-08: move the exporter and Amuru out of the core package? / Q11 RR-runner-tests-10: let a test body read the cancellation token? / Q12 RR-runner-13: run tests declared on a base class? / Effect: T31 to T50 wait for these answers; T1 to T30 do not (recommendations.md)
 - Verification: complete
 - Coverage: partial (see coverage.md)
-- Delivery: incomplete
+- Delivery: partial
 - Correction not confirmed: 0
 - Not double-checked: 0
 - Verified RR-x-04 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-x-04
@@ -94,11 +94,11 @@
 - Revised RR-runner-02: grok-4.7
 - Verified RR-runner-02 round 1: Revise grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-runner-02
 - Verified RR-runner-01 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-runner-01
-- Phase: recommendations
+- Phase: complete
 - Status: active
-- Next action: Write recommendations.md and proposed-architecture.md from disposition.md, using its Revised findings text. Give the 12 escalated findings conditional tasks and put its questions under Questions for the owner with their T numbers. Fill the Task column, then set the phase to complete without waiting for answers.
+- Next action: none. The owner answers Q1 to Q12 in `recommendations.md` and decides T1 to T50.
 - Snapshot: b64f65aa9 (see scope.md, Local change identity)
-- Updated: 2026-12-26 by claude-opus-5-6 / 6d460cd4-5fbd-40ab-aab9-8f4c896e12f2
+- Updated: 2026-12-26 by claude-opus-5-6 / 7115fc6c-8287-4739-af59-0498cd23b47b
 
 ## Budgets
 | Budget | Limit | Used |
@@ -124,5 +124,6 @@
 - 2026-12-23 challenge round 2 parked, grok-4.7 / 01a2a304-16f2-7432-a4f5-d2f967fa019c -> challenge/round-2/unavailable.md
 - 2026-12-26 challenge round 2 done, gpt-6.3-astra / reviewer-codex -> challenge/round-2/rr-runner-02.md, challenge/round-2/rr-tautology-05.md, challenge/round-2/rr-build-release-02.md
 - 2026-12-26 disposition done, claude-opus-5-6 / 6d460cd4-5fbd-40ab-aab9-8f4c896e12f2 -> disposition.md
+- 2026-12-26 recommendations done, claude-opus-5-6 / 7115fc6c-8287-4739-af59-0498cd23b47b -> recommendations.md, proposed-architecture.md
 
 ## Failures
