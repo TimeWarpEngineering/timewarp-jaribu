@@ -1,5 +1,92 @@
 # Repository review state
 
+- Decisions: unknown
+- Verification: awaiting RR-runner-01, RR-runner-02, RR-runner-03, RR-runner-04, RR-runner-05, RR-runner-06, RR-runner-07, RR-runner-08, RR-runner-09, RR-runner-10, RR-runner-11, RR-runner-12, RR-runner-13, RR-runner-14, RR-testing-platform-01, RR-testing-platform-02, RR-testing-platform-03, RR-testing-platform-04, RR-testing-platform-05, RR-testing-platform-06, RR-testing-platform-07, RR-testing-platform-08, RR-testing-platform-09, RR-testing-platform-10, RR-tautology-01, RR-tautology-02, RR-tautology-03, RR-tautology-04, RR-tautology-05, RR-tautology-06, RR-tautology-07, RR-tautology-08, RR-tautology-09, RR-tautology-10, RR-run-artifacts-01, RR-run-artifacts-02, RR-run-artifacts-03, RR-run-artifacts-04, RR-run-artifacts-05, RR-run-artifacts-06, RR-run-artifacts-07, RR-run-artifacts-08, RR-run-artifacts-09, RR-run-artifacts-10, RR-build-release-01, RR-build-release-02, RR-build-release-03, RR-build-release-04, RR-build-release-05, RR-build-release-06, RR-build-release-07, RR-build-release-08, RR-build-release-09, RR-build-release-10, RR-runner-tests-01, RR-runner-tests-02, RR-runner-tests-03, RR-runner-tests-04, RR-runner-tests-06, RR-runner-tests-08, RR-runner-tests-09, RR-runner-tests-10, RR-runner-tests-11, RR-benchmarks-01, RR-benchmarks-02, RR-benchmarks-03, RR-benchmarks-04, RR-benchmarks-05, RR-benchmarks-06, RR-benchmarks-07, RR-benchmarks-08, RR-benchmarks-09, RR-benchmarks-10, RR-benchmarks-11, RR-x-01, RR-x-02, RR-x-03, RR-x-04 (not double-checked: 0, correction not confirmed: 3)
+- Coverage: partial (see coverage.md)
+- Delivery: incomplete
+- Correction not confirmed: 3 RR-runner-02, RR-tautology-05, RR-build-release-02
+- Not double-checked: 0
+- Verified RR-x-04 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-x-04
+- Verified RR-x-03 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-x-03
+- Verified RR-x-02 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-x-02
+- Verified RR-x-01 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-x-01
+- Verified RR-benchmarks-11 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-benchmarks-11
+- Verified RR-benchmarks-10 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-benchmarks-10
+- Verified RR-benchmarks-09 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-benchmarks-09
+- Verified RR-benchmarks-08 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-benchmarks-08
+- Verified RR-benchmarks-07 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-benchmarks-07
+- Verified RR-benchmarks-06 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-benchmarks-06
+- Verified RR-benchmarks-05 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-benchmarks-05
+- Verified RR-benchmarks-04 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-benchmarks-04
+- Verified RR-benchmarks-03 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-benchmarks-03
+- Verified RR-benchmarks-02 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-benchmarks-02
+- Verified RR-benchmarks-01 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-benchmarks-01
+- Verified RR-runner-tests-11 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-runner-tests-11
+- Verified RR-runner-tests-10 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-runner-tests-10
+- Verified RR-runner-tests-09 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-runner-tests-09
+- Verified RR-runner-tests-08 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-runner-tests-08
+- Verified RR-runner-tests-06 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-runner-tests-06
+- Verified RR-runner-tests-04 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-runner-tests-04
+- Verified RR-runner-tests-03 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-runner-tests-03
+- Verified RR-runner-tests-02 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-runner-tests-02
+- Verified RR-runner-tests-01 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-runner-tests-01
+- Verified RR-build-release-10 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-build-release-10
+- Verified RR-build-release-09 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-build-release-09
+- Verified RR-build-release-08 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-build-release-08
+- Verified RR-build-release-07 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-build-release-07
+- Verified RR-build-release-06 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-build-release-06
+- Verified RR-build-release-05 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-build-release-05
+- Verified RR-build-release-04 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-build-release-04
+- Verified RR-build-release-03 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-build-release-03
+- Revised RR-build-release-02: grok-4.7
+- Verified RR-build-release-02 round 1: Revise grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-build-release-02
+- Verified RR-build-release-01 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-build-release-01
+- Verified RR-run-artifacts-10 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-run-artifacts-10
+- Verified RR-run-artifacts-09 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-run-artifacts-09
+- Verified RR-run-artifacts-08 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-run-artifacts-08
+- Verified RR-run-artifacts-07 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-run-artifacts-07
+- Verified RR-run-artifacts-06 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-run-artifacts-06
+- Verified RR-run-artifacts-05 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-run-artifacts-05
+- Verified RR-run-artifacts-04 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-run-artifacts-04
+- Verified RR-run-artifacts-03 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-run-artifacts-03
+- Verified RR-run-artifacts-02 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-run-artifacts-02
+- Verified RR-run-artifacts-01 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-run-artifacts-01
+- Verified RR-tautology-10 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-tautology-10
+- Verified RR-tautology-09 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-tautology-09
+- Verified RR-tautology-08 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-tautology-08
+- Verified RR-tautology-07 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-tautology-07
+- Verified RR-tautology-06 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-tautology-06
+- Revised RR-tautology-05: grok-4.7
+- Verified RR-tautology-05 round 1: Revise grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-tautology-05
+- Verified RR-tautology-04 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-tautology-04
+- Verified RR-tautology-03 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-tautology-03
+- Verified RR-tautology-02 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-tautology-02
+- Verified RR-tautology-01 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-tautology-01
+- Verified RR-testing-platform-10 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-testing-platform-10
+- Verified RR-testing-platform-09 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-testing-platform-09
+- Verified RR-testing-platform-08 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-testing-platform-08
+- Verified RR-testing-platform-07 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-testing-platform-07
+- Verified RR-testing-platform-06 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-testing-platform-06
+- Verified RR-testing-platform-05 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-testing-platform-05
+- Verified RR-testing-platform-04 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-testing-platform-04
+- Verified RR-testing-platform-03 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-testing-platform-03
+- Verified RR-testing-platform-02 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-testing-platform-02
+- Verified RR-testing-platform-01 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-testing-platform-01
+- Verified RR-runner-14 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-runner-14
+- Verified RR-runner-13 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-runner-13
+- Verified RR-runner-12 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-runner-12
+- Verified RR-runner-11 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-runner-11
+- Verified RR-runner-10 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-runner-10
+- Verified RR-runner-09 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-runner-09
+- Verified RR-runner-08 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-runner-08
+- Verified RR-runner-07 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-runner-07
+- Verified RR-runner-06 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-runner-06
+- Verified RR-runner-05 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-runner-05
+- Verified RR-runner-04 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-runner-04
+- Verified RR-runner-03 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-runner-03
+- Revised RR-runner-02: grok-4.7
+- Verified RR-runner-02 round 1: Revise grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-runner-02
+- Verified RR-runner-01 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-runner-01
 - Phase: challenge
 - Status: parked
 - Next action: challenge round 2: the three round-1 revisions RR-runner-02, RR-tautology-05, and RR-build-release-02. Needs a challenger other than grok-4.7 (revised them in challenge/round-1/grok-4.7-reviewer-grok.md) and other than claude-opus-5-6 (raised them). Output `challenge/round-2/<challenger>.md`. Attack the corrected claims in that round-1 file. `challenge/round-2/unavailable.md` is independence `unavailable` for grok-4.7 / 01a2a304-16f2-7432-a4f5-d2f967fa019c and is not a verdict. Move on to disposition only when that challenger file is checkpointed, or when the user says no independent reviewer will be available.
