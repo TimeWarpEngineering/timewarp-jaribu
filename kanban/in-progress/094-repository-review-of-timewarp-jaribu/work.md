@@ -94,4 +94,4 @@ Answer: No. Tests on a base class do not run in the classes that inherit from it
 
 ## Blocked
 
-waiting on Steven: 50 recommendations to decide
+waiting on Steven: decisions recorded, ready to close
