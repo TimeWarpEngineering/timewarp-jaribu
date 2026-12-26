@@ -88,7 +88,7 @@
 - Verified RR-runner-02 round 1: Revise grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-runner-02
 - Verified RR-runner-01 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-runner-01
 - Phase: challenge
-- Status: parked
+- Status: active
 - Next action: challenge round 2: the three round-1 revisions RR-runner-02, RR-tautology-05, and RR-build-release-02. Needs a challenger other than grok-4.7 (revised them in challenge/round-1/grok-4.7-reviewer-grok.md) and other than claude-opus-5-6 (raised them). Output `challenge/round-2/<challenger>.md`. Attack the corrected claims in that round-1 file. `challenge/round-2/unavailable.md` is independence `unavailable` for grok-4.7 / 01a2a304-16f2-7432-a4f5-d2f967fa019c and is not a verdict. Move on to disposition only when that challenger file is checkpointed, or when the user says no independent reviewer will be available.
 - Snapshot: b64f65aa9 (see scope.md, Local change identity)
 - Updated: 2026-12-23 by grok-4.7 / 01a2a304-16f2-7432-a4f5-d2f967fa019c
