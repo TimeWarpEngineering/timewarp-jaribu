@@ -15,6 +15,7 @@ Review state and next action: `repo-review/state.md`.
 - 2026-12-23 synthesis: claude-opus-5-6 / ce2a951a-e724-4689-a024-0f44e6fcea0d
 - 2026-12-23 challenge round 1: grok-4.7 / reviewer-grok — `repo-review/challenge/round-1/grok-4.7-reviewer-grok.md`
 - 2026-12-23 challenge round 2 parked (independence unavailable): grok-4.7 / 01a2a304-16f2-7432-a4f5-d2f967fa019c — `repo-review/challenge/round-2/unavailable.md`
+- 2026-12-26 disposition: claude-opus-5-6 / 6d460cd4-5fbd-40ab-aab9-8f4c896e12f2 — `repo-review/disposition.md`
 
 ## Review running
 

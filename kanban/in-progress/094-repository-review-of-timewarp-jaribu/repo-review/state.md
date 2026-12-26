@@ -7,8 +7,8 @@
 - Challenge replies this run: 3
 - Challenge calls this run: 3 of 192
 - Verified RR-tautology-05 round 2: Revise gpt-6.3-astra challenge/round-2/rr-tautology-05.md
-- Decisions: unknown
-- Verification: awaiting RR-runner-01, RR-runner-02, RR-runner-03, RR-runner-04, RR-runner-05, RR-runner-06, RR-runner-07, RR-runner-08, RR-runner-09, RR-runner-10, RR-runner-11, RR-runner-12, RR-runner-13, RR-runner-14, RR-testing-platform-01, RR-testing-platform-02, RR-testing-platform-03, RR-testing-platform-04, RR-testing-platform-05, RR-testing-platform-06, RR-testing-platform-07, RR-testing-platform-08, RR-testing-platform-09, RR-testing-platform-10, RR-tautology-01, RR-tautology-02, RR-tautology-03, RR-tautology-04, RR-tautology-05, RR-tautology-06, RR-tautology-07, RR-tautology-08, RR-tautology-09, RR-tautology-10, RR-run-artifacts-01, RR-run-artifacts-02, RR-run-artifacts-03, RR-run-artifacts-04, RR-run-artifacts-05, RR-run-artifacts-06, RR-run-artifacts-07, RR-run-artifacts-08, RR-run-artifacts-09, RR-run-artifacts-10, RR-build-release-01, RR-build-release-02, RR-build-release-03, RR-build-release-04, RR-build-release-05, RR-build-release-06, RR-build-release-07, RR-build-release-08, RR-build-release-09, RR-build-release-10, RR-runner-tests-01, RR-runner-tests-02, RR-runner-tests-03, RR-runner-tests-04, RR-runner-tests-06, RR-runner-tests-08, RR-runner-tests-09, RR-runner-tests-10, RR-runner-tests-11, RR-benchmarks-01, RR-benchmarks-02, RR-benchmarks-03, RR-benchmarks-04, RR-benchmarks-05, RR-benchmarks-06, RR-benchmarks-07, RR-benchmarks-08, RR-benchmarks-09, RR-benchmarks-10, RR-benchmarks-11, RR-x-01, RR-x-02, RR-x-03, RR-x-04
+- Decisions: Q1 RR-x-01: leave out tests that a tag filter removes? / Q2 RR-tautology-07: run prove mode in a gate or delete it? / Q3 RR-tautology-02: what must a test do to count as proved, if prove mode stays? / Q4 RR-benchmarks-06: delete the comparison with other test frameworks? / Q5 RR-run-artifacts-05: write the durations file only on request? / Q6 RR-build-release-04: publish without waiting for macOS? / Q7 RR-runner-tests-03: run child-process tests in one leg only? / Q8 RR-benchmarks-05: replace the nightly benchmark job? / Q9 RR-runner-11: drop Shouldly from the core package? / Q10 RR-run-artifacts-08: move the exporter and Amuru out of the core package? / Q11 RR-runner-tests-10: let a test body read the cancellation token? / Q12 RR-runner-13: run tests declared on a base class? / Effect: these 12 findings become conditional tasks, and Q1, Q2, and Q4 also change other tasks (disposition.md)
+- Verification: complete
 - Coverage: partial (see coverage.md)
 - Delivery: incomplete
 - Correction not confirmed: 0
@@ -94,18 +94,18 @@
 - Revised RR-runner-02: grok-4.7
 - Verified RR-runner-02 round 1: Revise grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-runner-02
 - Verified RR-runner-01 round 1: Uphold grok-4.7 challenge/round-1/grok-4.7-reviewer-grok.md#RR-runner-01
-- Phase: disposition
+- Phase: recommendations
 - Status: active
-- Next action: Disposition from host Verified receipts only. Mark verification gaps unverified and continue to recommendations.
+- Next action: Write recommendations.md and proposed-architecture.md from disposition.md, using its Revised findings text. Give the 12 escalated findings conditional tasks and put its questions under Questions for the owner with their T numbers. Fill the Task column, then set the phase to complete without waiting for answers.
 - Snapshot: b64f65aa9 (see scope.md, Local change identity)
-- Updated: 2026-12-23 by grok-4.7 / 01a2a304-16f2-7432-a4f5-d2f967fa019c
+- Updated: 2026-12-26 by claude-opus-5-6 / 6d460cd4-5fbd-40ab-aab9-8f4c896e12f2
 
 ## Budgets
 | Budget | Limit | Used |
 |--------|-------|------|
 | Boundary reviews | 7 | 7 |
 | Files per boundary reviewer | 45 | - |
-| Challenge rounds | 2 | 1 |
+| Challenge rounds | 2 | 2 |
 | Debate iterations each | 3 | 0 |
 | Launcher units per run | 24 | - |
 
@@ -122,5 +122,7 @@
 - 2026-12-23 synthesis done, claude-opus-5-6 / ce2a951a-e724-4689-a024-0f44e6fcea0d -> synthesis.md
 - 2026-12-23 challenge round 1 done, grok-4.7 / reviewer-grok -> challenge/round-1/grok-4.7-reviewer-grok.md
 - 2026-12-23 challenge round 2 parked, grok-4.7 / 01a2a304-16f2-7432-a4f5-d2f967fa019c -> challenge/round-2/unavailable.md
+- 2026-12-26 challenge round 2 done, gpt-6.3-astra / reviewer-codex -> challenge/round-2/rr-runner-02.md, challenge/round-2/rr-tautology-05.md, challenge/round-2/rr-build-release-02.md
+- 2026-12-26 disposition done, claude-opus-5-6 / 6d460cd4-5fbd-40ab-aab9-8f4c896e12f2 -> disposition.md
 
 ## Failures
