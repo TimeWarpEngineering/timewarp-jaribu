@@ -4,6 +4,8 @@ Statuses are `examined`, `sampled`, `skipped`, or `unverified`. Paths per bounda
 `scope.md`. A boundary's reviewer replaces its row, and splits it when parts differ.
 
 Challenge round 1 re-read the cited lines of the open findings. Area statuses are unchanged.
+Round 2, disposition, and recommendations examined no new area. Not reviewed: `assets/` (skipped), and all but parts of `.gitignore` and
+`suppression-baseline.json` (sampled).
 
 | Area | Boundary | Status | Reason |
 |------|----------|--------|--------|
