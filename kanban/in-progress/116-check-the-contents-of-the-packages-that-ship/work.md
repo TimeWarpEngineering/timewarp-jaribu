@@ -14,6 +14,11 @@ Check the contents of the packages that ship
 
 - 2026-12-27 — Implement task 116 in the claimed worktree.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T06:51:09Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 3bd6337f-8a0e-45e4-9245-2535615ca256, max-turns 120, artifacts verdict.json — 2026-12-27T06:53:50Z
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
@@ -28,6 +33,15 @@ Check the contents of the packages that ship
 ## Results
 
 Verify both Jaribu archives before CI uploads them and again before promotion. After packing, build an isolated consumer that requires the test analyzer diagnostic and checks the production assembly for the instrumentation marker. The documentation and skill now show how to keep the analyzer out of the instrumented production project.
+
+### Review disposition
+
+- Outcome: accepted-exceptions after 1 round, effort 2, reviewer axis `general`, commit 9f45e71.
+- Final counts: 0 open, 0 fixed, 1 wontfix (1 nit).
+- M1 wontfix (decided by the reviewer). The Design region of `workflow-command.cs` does not mention the layout check or the consumer build. Its text is incomplete, not wrong, and the Design region of `package-consumer.cs` records the consumer reasoning.
+- The reviewer confirmed the spec correction with one targeted build on SDK 11.0.101. `ExcludeAssets="analyzers"` alone still reported JARIBU1002 on a production method.
+- The full `workflow --pack` path has no recorded local run. The Ubuntu CI leg of the pull request is its first full run.
+- Review files: `review/review-framework.md`, `review/round-1/merged.md` (the host writes the round 1 files).
 
 ### How to validate
 
