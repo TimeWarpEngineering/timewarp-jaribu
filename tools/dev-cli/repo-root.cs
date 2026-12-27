@@ -5,8 +5,7 @@
 #region Design
 // Git.FindRoot walks from the working directory. Commands that cannot continue
 // without a root report that once, through the injected terminal, and set the
-// process exit code. Workflow keeps a binary-relative fallback when Find returns
-// a directory that is not this repository.
+// process exit code.
 #endregion
 
 namespace DevCli;

@@ -116,7 +116,7 @@ Scripts in [tests/](tests/) directories use TimeWarp.Amuru for shell commands an
 - Manual workflow_dispatch
 
 Pipeline (`dev workflow`):
-1. Clean, then Release build of the solution
+1. Build the solution in Release configuration
 2. CI-safe tests via [tests/timewarp-jaribu/multi-file-runners/ci-runner/run-ci-tests.cs](tests/timewarp-jaribu/multi-file-runners/ci-runner/run-ci-tests.cs), then `dotnet test` on the CI-safe MTP project
 3. On release: pack and push
 

@@ -30,27 +30,6 @@ namespace ReleaseGate_
     [ModuleInitializer]
     internal static void Register() => RegisterTests<Decisions_Given_>();
 
-    public static Task Tag_Should_MatchVPlusEvaluatedVersion()
-    {
-      ReleaseGate.ExpectedTag("1.0.0-beta.16").ShouldBe("v1.0.0-beta.16");
-      ReleaseGate.TagMatchesVersion("v1.0.0-beta.16", "1.0.0-beta.16").ShouldBeTrue();
-      ReleaseGate.TagMatchesVersion("1.0.0-beta.16", "1.0.0-beta.16").ShouldBeFalse();
-      ReleaseGate.TagMatchesVersion("v1.0.0-beta.15", "1.0.0-beta.16").ShouldBeFalse();
-      ReleaseGate.TagMatchesVersion(null, "1.0.0-beta.16").ShouldBeFalse();
-      ReleaseGate.TagMatchesVersion("  v1.0.0-beta.16", "1.0.0-beta.16").ShouldBeFalse();
-      return Task.CompletedTask;
-    }
-
-    public static Task IndexStatus_Should_BeKnownOnlyOnHttp200()
-    {
-      ReleaseGate.IndexStatusIsKnown(200).ShouldBeTrue();
-      ReleaseGate.IndexStatusIsKnown(404).ShouldBeFalse();
-      ReleaseGate.IndexStatusIsKnown(500).ShouldBeFalse();
-      ReleaseGate.IndexStatusIsKnown(503).ShouldBeFalse();
-      ReleaseGate.IndexStatusIsKnown(0).ShouldBeFalse();
-      return Task.CompletedTask;
-    }
-
     public static Task PackageIds_Should_BeTheTwoReleasePackages()
     {
       ReleaseGate.RequirePackageIds(

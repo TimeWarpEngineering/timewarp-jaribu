@@ -3,11 +3,6 @@
 #endregion
 
 #region Design
-// The release tag is "v" plus the version MSBuild evaluates. Tags in this repo
-// already use that form. A string search of Directory.Build.props is not a version.
-// A NuGet flat-container index is a known answer only on HTTP 200. 404 and 5xx
-// are unknown, so the workflow refuses instead of treating the version as available.
-// Membership of that version in a 200 body belongs to the shared check-version command.
 // After pack, artifacts/packages must contain exactly one nupkg per freshly packed
 // id. A glob would also push leftovers that dotnet clean does not delete.
 // Each packed lib assembly must carry no InternalsVisibleTo attribute. The testing
@@ -28,17 +23,6 @@ internal static class ReleaseGate
     "TimeWarp.Jaribu",
     "TimeWarp.Jaribu.TestingPlatform"
   ];
-
-  public static string ExpectedTag(string version)
-  {
-    ArgumentException.ThrowIfNullOrWhiteSpace(version);
-    return $"v{version}";
-  }
-
-  public static bool TagMatchesVersion(string? tag, string version) =>
-    string.Equals(tag, ExpectedTag(version), StringComparison.Ordinal);
-
-  public static bool IndexStatusIsKnown(int statusCode) => statusCode == 200;
 
   public static void RequirePackageIds(IReadOnlyList<string> packageIds)
   {
@@ -216,8 +200,7 @@ internal static class ReleaseGate
       throw new InvalidOperationException("InternalsVisibleTo attribute prolog is not 0x0001.");
     }
 
-    string? friend = ReadSerializedString(ref blobReader);
-    return friend ?? string.Empty;
+    return blobReader.ReadSerializedString() ?? string.Empty;
   }
 
   private static bool IsInternalsVisibleToConstructor(MetadataReader metadataReader, EntityHandle entityHandle)
@@ -237,42 +220,6 @@ internal static class ReleaseGate
     MetadataStringComparer metadataStringComparer = metadataReader.StringComparer;
     return metadataStringComparer.Equals(typeReference.Namespace, "System.Runtime.CompilerServices") &&
       metadataStringComparer.Equals(typeReference.Name, "InternalsVisibleToAttribute");
-  }
-
-  private static string? ReadSerializedString(ref BlobReader blobReader)
-  {
-    if (blobReader.RemainingBytes == 0)
-    {
-      throw new InvalidOperationException("InternalsVisibleTo attribute has no argument.");
-    }
-
-    byte marker = blobReader.ReadByte();
-    if (marker == 0xFF)
-    {
-      return null;
-    }
-
-    int length = marker;
-    if ((marker & 0x80) != 0)
-    {
-      if ((marker & 0xC0) == 0x80)
-      {
-        length = ((marker & 0x3F) << 8) | blobReader.ReadByte();
-      }
-      else if ((marker & 0xE0) == 0xC0)
-      {
-        length = ((marker & 0x1F) << 24) |
-          (blobReader.ReadByte() << 16) |
-          (blobReader.ReadByte() << 8) |
-          blobReader.ReadByte();
-      }
-      else
-      {
-        throw new InvalidOperationException("InternalsVisibleTo argument length is not a compressed integer.");
-      }
-    }
-
-    return blobReader.ReadUTF8(length);
   }
 
   private static string Join(List<string> names) =>

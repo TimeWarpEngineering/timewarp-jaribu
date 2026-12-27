@@ -1,12 +1,9 @@
 <Project>
   <!-- Repository path definitions - can be imported standalone without build configuration -->
   <PropertyGroup Label="Repository Structure">
-    <RepositoryName>timewarp-jaribu</RepositoryName>
     <RepositoryRoot>$(MSBuildThisFileDirectory)../</RepositoryRoot>
     <SourceDirectory>$(RepositoryRoot)source/</SourceDirectory>
     <TestsDirectory>$(RepositoryRoot)tests/</TestsDirectory>
-    <BenchmarksDirectory>$(RepositoryRoot)benchmarks/</BenchmarksDirectory>
-    <ToolsDirectory>$(RepositoryRoot)tools/</ToolsDirectory>
     <ArtifactsDirectory>$(RepositoryRoot)artifacts/</ArtifactsDirectory>
     <PackagesDirectory>$(ArtifactsDirectory)packages/</PackagesDirectory>
   </PropertyGroup>
