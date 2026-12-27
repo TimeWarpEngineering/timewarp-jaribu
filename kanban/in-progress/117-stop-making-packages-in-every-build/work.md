@@ -27,6 +27,7 @@
 
 - Fix pass 2 addressed M1 through M4. Pack now handles compilation in the workflow and test. The guide describes the command, and the analyzer and instrument retain only IsPackable=false for packaging.
 - Round 2: Done
+- Round 3: Done
 ## Notes
 
 - Confirmed the source packaging switch and the root output directory. The root setting still directs explicit packs to the local feed.
@@ -68,6 +69,8 @@ Ordinary builds no longer generate NuGet packages. The CI pack step runs dotnet 
 
 - Round 1 (effort 1, general): 0 bugs, 2 suggestions and 2 nits open (M1 to M4). See fix pass 2 above. The findings are in `review/round-1/`.
 - Round 2 (effort 1, general): reviewed fix commit f5d4430. M1 to M4 are fixed, with no new findings. The findings are in `review/round-2/`.
+- Round 3 (effort 1, general): reviewed fix commit d3d6742. M1 to M4 stay fixed, with no new findings. The findings are in `review/round-3/`.
+- Targeted check for the red Ubuntu CI step, in a clean temporary copy: `dotnet build tests/timewarp-jaribu/multi-file-runners/ci-runner/run-ci-tests.cs -c Release` restored and built the instrumenter, passed, and made no packages.
 - Final counts: 0 open, 4 fixed (2 suggestions, 2 nits), 0 wontfix. Disposition: clean.
 - Restatement check: it matches the task. No misread.
 - Targeted check for M1, in a temporary copy: built the testing platform in Release with grants on, then ran one incremental `dotnet pack` with `JaribuExposeInternals=false`. The packed assembly had no grants.
