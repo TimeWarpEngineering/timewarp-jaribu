@@ -39,8 +39,8 @@ The merge triggers a `push` run of `.github/workflows/workflow.yml`:
 
 1. Every matrix leg runs `dev workflow`: classify, build (Release), test.
 2. The ubuntu leg also runs pack (`dev workflow --pack`). Pack deletes
-   `artifacts/packages`, then rebuilds each packable project with `--no-incremental`
-   and `JaribuExposeInternals=false`, so the testing platform's test `InternalsVisibleTo`
+   `artifacts/packages`, then runs `dotnet pack` for each packable project with
+   `JaribuExposeInternals=false`, so the testing platform's test `InternalsVisibleTo`
    grants are not compiled in. It then requires exactly one
    `<PackageId>.<Version>.nupkg` per packable id and refuses any packed lib assembly
    that still grants internals.

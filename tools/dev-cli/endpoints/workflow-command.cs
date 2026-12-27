@@ -22,8 +22,8 @@
 // The release tag must be "v" plus the version `dotnet msbuild -getProperty:Version`
 // evaluates for each packable project. A props string search is not used.
 // The shared check-version gate handles NuGet availability and published versions.
-// Pack deletes artifacts/packages first and rebuilds each packable project with
-// JaribuExposeInternals=false so the testing platform omits its test
+// Pack clears artifacts/packages and runs dotnet pack for each packable project.
+// With JaribuExposeInternals=false, pack compiles the testing platform without test
 // InternalsVisibleTo grants. Pack and release both require artifacts/packages to
 // hold exactly one nupkg per packable id at the evaluated version, and refuse any
 // packed lib assembly that still grants internals. Push sends that list, not a
@@ -39,10 +39,6 @@
 // Step 4: Download the newest live Packages-* artifact among them
 // Step 5: The downloaded set is exactly the packable set at this version, with no grants
 // Step 6: Push the promoted bytes
-// GeneratePackageOnBuild is on, so a forced rebuild writes the package. An
-// incremental pack after the Release test build skips CoreCompile and keeps
-// the InternalsVisibleTo grants it compiled in; a clean followed by pack hits
-// NU5026 for the same reason. Rebuild with the grants off instead.
 #endregion
 
 namespace DevCli.Commands;
@@ -226,11 +222,10 @@ internal sealed class WorkflowCommand : ICommand<Unit>
       {
         Terminal.WriteLine($"  Packing {packableProject.PackageId} {version}...");
 
-        int exitCode = await DotNet.Build(packableProject.ProjectPath)
+        int exitCode = await DotNet.Pack(packableProject.ProjectPath)
           .WithConfiguration("Release")
-          .WithNoIncremental()
           .WithProperty("JaribuExposeInternals", "false")
-          .WithProperty("PackageOutputPath", artifactsDir + Path.DirectorySeparatorChar)
+          .WithOutput(artifactsDir)
           .WithWorkingDirectory(repoRoot)
           .RunAsync(cancellationToken);
 
