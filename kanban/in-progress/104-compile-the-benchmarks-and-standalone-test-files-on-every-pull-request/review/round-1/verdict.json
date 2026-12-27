@@ -1,0 +1,21 @@
+{
+  "round": 1,
+  "reviewer": {
+    "profile": "reviewer-grok",
+    "model": "grok-4.7"
+  },
+  "result": {
+    "summary": "Round 1 review of a943fc9e79557e08a31b2ab0685b1e64921405c8 is clean. The Ubuntu pull-request step in .github/workflows/workflow.yml builds the in-process benchmark project first, then every other tracked benchmarks csproj, then every tracked tests C# file whose first line is a shebang. That runs before the pull-request classifier, so a skipped main pipeline cannot hide a broken benchmark or standalone build. git ls-files benchmarks/*.csproj returns all five current projects, and the tree has 38 shebang test files, matching the recorded smoke. The in-process build generates the gitignored workloads before the other hosts evaluate their startup globs. Task 103 already removed run-tests.cs, and task 127 still owns comparison removal, so building all five projects is what the card asks. The restatement matches the task. Recorded validation covers a dev build, a smoke of this step (five Release benchmark builds and 38 file builds, paths matching git grep), a PowerShell failure check, and ganda repo audit. Those gates were not re-run. No findings. Disposition is clean, recorded in work.md.",
+    "oracleResult": "Done",
+    "detail": "",
+    "headCommit": "a943fc9e79557e08a31b2ab0685b1e64921405c8",
+    "findings": [],
+    "axes": [
+      {
+        "axis": "general",
+        "prose": "Reviewed the workflow step against the task and the code it reaches: benchmark csproj discovery, in-process generation order, shebang discovery under tests, the Ubuntu pull-request condition, and the classifier sitting in the later pipeline step. The five benchmark projects match git ls-files, the 38 shebang files match the recorded smoke, and a one-file git listing stays one PowerShell loop item. Failure handling and the kept full-file build are covered by the recorded results. No correctness, deletion, dependency, or validation-record gap. No findings."
+      }
+    ],
+    "evidence": []
+  }
+}
