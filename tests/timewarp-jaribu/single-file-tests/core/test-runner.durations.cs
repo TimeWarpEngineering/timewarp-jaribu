@@ -3,15 +3,15 @@
 #:include ../../../../tools/dev-cli/endpoints/slow-tests-report.cs
 
 #region Purpose
-// Proves the runner writes one durations file per outermost run.
+// Proves the runner writes durations only on request.
 #endregion
 
 #region Design
 // The file is written when the outermost run returns, so this test cannot
 // read a file produced by its own suite. A child process runs the probe.
-// multi covers both classes. single covers one class and the default path.
+// multi covers both classes. single covers one class with and without a path.
 // A directory JARIBU_DURATIONS_PATH writes there when the working directory
-// is somewhere else. JARIBU_DURATIONS=0 writes nothing. A skipped row has
+// is somewhere else. A blank path writes nothing. A skipped row has
 // outcome skipped and a null duration. nested runs inner runners, including
 // concurrent ones, and the file keeps only the outer rows.
 #endregion
@@ -36,7 +36,7 @@ namespace TestRunner_
     {
       using DurationsWorkspace durationsWorkspace = new();
       string path = Path.Combine(durationsWorkspace.Root, "durations.json");
-      CommandOutput commandOutput = await LaunchAsync("multi", path, optOut: false, workingDirectory: FindRepoRoot());
+      CommandOutput commandOutput = await LaunchAsync("multi", path, workingDirectory: FindRepoRoot());
       commandOutput.ExitCode.ShouldBe(0, commandOutput.Combined);
       File.Exists(path).ShouldBeTrue(commandOutput.Combined);
 
@@ -69,7 +69,7 @@ namespace TestRunner_
     {
       using DurationsWorkspace durationsWorkspace = new();
       string path = Path.Combine(durationsWorkspace.Root, "durations.json");
-      CommandOutput commandOutput = await LaunchAsync("nested", path, optOut: false, workingDirectory: FindRepoRoot());
+      CommandOutput commandOutput = await LaunchAsync("nested", path, workingDirectory: FindRepoRoot());
       commandOutput.ExitCode.ShouldBe(0, commandOutput.Combined);
       IReadOnlyList<DurationRow> records = SlowTestReport.Read(File.ReadAllText(path));
       records.Count.ShouldBe(3);
@@ -80,18 +80,14 @@ namespace TestRunner_
     }
 
     [KnownTautology("child process asserts the durations file")]
-    public static async Task SingleFile_Should_WriteTheDefaultPathForThatClassOnly()
+    public static async Task SingleFile_Should_WriteNothingWithoutAPath()
     {
       using DurationsWorkspace durationsWorkspace = new();
       string directory = durationsWorkspace.Root;
-      CommandOutput commandOutput = await LaunchAsync("single", durationsPath: null, optOut: false, directory);
+      CommandOutput commandOutput = await LaunchAsync("single", durationsPath: null, directory);
       commandOutput.ExitCode.ShouldBe(0, commandOutput.Combined);
-      string[] files = Directory.GetFiles(Path.Combine(directory, "artifacts", "jaribu"), "durations-*.json");
-      files.Length.ShouldBe(1, commandOutput.Combined);
-      IReadOnlyList<DurationRow> records = SlowTestReport.Read(File.ReadAllText(files[0]));
-      records.Count.ShouldBe(4);
-      records.ShouldNotContain(durationRow => durationRow.Method == "Should_AlsoPass");
-      One(records, "Should_Skip", caseIndex: null).DurationMilliseconds.ShouldBeNull();
+      Directory.Exists(Path.Combine(directory, "artifacts")).ShouldBeFalse(commandOutput.Combined);
+      Directory.GetFiles(directory, "*.json", SearchOption.AllDirectories).ShouldBeEmpty();
     }
 
     [KnownTautology("child process asserts the durations file")]
@@ -104,7 +100,6 @@ namespace TestRunner_
       CommandOutput commandOutput = await LaunchAsync(
         "single",
         anchor + Path.DirectorySeparatorChar,
-        optOut: false,
         workingDirectory);
       commandOutput.ExitCode.ShouldBe(0, commandOutput.Combined);
       string[] files = Directory.GetFiles(anchor, "durations-*.json");
@@ -114,13 +109,16 @@ namespace TestRunner_
     }
 
     [KnownTautology("child process asserts the durations file")]
-    public static async Task OptOut_Should_WriteNothing()
+    public static async Task ExcludeTag_Should_OmitFilteredCases()
     {
       using DurationsWorkspace durationsWorkspace = new();
       string path = Path.Combine(durationsWorkspace.Root, "durations.json");
-      CommandOutput commandOutput = await LaunchAsync("multi", path, optOut: true, workingDirectory: FindRepoRoot());
+      CommandOutput commandOutput = await LaunchAsync("multi", path, FindRepoRoot(), excludeTag: "Fast");
       commandOutput.ExitCode.ShouldBe(0, commandOutput.Combined);
-      File.Exists(path).ShouldBeFalse(commandOutput.Combined);
+      IReadOnlyList<DurationRow> records = SlowTestReport.Read(File.ReadAllText(path));
+      records.Count.ShouldBe(5);
+      records.ShouldNotContain(durationRow => durationRow.Method == "Should_Pass");
+      One(records, "Should_Skip", caseIndex: null).Outcome.ShouldBe("skipped");
     }
 
     private static DurationRow One(IReadOnlyList<DurationRow> records, string method, int? caseIndex)
@@ -131,8 +129,8 @@ namespace TestRunner_
     private static Task<CommandOutput> LaunchAsync(
       string mode,
       string? durationsPath,
-      bool optOut,
-      string workingDirectory)
+      string workingDirectory,
+      string excludeTag = "")
     {
       string root = FindRepoRoot();
       string probe = Path.Combine(
@@ -147,8 +145,7 @@ namespace TestRunner_
         .WithArguments("run", probe, "--", mode)
         .WithWorkingDirectory(workingDirectory)
         .WithEnvironmentVariable("JARIBU_FILTER_TAG", string.Empty)
-        .WithEnvironmentVariable("JARIBU_EXCLUDE_TAG", string.Empty)
-        .WithEnvironmentVariable("JARIBU_DURATIONS", optOut ? "0" : string.Empty)
+        .WithEnvironmentVariable("JARIBU_EXCLUDE_TAG", excludeTag)
         .WithEnvironmentVariable("JARIBU_DURATIONS_PATH", durationsPath ?? string.Empty)
         .WithNoValidation()
         .WithTimeout(TimeSpan.FromMinutes(3))

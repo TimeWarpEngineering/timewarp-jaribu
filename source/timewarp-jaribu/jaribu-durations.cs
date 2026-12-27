@@ -11,27 +11,22 @@ namespace TimeWarp.Jaribu;
 // recorded. A runner call from inside a test, including one started on another
 // thread, does not join the outer file or write one of its own. Those flows
 // share the session object, so rows are appended under its lock.
-// A skipped case stores outcome skipped and a null duration. JARIBU_DURATIONS=0
-// skips the write. JARIBU_DURATIONS_PATH replaces the file. An existing directory,
-// or a path that ends with a separator, receives durations-<utc>.json. Otherwise
-// the default path is artifacts/jaribu/durations-<utc>.json relative to the process
-// working directory. A write failure is traced and does not fail the run.
+// JARIBU_DURATIONS_PATH opts the outer run into collection. An existing directory
+// or a path ending with a separator receives durations-<utc>.json. A skipped case
+// has a null duration. A write failure is traced and does not fail the run.
 #endregion
 
 internal static class JaribuDurations
 {
-  internal const string OptOutVariable = "JARIBU_DURATIONS";
-  internal const string PathVariable = "JARIBU_DURATIONS_PATH";
-  internal const string DirectoryName = "artifacts/jaribu";
-
   private static readonly AsyncLocal<Session?> CurrentAsyncLocal = new();
   private static readonly AsyncLocal<int> ClassDepthAsyncLocal = new();
 
   internal static void BeginOuter()
   {
-    if (CurrentAsyncLocal.Value is null)
+    string? path = Environment.GetEnvironmentVariable("JARIBU_DURATIONS_PATH");
+    if (!string.IsNullOrWhiteSpace(path))
     {
-      CurrentAsyncLocal.Value = new Session();
+      CurrentAsyncLocal.Value = new Session(path);
     }
   }
 
@@ -39,7 +34,7 @@ internal static class JaribuDurations
   {
     Session? session = CurrentAsyncLocal.Value;
     CurrentAsyncLocal.Value = null;
-    if (session is null || OptOut())
+    if (session is null)
     {
       return;
     }
@@ -57,7 +52,7 @@ internal static class JaribuDurations
 
     try
     {
-      Write(records);
+      Write(session.OutputPath, records);
     }
     catch (ArgumentException argumentException)
     {
@@ -79,8 +74,12 @@ internal static class JaribuDurations
 
   internal static void EnterClass()
   {
-    Session session = CurrentAsyncLocal.Value ?? new Session();
-    CurrentAsyncLocal.Value = session;
+    Session? session = CurrentAsyncLocal.Value;
+    if (session is null)
+    {
+      return;
+    }
+
     ClassDepthAsyncLocal.Value++;
     lock (session.Gate)
     {
@@ -144,15 +143,14 @@ internal static class JaribuDurations
       duration);
   }
 
-  private static bool OptOut()
+  private static void Write(string outputPath, List<Row> rows)
   {
-    string? value = Environment.GetEnvironmentVariable(OptOutVariable);
-    return value is not null && value.Trim().Equals("0", StringComparison.Ordinal);
-  }
+    string path = Path.GetFullPath(outputPath);
+    if (Path.EndsInDirectorySeparator(outputPath) || Directory.Exists(path))
+    {
+      path = UniqueFile(path);
+    }
 
-  private static void Write(List<Row> rows)
-  {
-    string path = ResolvePath();
     string? directory = Path.GetDirectoryName(path);
     if (!string.IsNullOrEmpty(directory))
     {
@@ -216,33 +214,6 @@ internal static class JaribuDurations
     }
 
     File.WriteAllBytes(path, memoryStream.ToArray());
-  }
-
-  private static string ResolvePath()
-  {
-    string? overridePath = Environment.GetEnvironmentVariable(PathVariable);
-    if (!string.IsNullOrWhiteSpace(overridePath))
-    {
-      if (IsDirectoryOverride(overridePath))
-      {
-        return UniqueFile(Path.GetFullPath(overridePath));
-      }
-
-      return Path.GetFullPath(overridePath);
-    }
-
-    return UniqueFile(Path.Combine("artifacts", "jaribu"));
-  }
-
-  private static bool IsDirectoryOverride(string overridePath)
-  {
-    char last = overridePath[^1];
-    if (last == Path.DirectorySeparatorChar || last == Path.AltDirectorySeparatorChar)
-    {
-      return true;
-    }
-
-    return Directory.Exists(overridePath);
   }
 
   private static string UniqueFile(string directory)
@@ -319,8 +290,10 @@ internal static class JaribuDurations
       exception.Message);
   }
 
-  private sealed class Session
+  private sealed class Session(string outputPath)
   {
+    public string OutputPath { get; } = outputPath;
+
     public object Gate { get; } = new();
 
     public bool SawClass { get; set; }
