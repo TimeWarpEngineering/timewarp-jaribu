@@ -15,7 +15,7 @@
 //
 // SkipExceptionsFixture is not registered. SkipExceptions_Given_ drives it with RunTestsAsync.
 // A synchronous Task method proves TargetInvocationException is unwrapped to the inner exception.
-// An async method's awaited exception is Failed, the same as a synchronous throw.
+// A runtime skip carries no tautology finding, whether thrown synchronously or after await.
 #endregion
 
 #if !JARIBU_MULTI
@@ -62,11 +62,16 @@ namespace TestRunner_
     }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.Skip))]
-    public static async Task RuntimeSkip_Should_EndTheBodyAndReportTheReason()
+    [Input(false)]
+    [Input(true)]
+    public static async Task RuntimeSkip_Should_EndTheBodyAndReportTheReason(bool prove)
     {
       RuntimeSkipFixture.Cleanups = 0;
       SkipExceptionsCollectingSink skipExceptionsCollectingSink = new();
-      TestRunStats testRunStats = await TestRunner.RunTestsAsync<RuntimeSkipFixture>(skipExceptionsCollectingSink);
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<RuntimeSkipFixture>(
+        skipExceptionsCollectingSink, tautology: new TautologyOptions(Prove: prove, Strict: prove));
+
+      testRunStats.TautologyFindings.Count.ShouldBe(0);
 
       testRunStats.SkippedCount.ShouldBe(2);
       testRunStats.PassedCount.ShouldBe(0);
@@ -77,6 +82,7 @@ namespace TestRunner_
       foreach (TestNodeInfo testNodeInfo in skipExceptionsCollectingSink.Results)
       {
         testNodeInfo.State.ShouldBe(TestNodeState.Skipped);
+        testNodeInfo.Tautology.ShouldBeNull();
         testNodeInfo.Message.ShouldBe(testNodeInfo.DisplayName);
         testNodeInfo.Exception.ShouldBeNull();
       }

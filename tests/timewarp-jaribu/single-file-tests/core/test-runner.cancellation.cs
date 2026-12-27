@@ -199,11 +199,13 @@ namespace TestRunner_
     }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
-    public static async Task CleanUp_Should_CancelAPassingBody()
+    [Input(false)]
+    [Input(true)]
+    public static async Task CleanUp_Should_CancelAPassingOrSkippedBody(bool skip)
     {
       CancellationCollectingSink cancellationCollectingSink = new();
       (CancellationTokenSource cancellationTokenSource, TaskCompletionSource taskCompletionSource) = Hold.Reset();
-      CleanUpHoldFixture.Bind(cancellationTokenSource, taskCompletionSource);
+      CleanUpHoldFixture.Bind(cancellationTokenSource, taskCompletionSource, skip);
       try
       {
         Task<TestRunStats> run = TestRunner.RunTestsAsync<CleanUpHoldFixture>(
@@ -214,7 +216,9 @@ namespace TestRunner_
         testRunStats.Success.ShouldBeFalse();
         cancellationCollectingSink.Results.Single().State.ShouldBe(TestNodeState.Cancelled);
         CleanUpHoldFixture.Body.ShouldBe(1);
-        CleanUpHoldFixture.CleanUpFinished.ShouldBe(0);
+        testRunStats.FailedCount.ShouldBe(1);
+        testRunStats.SkippedCount.ShouldBe(0);
+        taskCompletionSource.Task.IsCompleted.ShouldBeFalse();
       }
       finally
       {
