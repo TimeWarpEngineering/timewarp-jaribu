@@ -15,11 +15,18 @@ Delete build, release, and style settings that are redundant or do nothing.
 - Delete `RepositoryName`, `BenchmarksDirectory`, and `ToolsDirectory` from `msbuild/repository.props`.
 - Pin `dotnet-coverage` at the version of the matching library.
 - Check each place against snapshot b64f65aa9. Change only what this card names. Stop before a release.
+- M1. Remove the clean step from both workflow descriptions, document the shared NuGet check and quote the tag refusal exactly.
 
 ## Session
 
 2026-12-27. The empty finding sections on the card refer to the tables in task 094's build-release boundary report.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T06:31:59Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session c41c6706-406a-4632-8596-bf09b5b82c1c, max-turns 120, artifacts verdict.json — 2026-12-27T06:34:09Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T06:35:54Z
+
+## Review
+
+- Round 1: Blocked — open M1
 
 ## Notes
 
@@ -33,6 +40,8 @@ Delete build, release, and style settings that are redundant or do nothing.
 
 Removed the ineffective clean steps from Release builds and CI. Only a release event selects package promotion, and the workflow uses DevCli for tag and version checks and .NET for attribute decoding. Removed inactive and duplicate style settings and unused paths, shortened the samples command, and pinned dotnet-coverage to 18.12.0.
 
+Round 1 M1 addressed. The release guide and agent.md now omit the removed clean step. The guide documents how DevCli handles HTTP 404 and quotes its tag mismatch message.
+
 ### How to validate
 
 - Smoke — `dotnet run --file tools/dev-cli/dev.cs -- self-install` succeeded. Inspect `./bin/dev --capabilities` and run `./bin/dev verify-samples`.
@@ -42,3 +51,10 @@ Removed the ineffective clean steps from Release builds and CI. Only a release e
   - `core/release-gate.decisions.cs` passed 3 of 3.
   - `mtp/mtp-review-cleanups.cs` passed 10 of 10.
 - `ganda repo audit --fix` passed 50 checks with zero failures. The written-paths advisory lists unchanged patterns `_Imports.cs`, `*.g.cs`, and `**/bench-probe.g.cs` in .editorconfig.
+
+#### Round 1 fix
+
+- Smoke — compare the two workflow descriptions with `workflow-command.cs` and the release guide with DevCli's version and tag checks.
+- Expect — CI builds without cleaning first. HTTP 404 allows first publication, other lookup failures stop promotion, and the refusal includes the expected tag and props path.
+- `./bin/dev build` passed. No test files changed or were named in M1.
+- `ganda repo audit --fix` passed all 50 checks with the same written-paths warning.
