@@ -18,7 +18,7 @@
 ## Review
 
 - Round 1: Blocked — open M1, M2
-
+- Round 2: Done
 ## Notes
 
 Round 1 fix pass addressed M1 and M2. The diagnostics Design region lists all near-misses. The runner points there, and the guides, test plan, skill and CLI help explain both warnings. M3 remains marked wontfix.
@@ -40,4 +40,9 @@ Jaribu now warns when a base class declares tests that do not run on the selecte
 
 ### Review
 
-- Round 1 (effort 1, roster: general) at 407bead: 0 bugs, 2 suggestions open (M1, M2), 1 nit wontfix (M3, constructed trigger). Runner behavior matches the task; the restatement is not a misread. Disposition pending a fix pass for the stale Design regions and docs. Files: `review/review-framework.md`, `review/round-1/`.
+- Round 1 (effort 1, roster: general) at 407bead: 0 bugs, 2 suggestions open (M1, M2), 1 nit wontfix (M3, constructed trigger). Runner behavior matches the task; the restatement is not a misread. Files: `review/review-framework.md`, `review/round-1/`.
+- Round 2 (effort 1, roster: general) at 5c28f7c: M1 and M2 fixed, 1 new nit wontfix (M4, wording of one comment in `test-runner.hooks.cs`). Files: `review/round-2/`.
+- Final counts: 0 open. Suggestions: 2 fixed. Nits: 2 wontfix (M3, M4).
+- Disposition: accepted-exceptions.
+  - M3: a base test re-declared with `new` on the derived class still warns. No org repo has that setup.
+  - M4: the hooks Design region says "near-miss hook" for an invalid hook signature, which the docs now call an invalid hook signature. Comment wording only, so it does not hold the walk.
