@@ -13,6 +13,7 @@ Run Jaribu's analyzer on its own tests, and detect a missing test file
 ## Session
 
 - Task 107, implement oracle in the claimed worktree.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T04:24:13Z
 
 ## Notes
 
