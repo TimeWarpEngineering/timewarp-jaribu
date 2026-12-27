@@ -4,6 +4,7 @@
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T07:36:48Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 6d1b7073-4d0a-4c14-a340-21305a190788, max-turns 80, artifacts verdict.json — 2026-12-27T07:39:00Z
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T07:46:50Z
+- Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T07:58:12Z
 
 ## Goal (implementer restatement)
 
@@ -20,6 +21,7 @@
 - M2 Remove the preliminary Release build and keep both packs and consumer assertions.
 - M3 Describe dotnet pack in the release guide.
 - M4 Remove both redundant source opt-outs and keep IsPackable=false.
+- Fix NETSDK1004 for timewarp-jaribu-instrument on Ubuntu and macOS when tests run before pack.
 
 ## Review
 
@@ -33,7 +35,7 @@
 
 ## Results
 
-Ordinary builds no longer generate NuGet packages. The CI pack step runs dotnet pack with test access disabled for each Release package. The transitive consumer test packs both projects directly into its isolated feed. The workflow verified both packages and ran the consumer smoke test.
+Ordinary builds no longer generate NuGet packages. The CI pack step runs dotnet pack with test access disabled for each Release package. The transitive consumer test packs both projects directly into its isolated feed. The workflow verified both packages and ran the consumer smoke test. Instrumented fixtures now restore their build tool through a private project reference and use its resolved output path, so tests can run before pack even in isolated coverage builds.
 
 ### How to validate
 
@@ -52,6 +54,14 @@ Ordinary builds no longer generate NuGet packages. The CI pack step runs dotnet 
 - `./bin/dev test tests/timewarp-jaribu/single-file-tests/mtp/testing-platform-props.transitive-consumer.cs` — 1 passed without a preliminary build.
 - Smoke — `GITHUB_EVENT_NAME=push JARIBU_FILTER_TAG=Output ./bin/dev workflow --pack` passed without the forced rebuild.
 - Expect — The package gate accepted exactly TimeWarp.Jaribu and TimeWarp.Jaribu.TestingPlatform 1.0.0-beta.28 with no test grants. The consumer check passed.
+- `ganda repo audit --fix` — 50 passed, 0 failed, 1 written-paths warning for three unmatched paths.
+
+#### Fix pass 3
+
+- Smoke — `./bin/dev build` passed.
+- `ArtifactsPath="$PWD/artifacts/fix117/isolated" ./bin/dev test tests/timewarp-jaribu/single-file-tests/core/test-runner.tautology.cs` — 22 passed.
+- Expect — The fresh artifacts directory contained both `obj/timewarp-jaribu-instrument/project.assets.json` and `bin/timewarp-jaribu-instrument/debug/timewarp-jaribu-instrument.dll` before pack.
+- `tests/timewarp-jaribu/multi-file-runners/ci-runner/run-ci-tests.cs` has no `#if !JARIBU_MULTI` guard. CI runs this aggregate runner.
 - `ganda repo audit --fix` — 50 passed, 0 failed, 1 written-paths warning for three unmatched paths.
 
 ### Review
