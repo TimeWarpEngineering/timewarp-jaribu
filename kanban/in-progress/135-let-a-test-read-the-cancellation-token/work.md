@@ -19,7 +19,7 @@
 ## Review
 
 - Round 1: Blocked — open M2
-
+- Round 2: Done
 ## Notes
 
 The fixture moved to line 213 and the cooperative cancellation advice to line 193. The advice still applies. The runner still reports a parameter count error for an optional token argument. Timed bodies use the existing timeout decision, which charges synchronous work when it returns.
@@ -46,3 +46,10 @@ Round 1 M2 smoke — check the Timeout bullet in the readme and the fixture clea
 - `./bin/dev build` passed on the documentation fix.
 - `./bin/dev test tests/timewarp-jaribu/single-file-tests/core/test-runner.session-fixture.cs` passed all 27 tests, including the four non-standalone files included by the runfile. M1 remains marked wontfix. These tests do not cover a method timing out during shared fixture creation.
 - `ganda repo audit --fix` passed all 50 checks on the documentation fix with the same written-paths warning.
+
+### Review disposition
+
+- Rounds: 2, effort 1, roster general. Outcome: accepted-exceptions, 0 open.
+- M2 (suggestion): fixed in b488db0. The readme and the skill name `TestRunner.AmbientCancellationToken`, both signals and the unsupported parameter.
+- M1 (nit): wontfix, constructed trigger. A method timeout cancels a session fixture creation started in that body. No timed body that calls `GetAsync` was found in the org.
+- Records: `review/review-framework.md`, `review/round-1/`, `review/round-2/`.
