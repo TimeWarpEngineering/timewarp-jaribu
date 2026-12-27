@@ -64,11 +64,12 @@ Each coverage manifest probe now puts its fake dotnet in its own disposable work
 
 ### Review disposition
 
-- Two rounds so far, effort 1, `general` reviewer. Files are under `review/`.
-- M1 (bug) and M2 (suggestion) are fixed.
-- M3 (suggestion) addressed. Removed the parent target. The CI target matches the blob in origin/master at d22a9ef. Both runners passed on the task branch without merging master.
+- Disposition: `clean`. Three rounds, effort 1, `general` reviewer. Files are under `review/` (`review-framework.md`, `round-3/merged.md`).
+- Final counts: 1 bug fixed (M1), 2 suggestions fixed (M2, M3), 0 open, 0 wontfix.
+- M3: removed the parent target. The CI target matches the blob in origin/master at d22a9ef. Both runners passed on the task branch without merging master.
 
 ## Review
 
 - Round 1: Blocked — open M1, M2
 - Round 2: Blocked — open M3
+- Round 3: Done
