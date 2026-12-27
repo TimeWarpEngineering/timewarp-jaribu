@@ -71,4 +71,4 @@ Tree paths use `/Assembly/Namespace/Type/Method`.
 
 `<Version>` lives in `source/Directory.Build.props`. The root `Directory.Build.props` sets `TargetFramework` to `net11.0` and turns analyzers on. It does not set the package version.
 
-The library package references Shouldly, TimeWarp.Terminal, TimeWarp.Amuru, and OpenTelemetry. `TerminalSink` and `TestHelpers` write through TimeWarp.Terminal. Test authors call Shouldly. TimeWarp.Amuru is on the package graph for runfiles that shell out. OpenTelemetry exports test spans only when the OTLP endpoint is set.
+The library package references TimeWarp.Terminal, TimeWarp.Amuru, and OpenTelemetry. `TerminalSink` and `TestHelpers` write through TimeWarp.Terminal. Tests that use Shouldly reference it directly. TimeWarp.Amuru is on the package graph for runfiles that shell out. OpenTelemetry exports test spans only when the OTLP endpoint is set.

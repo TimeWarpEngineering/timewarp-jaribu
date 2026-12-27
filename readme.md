@@ -15,7 +15,7 @@ Jaribu (Swahili: test/trial) provides a convention-based TestRunner pattern that
 - **Tautology checks**: The package analyzer flags empty tests, missing assertions, self-comparisons and assertions on local literals. See [documentation/tautology.md](documentation/tautology.md).
 - **Parameterized Tests**: Easy data-driven testing.
 - **Tag Filtering**: Run specific test groups.
-- **Small dependency set**: Shouldly for assertions, TimeWarp.Terminal for console output, and TimeWarp.Amuru on the package graph for runfiles that shell out.
+- **Small dependency set**: Jaribu uses TimeWarp.Terminal for console output, TimeWarp.Amuru for runfiles that shell out, and OpenTelemetry for tracing. If you use Shouldly assertions, reference Shouldly directly in your test project or runfile.
 - **Per-test traces**: One span per class and per test case, exported when `OTEL_EXPORTER_OTLP_ENDPOINT` is set. See [documentation/telemetry.md](documentation/telemetry.md).
 - **Slow-test report**: Set `JARIBU_DURATIONS_PATH=artifacts/jaribu/` from the repository root to record case timings. `dev slow-tests` ranks the newest file under the repository root. The report is the input to deciding a PR-gate tag. Hand-tagging a test `slow` without this report is not the convention.
 - **Visual Studio Test Explorer integration** (M.T.P. Mode)
@@ -80,6 +80,7 @@ Create a single-file test script (e.g., `my-tests.cs`):
 ```csharp
 #!/usr/bin/env -S dotnet --
 #:package TimeWarp.Jaribu@1.0.0-beta.17
+#:package Shouldly@4.3.0
 
 using Shouldly;
 using TimeWarp.Jaribu;
@@ -327,6 +328,7 @@ Create a test project with the TestingPlatform package:
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="TimeWarp.Jaribu.TestingPlatform" Version="1.0.0-beta.17" />
+    <PackageReference Include="Shouldly" Version="4.3.0" />
   </ItemGroup>
 </Project>
 ```
