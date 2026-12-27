@@ -288,7 +288,7 @@ dotnet tool install dotnet-coverage
 
 `dotnet new tool-manifest` writes `dotnet-tools.json` in the current directory. A manifest at `.config/dotnet-tools.json` is also accepted. The search walks parent directories until a manifest whose `isRoot` is true. A manifest found by walking up from the working directory leaves that directory unchanged. When the manifest is found from the runner file and the working directory is outside that tree, the relaunch uses the manifest's directory so `dotnet tool run` can see it. The coverage output, the settings file, and the runner path are absolute.
 
-`RunAllTests(string?, bool, bool, ITerminal?, CancellationToken)` is the 1.0.0-beta.15 signature. It forwards to the overload that accepts `RunfileCoverageOptions`. A host started as `dotnet app.dll` relaunches `dotnet app.dll` plus the original arguments.
+A host started as `dotnet app.dll` relaunches `dotnet app.dll` plus the original arguments.
 
 Upload the report from GitHub Actions. `path: artifacts/coverage` includes the default file and any subdirectory a runner uses for a second report:
 

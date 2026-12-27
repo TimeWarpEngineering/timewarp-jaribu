@@ -4,6 +4,11 @@ namespace TimeWarp.Jaribu;
 // Lists test methods and reported cases, and applies an optional per-case predicate.
 #endregion
 
+#region Design
+// DiscoverTestCases reads JARIBU_FILTER_TAG and JARIBU_EXCLUDE_TAG when the
+// matching arguments are null and the run depth is 0. Inside a run, null stays off.
+#endregion
+
 public static partial class TestRunner
 {
   public static IEnumerable<MethodInfo> DiscoverTests([global::TimeWarp.Jaribu.TypeStemIdentifier("Shipped name")] Type testClass)
@@ -17,7 +22,7 @@ public static partial class TestRunner
         methodInfo.IsStatic &&
         methodInfo.ReturnType == typeof(Task) &&
         !methodInfo.IsGenericMethodDefinition &&
-        methodInfo.Name is not "CleanUp" and not "Setup" and not "SetupOnce" and not "CleanUpOnce");
+        !IsHookName(methodInfo.Name));
   }
 
   public static IEnumerable<ReportedTestCase> DiscoverTestCases(
@@ -30,15 +35,19 @@ public static partial class TestRunner
     string? excludeTag = null,
     IEnumerable<string>? excludeTags = null)
   {
-    return TestCaseIdentity.DiscoverTestCases(
-      testClass,
+    ArgumentNullException.ThrowIfNull(testClass);
+    TagSelection tagSelection = TestFilter.Resolve(
       filterTag,
-      methodNameContains,
-      methodPredicate,
-      casePredicate,
       filterTags,
       excludeTag,
-      excludeTags);
+      excludeTags,
+      ActiveRunDepth);
+    return TestFilter.SelectReportedCases(
+      testClass,
+      tagSelection,
+      methodNameContains,
+      methodPredicate,
+      casePredicate);
   }
 
   private static List<ReportedTestCase> SelectCases(

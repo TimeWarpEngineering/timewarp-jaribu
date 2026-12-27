@@ -130,14 +130,9 @@ public static partial class SessionFixture
 
     CreationOrder.Clear();
 
-    foreach (KeyValuePair<Type, FixtureEntry> keyValuePair in Registry)
+    foreach (FixtureEntry fixtureEntry in Registry.Values)
     {
-      keyValuePair.Value.Exception = null;
-      if (keyValuePair.Value.Instance is IAsyncDisposable asyncDisposable)
-      {
-        toDispose.Add((keyValuePair.Key, asyncDisposable));
-        keyValuePair.Value.Instance = null;
-      }
+      fixtureEntry.Exception = null;
     }
 
     return toDispose;

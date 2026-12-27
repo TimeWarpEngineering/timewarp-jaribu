@@ -246,11 +246,6 @@ public static partial class SessionFixture
         }
       }
 
-      foreach (FixtureEntry fixtureEntry in Registry.Values)
-      {
-        fixtureEntry.Exception = null;
-      }
-
       Registry.Clear();
       CreationOrder.Clear();
       HostDepth = 0;

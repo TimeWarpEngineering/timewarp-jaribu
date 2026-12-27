@@ -77,7 +77,6 @@ TestRunner.RunTestsAsync(sink)
 
 **TestHelpers** ([source/timewarp-jaribu/test-helpers.cs](source/timewarp-jaribu/test-helpers.cs))
 - FormatTestName: Converts PascalCase to readable format
-- TestPassed/TestFailed: Formatted status lines written to the supplied ITerminal
 - Uses Regex source generator for performance
 
 ### Test Attributes

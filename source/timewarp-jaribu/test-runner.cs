@@ -110,8 +110,7 @@ namespace TimeWarp.Jaribu;
 //   the child exit code. JARIBU_COVERAGE_ACTIVE=1 marks the child. The coverage
 //   profiler GUID also counts as already instrumented. The settings file includes
 //   sources under the consuming repository and excludes Tests, Jaribu, and MSBuild
-//   assemblies. The 1.0.0-beta.15 signature (token, no coverage argument) forwards
-//   to that overload. The Cobertura file is artifacts/coverage/coverage.cobertura.xml
+//   assemblies. The Cobertura file is artifacts/coverage/coverage.cobertura.xml
 //   unless the caller overrides the directory.
 //
 // Backward compatibility:

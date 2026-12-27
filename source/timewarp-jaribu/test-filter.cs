@@ -65,17 +65,6 @@ internal static class TestFilter
     return new TagSelection(include, exclude);
   }
 
-  public static TagSelection IncludeOnly(string? filterTag)
-  {
-    string? tag = Normalize(filterTag);
-    if (tag is null)
-    {
-      return TagSelection.NoneTagSelection;
-    }
-
-    return new TagSelection([tag], []);
-  }
-
   public static string? ClassSkipReason(Type type, TagSelection tagSelection)
   {
     ArgumentNullException.ThrowIfNull(type);
@@ -115,12 +104,6 @@ internal static class TestFilter
     }
 
     return null;
-  }
-
-  public static string TagMissMessage(string filterTag)
-  {
-    ArgumentException.ThrowIfNullOrEmpty(filterTag);
-    return TagMissMessage((IReadOnlyList<string>)[filterTag]);
   }
 
   public static string TagMissMessage(IReadOnlyList<string> filterTags)
@@ -365,8 +348,6 @@ internal static class TestFilter
 
 internal readonly struct TagSelection
 {
-  public static TagSelection NoneTagSelection { get; } = new([], []);
-
   public TagSelection(IReadOnlyList<string> include, IReadOnlyList<string> exclude)
   {
     ArgumentNullException.ThrowIfNull(include);
