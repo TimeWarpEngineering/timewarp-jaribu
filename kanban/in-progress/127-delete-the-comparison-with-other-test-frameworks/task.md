@@ -61,3 +61,13 @@ The repository review found the problems below. This task fixes them together.
 ## Notes
 
 Steven asked on 2026-12-26 to file the recommendations of the finished repository reviews, with the suggested answers, and to start them. This card is recommendation T38 of the repository review in task 094. The evidence is in `repo-review/boundaries/` there, and the final wording in `repo-review/disposition.md`.
+
+## Resume note
+
+2026-12-27
+
+```text
+Resume note from the coordinator (CodeAlta session), 2026-12-27.
+The blocker is already solved on master. origin/master of this repository now builds with TimeWarp.Amuru 3.0.0-beta.19, TimeWarp.Nuru.DevCli 4.0.0-beta.31 and TimeWarp.SourceGenerators 1.0.0-beta.24, with the needed edits for `WithFile`, the `Download` signature and TW0007 (`.editorconfig`: `severity = none` in the place of `excluded_files`).
+Merge origin/master into this branch. In the conflicts take master's version of the package pins, the CLI code and the `.editorconfig`, and keep only this card's own change on top: the deleted framework comparison, and the package entries that only it used. Do not solve the package update a second time. Then run the build, the tests and the audit, remove the `## Blocked` section, commit, and go on.
+```

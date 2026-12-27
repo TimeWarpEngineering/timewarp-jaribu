@@ -31,7 +31,3 @@ Removed the cross-framework hosts, command, report writer, comparison-only packa
 - Run `dotnet artifacts/benchmarks/startup/head/jaribu-in-process.dll --metric <name>` for startup, volume-1k, volume-10k, parameterized, async-1k and fixtures. Expect one positive ns= value each. All six passed. Missing arguments and an unknown name both exited 1 as expected.
 - `ganda repo audit --fix` failed verify-build after package-pin-currency updated the TimeWarp packages. The build and smoke results above precede those upgrades. The audit reported 49 passes, one failure and two warnings.
 - The upgraded TimeWarp.Nuru.DevCli 4.0.0-beta.31 shared jaribu-dev-test-runner.cs:77 and ci-test-suite.cs:76 call DotNetRunBuilder.WithFile, unavailable with Amuru.Tools 3.0.0-beta.19 (CS1061). Release-promotion.cs:116 passes a string where Download expects a long (CS1503). TW0007 also rejects file-level imports in release-gate.cs, slow-tests-report.cs and slow-tests-signoz.cs. Resume after the shared package compatibility and CLI migration are resolved, then repeat validation with the updated pins.
-
-## Blocked
-
-2026-12-27: Resolve the audit-required Nuru.DevCli and Amuru.Tools incompatibility involving DotNetRunBuilder.WithFile, migrate the release command to the updated Download signature, and resolve TW0007 diagnostics in the CLI runfiles. Then rerun validation and push.
