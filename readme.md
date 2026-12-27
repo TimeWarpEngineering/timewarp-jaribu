@@ -80,6 +80,7 @@ Create a single-file test script (e.g., `my-tests.cs`):
 ```csharp
 #!/usr/bin/env -S dotnet --
 #:package TimeWarp.Jaribu@1.0.0-beta.17
+#:package Shouldly@4.3.0
 
 using Shouldly;
 using TimeWarp.Jaribu;
@@ -325,6 +326,7 @@ Create a test project with the TestingPlatform package:
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="TimeWarp.Jaribu.TestingPlatform" Version="1.0.0-beta.17" />
+    <PackageReference Include="Shouldly" Version="4.3.0" />
   </ItemGroup>
 </Project>
 ```

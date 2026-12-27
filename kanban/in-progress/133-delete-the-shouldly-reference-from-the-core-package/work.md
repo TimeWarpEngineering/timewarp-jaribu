@@ -17,6 +17,7 @@
 ## Review
 
 - Round 1: Blocked — open M1
+- M1 fix — Added direct Shouldly references to both README examples. No test files changed or were named in M1.
 
 ## Notes
 
@@ -24,15 +25,19 @@ The core reference remained at line 14. The dependency descriptions moved to REA
 
 ## Results
 
-Removed the unused Shouldly dependency from TimeWarp.Jaribu. The README and architecture guide now explain that tests using Shouldly must reference it directly. The restored core dependency graph contains no Shouldly package.
+Removed the unused Shouldly dependency from TimeWarp.Jaribu. The README and architecture guide now explain that tests using Shouldly must reference it directly. The runfile and TestingPlatform examples both declare Shouldly 4.3.0. The restored core dependency graph contains no Shouldly package.
 
 ### How to validate
 
 - Smoke — Run `./bin/dev build` and inspect the libraries in `source/timewarp-jaribu/obj/project.assets.json`.
 - Expect — The build succeeds, Shouldly is absent from the core graph, and tests using their own Shouldly reference pass.
 
+- Smoke — Compare the runfile package directive and the TestingPlatform project XML in the README with `Directory.Packages.props`.
+- Expect — Both examples reference the central Shouldly version directly.
+
 ### Gate results
 
-- `./bin/dev build` passed. A Python check of the restored libraries confirmed that no Shouldly package resolved.
+- `./bin/dev build` passed on implementation and the M1 fix. A Python check of the restored libraries confirmed that no Shouldly package resolved.
 - `./bin/dev test tests/timewarp-jaribu/single-file-tests/core/test-runner.discovery.cs` passed all 3 tests.
-- `ganda repo audit --fix` passed 50 checks with no failures and one advisory for three unmatched patterns in the unchanged `.editorconfig`.
+- `ganda repo audit --fix` passed with zero failures. Implementation had 50 passes and one advisory. The M1 pass had 49 passes and two advisories for three unmatched paths and the active task 134 worktree.
+- M1 — Python parsed the project XML and checked the runfile directive. Both match the central Shouldly version.
