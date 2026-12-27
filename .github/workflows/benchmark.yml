@@ -28,10 +28,9 @@ jobs:
         id: setup-dotnet
         uses: actions/setup-dotnet@v6
         with:
-          # Same 11.0.x preview channel as workflow.yml, until 11 GA.
+          # Install the newest released 11.0.x SDK, as in workflow.yml.
           # The next step pins global.json so the muxer selects that SDK.
           dotnet-version: '11.0.x'
-          dotnet-quality: 'preview'
 
       - name: Pin the benchmark SDK
         env:
