@@ -32,10 +32,9 @@ dotnet run tests/timewarp-jaribu/single-file-tests/core/test-runner.discovery.cs
 ```bash
 ./bin/dev benchmark list
 ./bin/dev benchmark run startup --base HEAD --samples 3 --warmup 1
-./bin/dev framework-compare --runs 1 --workloads startup --hosts jaribu-runfile --skip-in-process
 ```
 
-`benchmark run` prints one JSON verdict (`dev-benchmark/v1`). `framework-compare` writes a local cross-framework table and does not read a stored number. See `benchmarks/readme.md`.
+`benchmark run` prints one JSON verdict (`dev-benchmark/v1`). See `benchmarks/readme.md`.
 
 ## Architecture
 

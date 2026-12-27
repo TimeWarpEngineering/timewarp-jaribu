@@ -8,8 +8,7 @@
 // The runner owns the base-versus-head verdict, so this process does not compare
 // anything and does not read a stored number.
 //
-// A name that is not one of the six workloads exits 1. The manual BenchmarkDotNet
-// host is the entry point with no `--metric` argument.
+// A name that is not one of the six workloads exits 1.
 //
 // startup and fixtures warm up by a short wall-clock stretch, pause, then warm
 // up again, so the timed loop is not the first JIT of RunTestsAsync. The heavier
@@ -43,22 +42,21 @@ internal static class MetricSample
       return 1;
     }
 
-    JaribuRunnerBench jaribuRunnerBench = new();
     if (work.TimedWarmup)
     {
-      await WarmupAsync(jaribuRunnerBench, work.InvokeAsync, PromoteWarmup).ConfigureAwait(false);
+      await WarmupAsync(work.InvokeAsync, PromoteWarmup).ConfigureAwait(false);
       await Task.Delay(TierInstallPause).ConfigureAwait(false);
-      await WarmupAsync(jaribuRunnerBench, work.InvokeAsync, SteadyWarmup).ConfigureAwait(false);
+      await WarmupAsync(work.InvokeAsync, SteadyWarmup).ConfigureAwait(false);
     }
     else
     {
-      await work.InvokeAsync(jaribuRunnerBench).ConfigureAwait(false);
+      await work.InvokeAsync().ConfigureAwait(false);
     }
 
     long started = Stopwatch.GetTimestamp();
     for (int index = 0; index < work.Iterations; index++)
     {
-      await work.InvokeAsync(jaribuRunnerBench).ConfigureAwait(false);
+      await work.InvokeAsync().ConfigureAwait(false);
     }
 
     long elapsed = Stopwatch.GetTimestamp() - started;
@@ -69,28 +67,28 @@ internal static class MetricSample
 
   private static Work? Resolve(string name) => name switch
   {
-    "startup" => new Work(static jaribuRunnerBench => jaribuRunnerBench.Startup(), cases: 1, iterations: 300, timedWarmup: true),
-    "volume-1k" => new Work(static jaribuRunnerBench => jaribuRunnerBench.Volume1K(), cases: 1_000, iterations: 2, timedWarmup: false),
-    "volume-10k" => new Work(static jaribuRunnerBench => jaribuRunnerBench.Volume10K(), cases: 10_000, iterations: 1, timedWarmup: false),
-    "parameterized" => new Work(static jaribuRunnerBench => jaribuRunnerBench.Parameterized(), cases: 5_000, iterations: 2, timedWarmup: false),
-    "async-1k" => new Work(static jaribuRunnerBench => jaribuRunnerBench.Async1K(), cases: 1_000, iterations: 2, timedWarmup: false),
-    "fixtures" => new Work(static jaribuRunnerBench => jaribuRunnerBench.Fixtures(), cases: 1_000, iterations: 100, timedWarmup: true),
+    "startup" => new Work(JaribuRunnerBench.StartupAsync, cases: 1, iterations: 300, timedWarmup: true),
+    "volume-1k" => new Work(JaribuRunnerBench.Volume1KAsync, cases: 1_000, iterations: 2, timedWarmup: false),
+    "volume-10k" => new Work(JaribuRunnerBench.Volume10KAsync, cases: 10_000, iterations: 1, timedWarmup: false),
+    "parameterized" => new Work(JaribuRunnerBench.ParameterizedAsync, cases: 5_000, iterations: 2, timedWarmup: false),
+    "async-1k" => new Work(JaribuRunnerBench.Async1KAsync, cases: 1_000, iterations: 2, timedWarmup: false),
+    "fixtures" => new Work(JaribuRunnerBench.FixturesAsync, cases: 1_000, iterations: 100, timedWarmup: true),
     _ => null
   };
 
-  private static async Task WarmupAsync(JaribuRunnerBench jaribuRunnerBench, Func<JaribuRunnerBench, Task> invokeAsync, TimeSpan duration)
+  private static async Task WarmupAsync(Func<Task> invokeAsync, TimeSpan duration)
   {
     long ticks = (long)(duration.TotalSeconds * Stopwatch.Frequency);
     long started = Stopwatch.GetTimestamp();
     while (Stopwatch.GetTimestamp() - started < ticks)
     {
-      await invokeAsync(jaribuRunnerBench).ConfigureAwait(false);
+      await invokeAsync().ConfigureAwait(false);
     }
   }
 
   private sealed class Work
   {
-    public Work(Func<JaribuRunnerBench, Task> invokeAsync, int cases, int iterations, bool timedWarmup)
+    public Work(Func<Task> invokeAsync, int cases, int iterations, bool timedWarmup)
     {
       InvokeAsync = invokeAsync;
       Cases = cases;
@@ -98,7 +96,7 @@ internal static class MetricSample
       TimedWarmup = timedWarmup;
     }
 
-    public Func<JaribuRunnerBench, Task> InvokeAsync { get; }
+    public Func<Task> InvokeAsync { get; }
 
     public int Cases { get; }
 

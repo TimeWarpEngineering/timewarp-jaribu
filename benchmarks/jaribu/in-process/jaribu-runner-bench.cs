@@ -3,35 +3,26 @@
 #endregion
 
 #region Design
-// ShortRunJob keeps the baseline repeatable. The fixture benchmark opens one host
-// session so the session fixture is created once across the 100 classes, matching
+// The fixture benchmark opens one host session so the session fixture
+// is created once across the 100 classes, matching
 // RunAllTests. Other benchmarks time a single class. Counts come from the generator spec.
 #endregion
 
 namespace Jaribu.InProcess;
 
-[MemoryDiagnoser]
-[ShortRunJob]
-[JsonExporterAttribute.Full]
-public class JaribuRunnerBench
+internal static class JaribuRunnerBench
 {
-  [Benchmark]
-  public Task Startup() => RunAsync<StartupTests>(1);
+  internal static Task StartupAsync() => RunAsync<StartupTests>(1);
 
-  [Benchmark]
-  public Task Volume1K() => RunAsync<Volume1KTests>(1_000);
+  internal static Task Volume1KAsync() => RunAsync<Volume1KTests>(1_000);
 
-  [Benchmark]
-  public Task Volume10K() => RunAsync<Volume10KTests>(10_000);
+  internal static Task Volume10KAsync() => RunAsync<Volume10KTests>(10_000);
 
-  [Benchmark]
-  public Task Parameterized() => RunAsync<ParameterizedTests>(5_000);
+  internal static Task ParameterizedAsync() => RunAsync<ParameterizedTests>(5_000);
 
-  [Benchmark]
-  public Task Async1K() => RunAsync<Async1KTests>(1_000);
+  internal static Task Async1KAsync() => RunAsync<Async1KTests>(1_000);
 
-  [Benchmark]
-  public async Task Fixtures()
+  internal static async Task FixturesAsync()
   {
     TestSession testSession = TestRunner.BeginTestSession();
     await using System.Runtime.CompilerServices.ConfiguredAsyncDisposable configuredAsyncDisposable = testSession.ConfigureAwait(false);

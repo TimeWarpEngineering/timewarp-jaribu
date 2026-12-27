@@ -1,14 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <!-- Assembly name matches the project file. BenchmarkDotNet locates the csproj by that name. -->
     <BenchRepoRoot>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../../..'))</BenchRepoRoot>
     <BenchGenerator>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../../generator/generate-workloads.cs'))</BenchGenerator>
     <BenchGeneratedJaribu>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../../generated/jaribu'))</BenchGeneratedJaribu>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="BenchmarkDotNet" />
     <PackageReference Include="TimeWarp.Terminal" />
     <ProjectReference Include="../../../source/timewarp-jaribu/timewarp-jaribu.csproj" />
   </ItemGroup>
@@ -21,8 +19,7 @@
       WorkingDirectory="$(BenchRepoRoot)"
       EnvironmentVariables="DOTNET_NOLOGO=1;DOTNET_CLI_TELEMETRY_OPTOUT=1" />
     <ItemGroup>
-      <Compile Include="$(BenchGeneratedJaribu)/**/*.g.cs" Exclude="$(BenchGeneratedJaribu)/**/bench-probe.g.cs" />
-      <Compile Include="$(BenchGeneratedJaribu)/startup/bench-probe.g.cs" />
+      <Compile Include="$(BenchGeneratedJaribu)/**/*.g.cs" />
     </ItemGroup>
   </Target>
 </Project>

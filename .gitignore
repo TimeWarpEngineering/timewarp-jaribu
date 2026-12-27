@@ -66,9 +66,6 @@ nunit-*.xml
 [Rr]eleasePS/
 dlldata.c
 
-# Benchmark Results
-BenchmarkDotNet.Artifacts/
-
 # .NET Core
 project.lock.json
 project.fragment.lock.json
@@ -469,9 +466,6 @@ bin/dev.exe
 
 # Benchmark sources emitted by benchmarks/generator. The generator is the source of truth.
 benchmarks/generated/
-
-# Local framework-compare snapshots. dev benchmark run does not read them.
-benchmarks/results/
 
 # ganda task work walk state (signal logs, walk locks, walk holders) in origin-home
 /.timewarp/signals/

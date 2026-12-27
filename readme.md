@@ -632,7 +632,7 @@ The report is the input to deciding a PR-gate tag. Hand-tagging a test `slow` wi
 
 ## Documentation
 
-See the [architecture overview](documentation/architecture.md) for how the runner, sinks, and Microsoft.Testing.Platform adapter fit together. `./bin/dev benchmark list` names the in-process runner benchmarks. `./bin/dev benchmark run <name> --base <git-ref>` compares the working tree with that ref in one run and prints a JSON verdict. The cross-framework table is `./bin/dev framework-compare`. Details are in [benchmarks/readme.md](benchmarks/readme.md).
+See the [architecture overview](documentation/architecture.md) for how the runner, sinks, and Microsoft.Testing.Platform adapter fit together. `./bin/dev benchmark list` names the in-process runner benchmarks. `./bin/dev benchmark run <name> --base <git-ref>` compares the working tree with that ref in one run and prints a JSON verdict. Details are in [benchmarks/readme.md](benchmarks/readme.md).
 
 ## Building from Source
 

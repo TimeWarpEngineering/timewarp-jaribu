@@ -2,18 +2,7 @@
 // Names the six benchmark workloads and their case counts.
 #endregion
 
-#region Design
-// The generator and the results manifest share this list so a host cannot
-// grow a workload on its own. Case count is classes × methods, and × inputs
-// when the kind is parameterized.
-#endregion
-
-internal sealed record WorkloadSpec(string Id, string Kind, int Classes, int MethodsPerClass, int Inputs)
-{
-  internal int Cases => Kind == WorkloadKind.Parameterized
-    ? Classes * MethodsPerClass * Inputs
-    : Classes * MethodsPerClass;
-}
+internal sealed record WorkloadSpec(string Id, string Kind, int Classes, int MethodsPerClass, int Inputs);
 
 internal static class WorkloadKind
 {
@@ -26,8 +15,6 @@ internal static class WorkloadKind
 
 internal static class WorkloadCatalog
 {
-  internal const string SpecId = "040-1";
-
   internal static readonly WorkloadSpec[] All =
   [
     new("startup", WorkloadKind.Startup, 1, 1, 0),
