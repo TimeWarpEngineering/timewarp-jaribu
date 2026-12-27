@@ -27,7 +27,7 @@ Delete runner members that nothing calls (RR-runner-10).
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3
-
+- Round 2: Done
 ## Notes
 
 The repository search confirmed the caller relationships in RR-runner-10. SessionFixture stores the instance and adds its type to CreationOrder under RegistryLock. End-of-session cleanup still clears cached failures on retained entries. Clear drops the registry after checking for live instances.
@@ -39,10 +39,12 @@ Removed the beta.15 RunAllTests overload, unused status helpers and their two te
 ### Review
 
 - Round 1, effort 1, roster `general`, commit b06daf63a: 3 open suggestions, 0 bugs, 0 nits. Fix pass 2 addressed all three suggestions.
-- M1: the Design region in `source/timewarp-jaribu/test-runner.cs` still describes the deleted beta.15 signature.
-- M2: `readme.md` and `skills/tw-jaribu/SKILL.md` still document that signature.
-- M3: `agent.md` still lists `TestPassed/TestFailed`.
-- Files: `review/review-framework.md`, `review/round-1/merged.md`.
+- M1 (fixed): the Design region in `source/timewarp-jaribu/test-runner.cs` described the deleted beta.15 signature.
+- M2 (fixed): `readme.md` and `skills/tw-jaribu/SKILL.md` documented that signature.
+- M3 (fixed): `agent.md` listed `TestPassed/TestFailed`.
+- Round 2, effort 1, roster `general`, commit a3960b3b3: M1, M2 and M3 confirmed fixed, no new findings.
+- Disposition: clean. Final counts: 0 open, 3 fixed suggestions, 0 wontfix.
+- Files: `review/review-framework.md`, `review/round-1/merged.md`, `review/round-2/merged.md`.
 
 ### How to validate
 
