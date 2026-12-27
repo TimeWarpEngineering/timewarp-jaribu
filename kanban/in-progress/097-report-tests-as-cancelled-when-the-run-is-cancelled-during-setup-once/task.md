@@ -6,7 +6,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-runner-02:** Cancel during `SetupOnce` reports no node, and stats say success.
+- [x] **RR-runner-02:** Cancel during `SetupOnce` reports no node, and stats say success.
 
 ## What to do
 
