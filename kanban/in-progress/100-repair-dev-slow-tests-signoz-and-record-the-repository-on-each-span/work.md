@@ -15,6 +15,7 @@ Repair `dev slow-tests --signoz`, and record the repository on each span
 2026-12-27. Verified the original name-based parser, synthetic fixture, service-only query and exporter resource in the claimed tree.
 
 Captured the live scalar response on 2026-12-27 from the configured SigNoz host using the original seven-day filters with a limit of five per query. Only JSON whitespace changed. Both queries returned aggregate names starting at `__result_0`. All three group columns also carried index zero, so column type matters. A second live query confirmed an empty window still has column metadata.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T00:58:12Z
 
 ## Results
 
