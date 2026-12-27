@@ -15,7 +15,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-x-02:** CI does not compile the benchmarks, standalone test files, or `run-tests.cs`.
+- [x] **RR-x-02:** CI does not compile the benchmarks, standalone test files, or `run-tests.cs`.
 
 ## What to do
 
