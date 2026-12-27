@@ -42,7 +42,7 @@ public static partial class TestRunner
     return name;
   }
 
-  private static List<NearMiss> DescribeNearMissTests(Type type)
+  private static List<NearMiss> DescribeNearMissTests(Type type, ClassMetadata classMetadata)
   {
     List<NearMiss> nearMisses = [];
     foreach (MethodInfo methodInfo in type.GetMethods(BindingFlags.Public | BindingFlags.Static))
@@ -58,6 +58,26 @@ public static partial class TestRunner
         methodInfo,
         $"Near-miss test '{declaringType}.{methodInfo.Name}' returns '{returned}'. " +
         "Tests must be public static non-generic Task."));
+    }
+
+    for (Type? baseType = type.BaseType; baseType is not null && baseType != typeof(object); baseType = baseType.BaseType)
+    {
+      foreach (MethodInfo methodInfo in DiscoverTests(baseType))
+      {
+        nearMisses.Add(new NearMiss(
+          methodInfo,
+          $"Near-miss test '{baseType.FullName}.{methodInfo.Name}' is declared on a base class. " +
+          $"Only tests declared on '{type.FullName}' run when that class is selected."));
+      }
+    }
+
+    if (classMetadata.SetupOnceHookResolveResult is { MethodInfo: null, ValidationErrorException: null } &&
+        classMetadata.CleanUpOnceHookResolveResult.MethodInfo is MethodInfo cleanUpOnceMethodInfo)
+    {
+      nearMisses.Add(new NearMiss(
+        cleanUpOnceMethodInfo,
+        $"Near-miss hook '{cleanUpOnceMethodInfo.DeclaringType?.FullName}.CleanUpOnce' never runs " +
+        $"because '{type.FullName}' has no SetupOnce."));
     }
 
     return nearMisses;

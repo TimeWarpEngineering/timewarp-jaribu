@@ -62,6 +62,42 @@ namespace TestRunner_
       await Task.CompletedTask;
     }
 
+    public static async Task BaseTestAndUnpairedCleanup_Should_WarnWithoutRunning()
+    {
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<DerivedOnlyFixture>(new RunnerCollectingSink());
+
+      testRunStats.Success.ShouldBeTrue();
+      testRunStats.PassedCount.ShouldBe(1);
+      testRunStats.SignatureWarnings.Count.ShouldBe(2);
+      ShouldWarn(testRunStats, nameof(BaseTestFixture.BaseTest));
+      ShouldWarn(testRunStats, nameof(DerivedOnlyFixture.CleanUpOnce));
+    }
+
+    public static async Task BaseTestAndUnpairedCleanup_Should_EachFailWhenStrict()
+    {
+      RunnerCollectingSink runnerCollectingSink = new();
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<DerivedOnlyFixture>(
+        runnerCollectingSink,
+        new TestRunOptions { StrictSignatures = true });
+
+      testRunStats.Success.ShouldBeFalse();
+      testRunStats.PassedCount.ShouldBe(1);
+      string[] errors = [.. runnerCollectingSink.Results
+        .Where(testNodeInfo => testNodeInfo.State == TestNodeState.Error)
+        .Select(testNodeInfo => testNodeInfo.DisplayName)];
+      errors.Length.ShouldBe(2);
+      errors.ShouldContain(nameof(BaseTestFixture.BaseTest));
+      errors.ShouldContain(nameof(DerivedOnlyFixture.CleanUpOnce));
+    }
+
+    public static async Task InheritedSetupOnce_Should_PairWithCleanupWithoutWarnings()
+    {
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<PairedCleanupFixture>(new RunnerCollectingSink());
+
+      testRunStats.Success.ShouldBeTrue();
+      testRunStats.SignatureWarnings.ShouldBeEmpty();
+    }
+
     public static async Task OnlyNearMiss_Should_FailAsEmptyUnlessAllowEmpty()
     {
       RunnerCollectingSink currentRunnerCollectingSink = new();
@@ -284,6 +320,30 @@ namespace TestRunner_
     public static void OrdinaryVoid()
     {
     }
+  }
+
+  public class BaseTestFixture
+  {
+    public static Task BaseTest() => throw new InvalidOperationException("Base test ran.");
+  }
+
+  public class DerivedOnlyFixture : BaseTestFixture
+  {
+    public static Task Real() => Task.CompletedTask;
+
+    public static Task CleanUpOnce() => throw new InvalidOperationException("Unpaired cleanup ran.");
+  }
+
+  public class BaseSetupFixture
+  {
+    public static Task SetupOnce() => Task.CompletedTask;
+  }
+
+  public class PairedCleanupFixture : BaseSetupFixture
+  {
+    public static Task Real() => Task.CompletedTask;
+
+    public static Task CleanUpOnce() => Task.CompletedTask;
   }
 
   public class OnlyNearMissFixture
