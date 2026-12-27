@@ -51,6 +51,14 @@ Each coverage manifest probe now puts its fake dotnet in its own disposable work
 - `dotnet run --project tests/timewarp-jaribu/multi-file-runners/mtp-runner/timewarp-jaribu-tests-mtp.csproj -c Release -- --results-directory "$PWD/artifacts/coverage" --coverage --coverage-output-format cobertura --coverage-output coverage.cobertura.xml` passed 276/276 and wrote `artifacts/coverage/coverage.cobertura.xml`. Neither runner logged CS2002 or TW0007.
 - `ganda repo audit --fix` passed 50 checks with zero failures and the existing written-paths warning for three unmatched paths.
 
+### Review disposition
+
+- Two rounds so far, effort 1, `general` reviewer. Files are under `review/`.
+- M1 (bug) and M2 (suggestion) are fixed.
+- M3 (suggestion) is open. origin/master (cf574c9) already deduplicates the CI runner's sources in `ci-runner/Directory.Build.targets`, so this branch's `multi-file-runners/Directory.Build.targets` does nothing useful once merged.
+- No final disposition until M3 is closed.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2
+- Round 2: Blocked — open M3
