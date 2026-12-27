@@ -126,7 +126,7 @@ public static partial class JaribuTelemetry
       activity.SetTag(CaseIndexAttribute, caseIndex);
     }
 
-    string? arguments = FormatArguments(parameters);
+    string? arguments = FormatCaseArguments(parameters);
     if (arguments is not null)
     {
       activity.SetTag(CaseArgumentsAttribute, arguments);
@@ -151,7 +151,7 @@ public static partial class JaribuTelemetry
       return;
     }
 
-    string outcome = OutcomeName(testNodeState);
+    string outcome = OutcomeFor(testNodeState);
     activity.SetTag(OutcomeAttribute, outcome);
     if (IsError(testNodeState))
     {
@@ -242,7 +242,7 @@ public static partial class JaribuTelemetry
     return type.FullName ?? type.Name;
   }
 
-  private static string? FormatArguments(IReadOnlyList<object?>? parameters)
+  internal static string? FormatCaseArguments(IReadOnlyList<object?>? parameters)
   {
     if (parameters is null || parameters.Count == 0)
     {
@@ -258,7 +258,7 @@ public static partial class JaribuTelemetry
     return Limit(formatted[5..^1], ArgumentLimit);
   }
 
-  private static string OutcomeName(TestNodeState testNodeState)
+  internal static string OutcomeFor(TestNodeState testNodeState)
   {
     return testNodeState switch
     {
@@ -270,16 +270,6 @@ public static partial class JaribuTelemetry
       TestNodeState.Cancelled => OutcomeCancelled,
       _ => testNodeState.ToString().ToLowerInvariant()
     };
-  }
-
-  internal static string OutcomeFor(TestNodeState testNodeState)
-  {
-    return OutcomeName(testNodeState);
-  }
-
-  internal static string? FormatCaseArguments(IReadOnlyList<object?>? parameters)
-  {
-    return FormatArguments(parameters);
   }
 
   private static bool IsError(TestNodeState testNodeState)

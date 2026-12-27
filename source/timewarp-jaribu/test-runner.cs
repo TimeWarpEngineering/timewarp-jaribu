@@ -37,16 +37,9 @@ namespace TimeWarp.Jaribu;
 //
 // Session-scoped fixtures (RegisterSessionFixture / SessionFixture.GetAsync):
 //   Explicit registration (ModuleInitializer). Lazy create on first GetAsync within an
-//   active session. Dispose starts in reverse creation order when host depth and
-//   run leases are both zero.
-//     MTP CreateTestSessionAsync → BeginTestSession; Close → EndTestSessionAsync(epoch)
-//     RunAllTests → begin/end wrap (inner RunTestsAsync does not take a lease)
-//     Lone RunTestsAsync → one run lease when no host session is active.
-//       Overlapping lone runs each take a lease; the last end disposes.
-//   EndTestSessionAsync() throws when no host session is active.
-//   EndTestSessionAsync(epoch) returns when Clear has moved past that epoch.
-//   ClearRegisteredSessionFixtures zeroes depth and drops registrations. It does
-//   not dispose, and it throws while an instance is live.
+//   active session. RunAllTests and MTP share one session across classes.
+//   Each run holds a reference. Independent standalone calls get separate
+//   sessions. The final release disposes in reverse creation order.
 //   Authors must NOT dispose session fixtures in CleanUpOnce.
 //
 // Outcomes:
@@ -68,26 +61,26 @@ namespace TimeWarp.Jaribu;
 // becomes Error, or Timeout when CleanUp itself times out. The message is prefixed
 // with CleanUp.
 //
-// ownsSession teardown catches EndSessionAsync. The dispose failure is a synthetic
+// TryEndOwnedSessionAsync catches failures from ReleaseAsync. The dispose failure is a synthetic
 // failed node from the same helper as class-hook failures, with the message
 // "Session fixture dispose failed: …". RunTests<T> maps Success to exit code 1.
 // When the class run already threw, the dispose exception is written to the
 // TerminalSink terminal, or traced when the sink is not a terminal, and swallowed
 // so it cannot replace the in-flight exception.
-// RunTests and RunAllTests take an optional ITerminal. One terminal covers every
+// RunTests and RunAllTests use TestRunOptions.Terminal when set. One terminal covers every
 // class, the empty-registration line, the session-dispose line, and the grand total.
 //
 // DiscoverTests skips open generic method definitions. Those methods, and
 // public static methods that return Task<T>, ValueTask, ValueTask<T>, or
 // async void, are near-miss tests: a warning by default, an Error when
-// strictSignatures is set. Each strict near-miss node keeps the method that
+// TestRunOptions.StrictSignatures is set. Each strict near-miss node keeps the method that
 // was found, and its id includes the near-miss index. A method predicate or
 // case predicate that selects no nodes omits those Error nodes. A method-name
 // filter still reports them. A class with no discoverable tests fails unless
-// allowEmpty is set. A method-name or predicate filter that selects nothing does not.
+// TestRunOptions.AllowEmpty is set. A method-name or predicate filter that selects nothing does not.
 // A class or method tag miss emits Skipped nodes instead of dropping the class.
 // RunAllTests exits 1 when a tag filter executes no test, including when no
-// classes are registered. allowEmpty does not waive that.
+// classes are registered. TestRunOptions.AllowEmpty does not waive that.
 // A method whose Jaribu attribute constructor throws is an Error node on either miss.
 // A method predicate or case predicate skips the empty-class NoTests and
 // HookSignature nodes, and those nodes do not bind a user method of the same
@@ -105,13 +98,12 @@ namespace TimeWarp.Jaribu;
 //   unless the token has also fired. A cancelled run exits non-zero.
 //
 // Runfile coverage:
-//   RunAllTests accepts RunfileCoverageOptions, or JARIBU_COVERAGE=1 when that
-//   argument is omitted. The parent relaunches under dotnet-coverage and returns
+//   RunAllTests uses TestRunOptions.RunfileCoverageOptions or falls back to
+//   JARIBU_COVERAGE=1. The parent relaunches under dotnet-coverage and returns
 //   the child exit code. JARIBU_COVERAGE_ACTIVE=1 marks the child. The coverage
 //   profiler GUID also counts as already instrumented. The settings file includes
 //   sources under the consuming repository and excludes Tests, Jaribu, and MSBuild
-//   assemblies. The 1.0.0-beta.15 signature (token, no coverage argument) forwards
-//   to that overload. The Cobertura file is artifacts/coverage/coverage.cobertura.xml
+//   assemblies. The Cobertura file is artifacts/coverage/coverage.cobertura.xml
 //   unless the caller overrides the directory.
 //
 // Backward compatibility:

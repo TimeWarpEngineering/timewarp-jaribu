@@ -1,5 +1,6 @@
 #!/usr/bin/env -S dotnet --
 #:project $(SourceDirectory)timewarp-jaribu/timewarp-jaribu.csproj
+#:include ../test-runner.helpers.cs
 
 #region Purpose
 // Checks that runner diagnostics and real node timestamps use the supplied terminal and clock.
@@ -12,9 +13,7 @@
 // - Method = Given condition + Should + Result
 //
 // Each test swaps RegisteredTestClasses and restores it, matching the other
-// multi-class meta-tests. The dispose case uses ClearRegisteredSessionFixtures,
-// the meta-test escape hatch, so RunAllTests owns the outermost session and the
-// dispose line is written on the supplied terminal.
+// multi-class meta-tests. RunAllTests creates its own session.
 #endregion
 
 #if !JARIBU_MULTI
@@ -29,18 +28,45 @@ namespace TestRunner_
   public class DiagnosticTerminal_Given_
   {
     [ModuleInitializer]
-    internal static void Register() => RegisterTests<DiagnosticTerminal_Given_>();
+    internal static void Register()
+    {
+      RegisterTests<DiagnosticTerminal_Given_>();
+      RegisterSessionFixture<DiagnosticDisposeFixture>();
+    }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RunAllTests))]
     public static async Task TwoClasses_Should_WriteGrandTotalToSuppliedTerminal()
     {
-      await WithIsolatedRegistryAsync(async () =>
+      await RunnerTestHelper.WithIsolatedRegistryAsync(async () =>
       {
         RegisterTests<DiagnosticPassingA>();
         RegisterTests<DiagnosticPassingB>();
         using TestTerminal testTerminal = new();
 
-        int exitCode = await RunAllTests(terminal: testTerminal);
+        int includeReads = 0;
+        int excludeReads = 0;
+
+        IEnumerable<string> Includes()
+        {
+          includeReads++;
+          yield return "smoke";
+        }
+
+        IEnumerable<string> Excludes()
+        {
+          excludeReads++;
+          yield return "slow";
+        }
+
+        int exitCode = await RunAllTests(new TestRunOptions
+        {
+          Terminal = testTerminal,
+          IncludeTags = Includes(),
+          ExcludeTags = Excludes()
+        });
+
+        includeReads.ShouldBe(1);
+        excludeReads.ShouldBe(1);
 
         exitCode.ShouldBe(0);
         testTerminal.Output.ShouldContain("Grand Total");
@@ -50,62 +76,41 @@ namespace TestRunner_
     [Proves(typeof(TestRunner), nameof(TestRunner.RunAllTests))]
     public static async Task EmptyRegistry_Should_WriteWarningAndReturnOne()
     {
-      await WithIsolatedRegistryAsync(async () =>
+      await RunnerTestHelper.WithIsolatedRegistryAsync(async () =>
       {
         using TestTerminal testTerminal = new();
 
-        int exitCode = await RunAllTests(terminal: testTerminal);
+        int exitCode = await RunAllTests(new TestRunOptions { Terminal = testTerminal });
 
         exitCode.ShouldBe(1);
         testTerminal.Output.ShouldContain("No test classes registered");
+        testTerminal.Output.ShouldContain("TestRunOptions.AllowEmpty");
       });
-    }
-
-    [Proves(typeof(TestHelpers), nameof(TestHelpers.TestFailed))]
-    public static async Task StatusHelpers_Should_WriteToSuppliedTerminal()
-    {
-      using TestTerminal testTerminal = new();
-
-      TestHelpers.TestPassed(testTerminal);
-      TestHelpers.TestFailed(testTerminal, "because");
-
-      testTerminal.Output.ShouldContain("PASSED");
-      testTerminal.Output.ShouldContain("FAILED: because");
-      await Task.CompletedTask;
     }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RunAllTests))]
     public static async Task OutermostDisposeFailure_Should_WriteToSuppliedTerminal()
     {
-      await WithIsolatedRegistryAsync(async () =>
+      await RunnerTestHelper.WithIsolatedRegistryAsync(async () =>
       {
-        ClearRegisteredSessionFixtures();
-        RegisterSessionFixture<DiagnosticDisposeFixture>();
         RegisterTests<DiagnosticUsesDisposeFixture>();
-        try
-        {
-          using TestTerminal testTerminal = new();
-          int exitCode = await RunAllTests(terminal: testTerminal);
+        using TestTerminal testTerminal = new();
+        int exitCode = await RunAllTests(new TestRunOptions { Terminal = testTerminal });
 
-          exitCode.ShouldBe(1);
-          testTerminal.Output.ShouldContain("Session fixture dispose failed");
-          testTerminal.Output.ShouldContain("dispose boom");
-        }
-        finally
-        {
-          ClearRegisteredSessionFixtures();
-        }
+        exitCode.ShouldBe(1);
+        testTerminal.Output.ShouldContain("Session fixture dispose failed");
+        testTerminal.Output.ShouldContain("dispose boom");
       });
     }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RunSingleTestAsync))]
     public static async Task PassingNode_Should_CarryStartAndEnd()
     {
-      DiagnosticCollectingSink diagnosticCollectingSink = new();
-      TestRunStats testRunStats = await RunTestsAsync<DiagnosticPassingA>(diagnosticCollectingSink);
+      RunnerCollectingSink runnerCollectingSink = new();
+      TestRunStats testRunStats = await RunTestsAsync<DiagnosticPassingA>(runnerCollectingSink);
       testRunStats.Success.ShouldBeTrue();
 
-      TestNodeInfo nodeTestNodeInfo = diagnosticCollectingSink.Results.Single();
+      TestNodeInfo nodeTestNodeInfo = runnerCollectingSink.Results.Single();
       DateTimeOffset start = nodeTestNodeInfo.StartTime.ShouldNotBeNull();
       DateTimeOffset end = nodeTestNodeInfo.EndTime.ShouldNotBeNull();
       TimeSpan duration = nodeTestNodeInfo.Duration.ShouldNotBeNull();
@@ -119,44 +124,6 @@ namespace TestRunner_
       TimeSpan singleDuration = singleTestNodeInfo.Duration.ShouldNotBeNull();
       (singleEnd - singleStart).ShouldBe(singleDuration);
     }
-
-    private static async Task WithIsolatedRegistryAsync(Func<Task> body)
-    {
-      Type[] saved = [.. RegisteredTestClasses];
-      try
-      {
-        ClearRegisteredTests();
-        await body();
-      }
-      finally
-      {
-        ClearRegisteredTests();
-        MethodInfo methodInfo = typeof(TestRunner).GetMethod(nameof(RegisterTests))!;
-        foreach (Type type in saved)
-        {
-          methodInfo.MakeGenericMethod(type).Invoke(null, null);
-        }
-      }
-    }
-  }
-
-  sealed class DiagnosticCollectingSink : ITestResultSink
-  {
-    public List<TestNodeInfo> Results { get; } = [];
-
-    public Task OnTestDiscoveredAsync(TestNodeInfo node) => Task.CompletedTask;
-
-    public Task OnTestStartedAsync(TestNodeInfo node) => Task.CompletedTask;
-
-    public Task OnTestCompletedAsync(TestNodeInfo node)
-    {
-      Results.Add(node);
-      return Task.CompletedTask;
-    }
-
-    public Task OnRunStartedAsync(string className, string? filterTag = null) => Task.CompletedTask;
-
-    public Task OnRunCompletedAsync(TestRunStats stats, IReadOnlyList<TestNodeInfo> results) => Task.CompletedTask;
   }
 
   public sealed class DiagnosticDisposeFixture : IAsyncDisposable

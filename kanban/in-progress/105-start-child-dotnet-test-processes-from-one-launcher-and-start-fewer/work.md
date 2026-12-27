@@ -15,21 +15,36 @@
 - **Done when** `dev test --filter-tag Jaribu` passes. Record the time before and after, because task 131 needs it.
 - Check that each place still looks as described before changing it. The review read snapshot b64f65aa9.
 - Change only what this card names. Stop before a release.
+- Merge origin/master into the task branch, resolve each conflict so both changes stand, and run the tests that cover those files.
 - Clear the inherited tag filters in the separate probe launcher `test-runner.durations.cs` as part of this card.
 - Rerun `./bin/dev test --filter-tag Jaribu` and the usual gates, remove the `## Blocked` section, commit, and go on.
 
 ## Notes
 
-- Resumed 2026-12-27 under the approved scope expansion. The implement oracle forbids merging, so default branch integration stays with Verify. No Blocked section remained in the kitchen.
+- Verify requested integration of origin/master. At e8b77e8 the runner needs both test-runner.helpers.cs and mtp-validation-launcher.cs. The session test now sets JARIBU_VALIDATION_SESSION_LOG through the shared launcher. All other validation children clear it to keep discovery stable. Retained the newer task record with the completed duration fix.
+
+- Resumed 2026-12-27 under the approved scope expansion. No Blocked section remained in the kitchen.
 - Confirmed all 30 child calls before editing. The node identity launcher inherited both tags and lacked a deadline. The harness inherited the exclude tag.
 - Removed the duplicate Basic listing and two non-strict PassingPath runs. The exact harness tables remain, along with the checks for unrelated signature warnings and empty tests. The strict run, unknown class, row selection and CLI precedence exercise different cases.
 - Discarded an initial timing attempt because coverage recompiled edited sources. Restored the original tests and completed the baseline before reapplying the changes.
 
 ## Results
 
-The three MTP test files now share a launcher that builds the validation project once per runner process. Each of the 27 remaining child tests uses `--no-build`, a four-minute deadline and explicit tag variables. The duration probe clears both inherited tag filters so its Suite-tagged fixture runs all input rows. Both legs of the Jaribu-filtered suite pass.
+The three MTP test files now share a launcher that builds the validation project once per runner process. Each of the 28 child tests (including the new session fixture test) uses `--no-build`, a four-minute deadline and explicit tag variables. The duration probe clears both inherited tag filters so its Suite-tagged fixture runs all input rows. Both legs of the Jaribu-filtered suite passed before integration with master.
 
 ### How to validate
+
+#### Verify fix pass
+
+- Smoke with `./bin/dev build` (passed, including the MTP runner), then `./bin/dev test tests/timewarp-jaribu/single-file-tests/mtp/mtp-validation-harness.cs tests/timewarp-jaribu/single-file-tests/mtp/mtp-node-identity.cs tests/timewarp-jaribu/single-file-tests/mtp/mtp-tag-filter.cs`.
+- Expect one fixture creation, both class uses and one disposal in the session log. Other runs must still match the exact discovery tables.
+- `mtp-validation-harness.cs` passed 6/6.
+- `mtp-node-identity.cs` passed 9/9.
+- `mtp-tag-filter.cs` passed 1/1.
+- `mtp-validation-launcher.cs` has no standalone guard. All three files exercise it.
+- `ganda repo audit --fix` passed 50 checks with 0 failures and one written-paths warning for three unmatched paths.
+
+#### Original implementation
 
 - Smoke with `./bin/dev build` (passed), then `./bin/dev test tests/timewarp-jaribu/single-file-tests/mtp/mtp-node-identity.cs tests/timewarp-jaribu/single-file-tests/mtp/mtp-tag-filter.cs tests/timewarp-jaribu/single-file-tests/mtp/mtp-validation-harness.cs`.
 - Expect the children to honor only their own tag selections and the exact node tables to match.

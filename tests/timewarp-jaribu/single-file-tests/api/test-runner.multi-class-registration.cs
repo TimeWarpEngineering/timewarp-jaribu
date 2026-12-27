@@ -1,5 +1,6 @@
 #!/usr/bin/env -S dotnet --
 #:project $(SourceDirectory)timewarp-jaribu/timewarp-jaribu.csproj
+#:include ../test-runner.helpers.cs
 
 #region Purpose
 // Tests for the RegisterTests/RunAllTests multi-class registration API
@@ -16,9 +17,6 @@
 // This class registers with ModuleInitializer. Each test swaps the live list and restores it,
 // so ClearRegisteredTests cannot drop later classes from that snapshot.
 // SampleTestClass* fixtures are not ModuleInitializer-registered.
-
-// Both classes should be included (SampleTestClassA has no tags, TaggedSampleTestClass matches)
-// Sample test classes for testing the registration feature
 #endregion
 
 #if !JARIBU_MULTI
@@ -27,41 +25,18 @@ return await RunAllTests();
 
 namespace TestRunner_
 {
-  sealed class MultiClassCollectingSink : ITestResultSink
-  {
-    public List<TestRunStats> ClassStats { get; } = [];
-    public List<TestNodeInfo> AllResults { get; } = [];
-
-    public Task OnTestDiscoveredAsync(TestNodeInfo node) => Task.CompletedTask;
-    public Task OnTestStartedAsync(TestNodeInfo node) => Task.CompletedTask;
-
-    public Task OnTestCompletedAsync(TestNodeInfo node)
-    {
-      AllResults.Add(node);
-      return Task.CompletedTask;
-    }
-
-    public Task OnRunStartedAsync(string className, string? filterTag = null) => Task.CompletedTask;
-
-    public Task OnRunCompletedAsync(TestRunStats stats, IReadOnlyList<TestNodeInfo> results)
-    {
-      ClassStats.Add(stats);
-      return Task.CompletedTask;
-    }
-  }
-
   static class MultiClassHelper
   {
-    public static async Task<MultiClassCollectingSink> RunAllRegisteredAsync(string? filterTag = null)
+    public static async Task<RunnerCollectingSink> RunAllRegisteredAsync(TestRunOptions? testRunOptions = null)
     {
-      MultiClassCollectingSink multiClassCollectingSink = new();
+      RunnerCollectingSink runnerCollectingSink = new();
 
       foreach (Type type in TestRunner.RegisteredTestClasses.ToArray())
       {
-        await TestRunner.RunTestsAsync(type, multiClassCollectingSink, filterTag);
+        await TestRunner.RunTestsAsync(type, runnerCollectingSink, testRunOptions);
       }
 
-      return multiClassCollectingSink;
+      return runnerCollectingSink;
     }
   }
 
@@ -74,65 +49,79 @@ namespace TestRunner_
     [Proves(typeof(TestRunner), nameof(TestRunner.RegisterTests))]
     public static async Task SingleClass_Should_RegisterOne()
     {
-      await WithIsolatedRegistryAsync(async () =>
+      await RunnerTestHelper.WithIsolatedRegistryAsync(async () =>
       {
         TestRunner.RegisterTests<SampleTestClassA>();
 
-        MultiClassCollectingSink multiClassCollectingSink = await MultiClassHelper.RunAllRegisteredAsync();
+        RunnerCollectingSink runnerCollectingSink = await MultiClassHelper.RunAllRegisteredAsync();
 
-        multiClassCollectingSink.ClassStats.Count.ShouldBe(1);
-        multiClassCollectingSink.ClassStats[0].ClassName.ShouldBe("SampleTestClassA");
+        runnerCollectingSink.ClassStats.Count.ShouldBe(1);
+        runnerCollectingSink.ClassStats[0].ClassName.ShouldBe("SampleTestClassA");
       });
     }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RegisterTests))]
     public static async Task MultipleClasses_Should_RegisterAll()
     {
-      await WithIsolatedRegistryAsync(async () =>
+      await RunnerTestHelper.WithIsolatedRegistryAsync(async () =>
       {
         TestRunner.RegisterTests<SampleTestClassA>();
         TestRunner.RegisterTests<SampleTestClassB>();
 
-        MultiClassCollectingSink multiClassCollectingSink = await MultiClassHelper.RunAllRegisteredAsync();
+        RunnerCollectingSink runnerCollectingSink = await MultiClassHelper.RunAllRegisteredAsync();
 
-        multiClassCollectingSink.ClassStats.Count.ShouldBe(2);
+        runnerCollectingSink.ClassStats.Count.ShouldBe(2);
       });
     }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RegisterTests))]
     public static async Task DuplicateRegistration_Should_BeIgnored()
     {
-      await WithIsolatedRegistryAsync(async () =>
+      await RunnerTestHelper.WithIsolatedRegistryAsync(async () =>
       {
         TestRunner.RegisterTests<SampleTestClassA>();
-        TestRunner.RegisterTests<SampleTestClassA>();
+        TestRunner.RegisterTests(TestRunner.RegisteredTestClasses.Single());
 
-        MultiClassCollectingSink multiClassCollectingSink = await MultiClassHelper.RunAllRegisteredAsync();
+        RunnerCollectingSink runnerCollectingSink = await MultiClassHelper.RunAllRegisteredAsync();
 
-        multiClassCollectingSink.ClassStats.Count.ShouldBe(1);
+        runnerCollectingSink.ClassStats.Count.ShouldBe(1);
       });
+    }
+
+    [Proves(typeof(TestRunner), nameof(TestRunner.RegisterTests))]
+    public static async Task NullType_Should_ThrowAndRestoreRegistrations()
+    {
+      IReadOnlyList<Type> saved = TestRunner.RegisteredTestClasses;
+      await Should.ThrowAsync<ArgumentNullException>(() => RunnerTestHelper.WithIsolatedRegistryAsync(() =>
+      {
+        TestRunner.RegisterTests<SampleTestClassA>();
+        TestRunner.RegisterTests(null!);
+        return Task.CompletedTask;
+      }));
+
+      TestRunner.RegisteredTestClasses.ShouldBe(saved);
     }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.ClearRegisteredTests))]
     public static async Task ClearRegistered_Should_RemoveAll()
     {
-      await WithIsolatedRegistryAsync(async () =>
+      await RunnerTestHelper.WithIsolatedRegistryAsync(async () =>
       {
         TestRunner.RegisterTests<SampleTestClassA>();
         TestRunner.RegisterTests<SampleTestClassB>();
         TestRunner.ClearRegisteredTests();
 
-        MultiClassCollectingSink multiClassCollectingSink = await MultiClassHelper.RunAllRegisteredAsync();
+        RunnerCollectingSink runnerCollectingSink = await MultiClassHelper.RunAllRegisteredAsync();
 
-        multiClassCollectingSink.ClassStats.Count.ShouldBe(0);
-        multiClassCollectingSink.AllResults.Count.ShouldBe(0);
+        runnerCollectingSink.ClassStats.Count.ShouldBe(0);
+        runnerCollectingSink.Results.Count.ShouldBe(0);
       });
     }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RunAllTests))]
     public static async Task AllPassing_Should_ReturnExitCodeZero()
     {
-      await WithIsolatedRegistryAsync(async () =>
+      await RunnerTestHelper.WithIsolatedRegistryAsync(async () =>
       {
         TestRunner.RegisterTests<SampleTestClassA>();
 
@@ -145,66 +134,50 @@ namespace TestRunner_
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task MultipleClasses_Should_AggregateStatsCorrectly()
     {
-      await WithIsolatedRegistryAsync(async () =>
+      await RunnerTestHelper.WithIsolatedRegistryAsync(async () =>
       {
         TestRunner.RegisterTests<SampleTestClassA>();
         TestRunner.RegisterTests<SampleTestClassB>();
 
-        MultiClassCollectingSink multiClassCollectingSink = await MultiClassHelper.RunAllRegisteredAsync();
+        RunnerCollectingSink runnerCollectingSink = await MultiClassHelper.RunAllRegisteredAsync();
 
-        int expectedTotal = multiClassCollectingSink.ClassStats.Sum(testRunStats => testRunStats.TotalTests);
-        int expectedPassed = multiClassCollectingSink.ClassStats.Sum(testRunStats => testRunStats.PassedCount);
+        int expectedTotal = runnerCollectingSink.ClassStats.Sum(testRunStats => testRunStats.TotalTests);
+        int expectedPassed = runnerCollectingSink.ClassStats.Sum(testRunStats => testRunStats.PassedCount);
 
         expectedTotal.ShouldBeGreaterThan(0);
         expectedPassed.ShouldBe(expectedTotal);
-        multiClassCollectingSink.ClassStats.All(testRunStats => testRunStats.Success).ShouldBeTrue();
+        runnerCollectingSink.ClassStats.All(testRunStats => testRunStats.Success).ShouldBeTrue();
       });
     }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RegisteredTestClasses))]
     public static async Task EmptyRegistration_Should_HandleGracefully()
     {
-      await WithIsolatedRegistryAsync(async () =>
+      await RunnerTestHelper.WithIsolatedRegistryAsync(async () =>
       {
-        MultiClassCollectingSink multiClassCollectingSink = await MultiClassHelper.RunAllRegisteredAsync();
+        RunnerCollectingSink runnerCollectingSink = await MultiClassHelper.RunAllRegisteredAsync();
 
-        multiClassCollectingSink.ClassStats.Count.ShouldBe(0);
-        multiClassCollectingSink.AllResults.Count.ShouldBe(0);
+        runnerCollectingSink.ClassStats.Count.ShouldBe(0);
+        runnerCollectingSink.Results.Count.ShouldBe(0);
       });
     }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task FilterTag_Should_IncludeMatchingClasses()
     {
-      await WithIsolatedRegistryAsync(async () =>
+      await RunnerTestHelper.WithIsolatedRegistryAsync(async () =>
       {
         TestRunner.RegisterTests<SampleTestClassA>();
         TestRunner.RegisterTests<TaggedSampleTestClass>();
+        MismatchedSampleTestClass.Runs = 0;
+        TestRunner.RegisterTests<MismatchedSampleTestClass>();
 
-        MultiClassCollectingSink multiClassCollectingSink = await MultiClassHelper.RunAllRegisteredAsync(filterTag: "Integration");
+        RunnerCollectingSink runnerCollectingSink = await MultiClassHelper.RunAllRegisteredAsync(new TestRunOptions { IncludeTags = ["Integration"] });
 
-        multiClassCollectingSink.ClassStats.Any(testRunStats => testRunStats.ClassName == "TaggedSampleTestClass").ShouldBeTrue();
-        multiClassCollectingSink.ClassStats.Count.ShouldBe(2);
+        runnerCollectingSink.ClassStats.Single(testRunStats => testRunStats.ClassName == nameof(SampleTestClassA)).PassedCount.ShouldBe(2);
+        runnerCollectingSink.ClassStats.Single(testRunStats => testRunStats.ClassName == nameof(TaggedSampleTestClass)).PassedCount.ShouldBe(1);
+        MismatchedSampleTestClass.Runs.ShouldBe(0);
       });
-    }
-
-    private static async Task WithIsolatedRegistryAsync(Func<Task> body)
-    {
-      Type[] saved = [.. TestRunner.RegisteredTestClasses];
-      try
-      {
-        TestRunner.ClearRegisteredTests();
-        await body();
-      }
-      finally
-      {
-        TestRunner.ClearRegisteredTests();
-        System.Reflection.MethodInfo methodInfo = typeof(TestRunner).GetMethod(nameof(TestRunner.RegisterTests))!;
-        foreach (Type type in saved)
-        {
-          methodInfo.MakeGenericMethod(type).Invoke(null, null);
-        }
-      }
     }
   }
 
@@ -235,6 +208,18 @@ namespace TestRunner_
     public static async Task IntegrationTest()
     {
       await Task.Delay(1);
+    }
+  }
+
+  [TestTag("Unit")]
+  public class MismatchedSampleTestClass
+  {
+    public static int Runs;
+
+    public static Task UnitTest()
+    {
+      Runs++;
+      return Task.CompletedTask;
     }
   }
 }

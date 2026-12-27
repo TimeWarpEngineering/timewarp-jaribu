@@ -7,7 +7,7 @@
 
 #region Purpose
 // Tests session-scoped fixtures: RegisterSessionFixture + SessionFixture.GetAsync,
-// lazy create, nesting (outer session share), dispose at session end, fail-fast
+// lazy create, nested sessions and outer session restoration, dispose at session end, fail-fast
 // registration validation, and teaching errors for unregistered types.
 #endregion
 
@@ -17,14 +17,12 @@
 // - Class = Action + Given (SessionFixture_Given_)
 // - Method = Given condition + Should + Result
 //
-// Nested fixture classes MUST NOT ModuleInitializer-register session fixtures.
-// Each meta-test uses ClearRegisteredSessionFixtures in finally.
+// Register fixture types once. Each meta-test owns its instances.
 // Failure cases and fixture types live in sibling files so each file stays
 // within the line cap. Single-file runs include those siblings.
 // Multi-class share uses BeginTestSession + two RunTestsAsync without mutating
 // global RegisteredTestClasses.
 
-// Should not throw after clear
 #endregion
 
 #if !JARIBU_MULTI
@@ -68,23 +66,28 @@ namespace TestRunner_
   public partial class SessionFixture_Given_
   {
     [ModuleInitializer]
-    internal static void Register() => RegisterTests<SessionFixture_Given_>();
+    internal static void Register()
+    {
+      RegisterTests<SessionFixture_Given_>();
+      RegisterSessionFixture<BlockedCreateSessionFixture>();
+      RegisterSessionFixture<CountingSessionFixture>();
+      RegisterSessionFixture<FailingCreateSessionFixture>();
+      RegisterSessionFixture<FailingDisposeSessionFixture>();
+      RegisterSessionFixture<FirstOrderFixture>();
+      RegisterSessionFixture<HostStressFixture>();
+      RegisterSessionFixture<LoneStressFixture>();
+      RegisterSessionFixture<OtherSessionFixture>();
+      RegisterSessionFixture<OverlapSessionFixture>();
+      RegisterSessionFixture<SecondOrderFixture>();
+      RegisterSessionFixture<ThirdOrderFixture>();
+    }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RegisterSessionFixture))]
     public static async Task DoubleRegister_Should_Throw()
     {
-      TestRunner.ClearRegisteredSessionFixtures();
-      try
-      {
-        TestRunner.RegisterSessionFixture<CountingSessionFixture>();
-        InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>(
-          TestRunner.RegisterSessionFixture<CountingSessionFixture>);
-        invalidOperationException.Message.ShouldContain("already registered");
-      }
-      finally
-      {
-        TestRunner.ClearRegisteredSessionFixtures();
-      }
+      InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>(
+        TestRunner.RegisterSessionFixture<CountingSessionFixture>);
+      invalidOperationException.Message.ShouldContain("already registered");
 
       await Task.CompletedTask;
     }
@@ -92,17 +95,9 @@ namespace TestRunner_
     [Proves(typeof(TestRunner), nameof(TestRunner.RegisterSessionFixture))]
     public static async Task MissingCreateAsync_Should_FailRegistration()
     {
-      TestRunner.ClearRegisteredSessionFixtures();
-      try
-      {
-        InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>(
-          TestRunner.RegisterSessionFixture<MissingCreateAsyncFixture>);
-        invalidOperationException.Message.ShouldContain("CreateAsync");
-      }
-      finally
-      {
-        TestRunner.ClearRegisteredSessionFixtures();
-      }
+      InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>(
+        TestRunner.RegisterSessionFixture<MissingCreateAsyncFixture>);
+      invalidOperationException.Message.ShouldContain("CreateAsync");
 
       await Task.CompletedTask;
     }
@@ -110,17 +105,9 @@ namespace TestRunner_
     [Proves(typeof(TestRunner), nameof(TestRunner.RegisterSessionFixture))]
     public static async Task BadCreateAsyncSignature_Should_FailRegistration()
     {
-      TestRunner.ClearRegisteredSessionFixtures();
-      try
-      {
-        InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>(
-          TestRunner.RegisterSessionFixture<BadCreateAsyncSignatureFixture>);
-        invalidOperationException.Message.ShouldContain("CreateAsync");
-      }
-      finally
-      {
-        TestRunner.ClearRegisteredSessionFixtures();
-      }
+      InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>(
+        TestRunner.RegisterSessionFixture<BadCreateAsyncSignatureFixture>);
+      invalidOperationException.Message.ShouldContain("CreateAsync");
 
       await Task.CompletedTask;
     }
@@ -128,61 +115,42 @@ namespace TestRunner_
     [Proves(typeof(SessionFixture), nameof(SessionFixture.GetAsync))]
     public static async Task UnregisteredGetAsync_Should_ThrowTeachingError()
     {
-      TestRunner.ClearRegisteredSessionFixtures();
-      TestRunner.BeginTestSession();
+      await using TestSession testSession = TestRunner.BeginTestSession();
       try
       {
         InvalidOperationException invalidOperationException = await Should.ThrowAsync<InvalidOperationException>(
-          async () => await SessionFixture.GetAsync<CountingSessionFixture>());
+          async () => await SessionFixture.GetAsync<UnregisteredFixture>());
         invalidOperationException.Message.ShouldContain("is not registered");
         invalidOperationException.Message.ShouldContain("RegisterSessionFixture");
       }
       finally
       {
-        await TestRunner.EndTestSessionAsync();
-        TestRunner.ClearRegisteredSessionFixtures();
+        await TestRunner.EndTestSessionAsync(testSession);
       }
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.ClearRegisteredSessionFixtures))]
-    public static async Task ClearWithLiveInstance_Should_Throw()
+    [Proves(typeof(TestRunner), nameof(TestRunner.BeginTestSession))]
+    public static async Task NestedSession_Should_RestoreTheOuterFixture()
     {
       CountingSessionFixture.Reset();
-      TestRunner.ClearRegisteredSessionFixtures();
-      TestRunner.RegisterSessionFixture<CountingSessionFixture>();
-      TestRunner.BeginTestSession();
-      try
+      await using TestSession outerTestSession = TestRunner.BeginTestSession();
+      CountingSessionFixture outerCountingSessionFixture = await SessionFixture.GetAsync<CountingSessionFixture>();
+      await using (TestSession innerTestSession = TestRunner.BeginTestSession())
       {
-        _ = await SessionFixture.GetAsync<CountingSessionFixture>();
+        CountingSessionFixture innerCountingSessionFixture = await SessionFixture.GetAsync<CountingSessionFixture>();
+        innerCountingSessionFixture.ShouldNotBeSameAs(outerCountingSessionFixture);
+      }
 
-        InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>(
-          TestRunner.ClearRegisteredSessionFixtures);
-        invalidOperationException.Message.ShouldContain("live instance");
-      }
-      finally
-      {
-        await TestRunner.EndTestSessionAsync();
-        TestRunner.ClearRegisteredSessionFixtures();
-        CountingSessionFixture.Reset();
-      }
+      CountingSessionFixture.DisposeCount.ShouldBe(1);
+      (await SessionFixture.GetAsync<CountingSessionFixture>()).ShouldBeSameAs(outerCountingSessionFixture);
+      await outerTestSession.DisposeAsync();
+      CountingSessionFixture.DisposeCount.ShouldBe(2);
     }
+  }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.ClearRegisteredSessionFixtures))]
-    public static async Task Clear_Should_AllowReRegister()
-    {
-      TestRunner.ClearRegisteredSessionFixtures();
-      try
-      {
-        TestRunner.RegisterSessionFixture<CountingSessionFixture>();
-        TestRunner.ClearRegisteredSessionFixtures();
-        TestRunner.RegisterSessionFixture<CountingSessionFixture>();
-      }
-      finally
-      {
-        TestRunner.ClearRegisteredSessionFixtures();
-      }
-
-      await Task.CompletedTask;
-    }
+  public sealed class UnregisteredFixture : IAsyncDisposable
+  {
+    public static Task<UnregisteredFixture> CreateAsync() => Task.FromResult(new UnregisteredFixture());
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
   }
 }

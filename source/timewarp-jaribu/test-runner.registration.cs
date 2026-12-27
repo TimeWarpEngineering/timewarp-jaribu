@@ -6,9 +6,12 @@ namespace TimeWarp.Jaribu;
 
 public static partial class TestRunner
 {
-  public static void RegisterTests<T>()
+  public static void RegisterTests<T>() => RegisterTests(typeof(T));
+
+  public static void RegisterTests(Type testType)
   {
-    Type testType = typeof(T);
+    ArgumentNullException.ThrowIfNull(testType);
+
     lock (RegistrationGate)
     {
       if (!InternalRegisteredTestClasses.Contains(testType))
@@ -31,25 +34,13 @@ public static partial class TestRunner
     SessionFixture.Register(typeof(T));
   }
 
-  public static void ClearRegisteredSessionFixtures()
-  {
-    SessionFixture.Clear();
-  }
-
-  public static long BeginTestSession()
-  {
-    return SessionFixture.BeginSession();
-  }
-
-  public static Task EndTestSessionAsync(CancellationToken cancellationToken = default)
-  {
-    return SessionFixture.EndSessionAsync(cancellationToken);
-  }
+  public static TestSession BeginTestSession() => TestSession.Begin();
 
   public static Task EndTestSessionAsync(
-    long clearEpoch,
+    TestSession testSession,
     CancellationToken cancellationToken = default)
   {
-    return SessionFixture.EndHostSessionAsync(clearEpoch, cancellationToken);
+    ArgumentNullException.ThrowIfNull(testSession);
+    return testSession.EndAsync(cancellationToken);
   }
 }

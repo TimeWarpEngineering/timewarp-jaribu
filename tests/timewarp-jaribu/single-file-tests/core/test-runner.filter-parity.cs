@@ -46,12 +46,12 @@ public class FilterParity_Given_
     }
   }
 
-  [Proves(typeof(TestCaseIdentity), nameof(TestCaseIdentity.EnumerateReportedCases))]
+  [Proves(typeof(TestRunner), nameof(TestRunner.DiscoverTestCases))]
   public static async Task ClassTagMiss_Should_SkipEveryMethodWithoutHooks()
   {
     ClassFilterParityFixture.Reset();
     FilterParitySink filterParitySink = new();
-    TestRunStats testRunStats = await TestRunner.RunTestsAsync<ClassFilterParityFixture>(filterParitySink, filterTag: "missing");
+    TestRunStats testRunStats = await TestRunner.RunTestsAsync<ClassFilterParityFixture>(filterParitySink, new TestRunOptions { IncludeTags = ["missing"] });
 
     testRunStats.Success.ShouldBeTrue();
     testRunStats.PassedCount.ShouldBe(0);
@@ -65,17 +65,17 @@ public class FilterParity_Given_
 
     List<string> discovered =
     [
-      .. TestRunner.DiscoverTestCases(typeof(ClassFilterParityFixture), "missing").Select(reportedTestCase => reportedTestCase.Uid)
+      .. TestRunner.DiscoverTestCases(typeof(ClassFilterParityFixture), new TestRunOptions { IncludeTags = ["missing"] }).Select(reportedTestCase => reportedTestCase.Uid)
     ];
     discovered.ShouldBe(CompletedUids(filterParitySink));
   }
 
-  [Proves(typeof(TestCaseIdentity), nameof(TestCaseIdentity.EnumerateReportedCases))]
+  [Proves(typeof(TestRunner), nameof(TestRunner.DiscoverTestCases))]
   public static async Task MethodTagMiss_Should_SkipThatMethodAndRunTheRest()
   {
     MethodFilterParityFixture.Reset();
     FilterParitySink filterParitySink = new();
-    TestRunStats testRunStats = await TestRunner.RunTestsAsync<MethodFilterParityFixture>(filterParitySink, filterTag: "Keep");
+    TestRunStats testRunStats = await TestRunner.RunTestsAsync<MethodFilterParityFixture>(filterParitySink, new TestRunOptions { IncludeTags = ["Keep"] });
 
     testRunStats.PassedCount.ShouldBe(4);
     testRunStats.SkippedCount.ShouldBe(1);
@@ -86,12 +86,12 @@ public class FilterParity_Given_
 
     List<string> discovered =
     [
-      .. TestRunner.DiscoverTestCases(typeof(MethodFilterParityFixture), "Keep").Select(reportedTestCase => reportedTestCase.Uid)
+      .. TestRunner.DiscoverTestCases(typeof(MethodFilterParityFixture), new TestRunOptions { IncludeTags = ["Keep"] }).Select(reportedTestCase => reportedTestCase.Uid)
     ];
     discovered.ShouldBe(CompletedUids(filterParitySink));
   }
 
-  [Proves(typeof(TestCaseIdentity), nameof(TestCaseIdentity.EnumerateReportedCases))]
+  [Proves(typeof(TestRunner), nameof(TestRunner.DiscoverTestCases))]
   public static async Task EnvironmentTag_Should_StayOffInsideARunAndLoseToExplicit()
   {
     string? previous = Environment.GetEnvironmentVariable("JARIBU_FILTER_TAG");
@@ -116,14 +116,14 @@ public class FilterParity_Given_
       FilterParitySink explicitTagFilterParitySink = new();
       TestRunStats explicitStatsTestRunStats = await TestRunner.RunTestsAsync<MethodFilterParityFixture>(
         explicitTagFilterParitySink,
-        filterTag: "Keep");
+        new TestRunOptions { IncludeTags = ["Keep"] });
       explicitStatsTestRunStats.PassedCount.ShouldBe(4);
       explicitStatsTestRunStats.SkippedCount.ShouldBe(1);
       explicitTagFilterParitySink.Results.Single(testNodeInfo => testNodeInfo.State == TestNodeState.Skipped)
         .DisplayName.ShouldBe(nameof(MethodFilterParityFixture.Drop));
       List<string> explicitDiscovered =
       [
-        .. TestRunner.DiscoverTestCases(typeof(MethodFilterParityFixture), "Keep")
+        .. TestRunner.DiscoverTestCases(typeof(MethodFilterParityFixture), new TestRunOptions { IncludeTags = ["Keep"] })
           .Select(reportedTestCase => reportedTestCase.Uid)
       ];
       explicitDiscovered.ShouldBe(CompletedUids(explicitTagFilterParitySink));
@@ -134,23 +134,23 @@ public class FilterParity_Given_
     }
   }
 
-  [Proves(typeof(TestCaseIdentity), nameof(TestCaseIdentity.EnumerateReportedCases))]
+  [Proves(typeof(TestRunner), nameof(TestRunner.DiscoverTestCases))]
   public static async Task InheritedClassTag_Should_SkipWhenTheBaseTagMisses()
   {
     FilterParitySink matchedFilterParitySink = new();
-    TestRunStats matchedStatsTestRunStats = await TestRunner.RunTestsAsync<DerivedFilterParityFixture>(matchedFilterParitySink, filterTag: "Suite");
+    TestRunStats matchedStatsTestRunStats = await TestRunner.RunTestsAsync<DerivedFilterParityFixture>(matchedFilterParitySink, new TestRunOptions { IncludeTags = ["Suite"] });
     matchedStatsTestRunStats.PassedCount.ShouldBe(1);
     matchedStatsTestRunStats.SkippedCount.ShouldBe(0);
 
     FilterParitySink missedFilterParitySink = new();
-    TestRunStats missedStatsTestRunStats = await TestRunner.RunTestsAsync<DerivedFilterParityFixture>(missedFilterParitySink, filterTag: "missing");
+    TestRunStats missedStatsTestRunStats = await TestRunner.RunTestsAsync<DerivedFilterParityFixture>(missedFilterParitySink, new TestRunOptions { IncludeTags = ["missing"] });
     missedStatsTestRunStats.PassedCount.ShouldBe(0);
     missedStatsTestRunStats.SkippedCount.ShouldBe(1);
     missedFilterParitySink.Results.Single().Message.ShouldBe("No matching tag 'missing'");
 
     List<string> discovered =
     [
-      .. TestRunner.DiscoverTestCases(typeof(DerivedFilterParityFixture), "missing").Select(reportedTestCase => reportedTestCase.Uid)
+      .. TestRunner.DiscoverTestCases(typeof(DerivedFilterParityFixture), new TestRunOptions { IncludeTags = ["missing"] }).Select(reportedTestCase => reportedTestCase.Uid)
     ];
     discovered.ShouldBe(CompletedUids(missedFilterParitySink));
   }
@@ -204,24 +204,20 @@ public class FilterParity_Given_
       ? null
       : reportedTestCase => string.Equals(reportedTestCase.Uid, uid, StringComparison.Ordinal);
 
+    TestRunOptions testRunOptions = new()
+    {
+      IncludeTags = filterTag is null ? null : [filterTag],
+      MethodNameContains = methodNameContains,
+      MethodPredicate = methodPredicate,
+      CasePredicate = casePredicate
+    };
     List<string> discovered =
     [
-      .. TestRunner.DiscoverTestCases(
-        type,
-        filterTag,
-        methodNameContains,
-        methodPredicate,
-        casePredicate).Select(reportedTestCase => reportedTestCase.Uid)
+      .. TestRunner.DiscoverTestCases(type, testRunOptions).Select(reportedTestCase => reportedTestCase.Uid)
     ];
 
     FilterParitySink filterParitySink = new();
-    await TestRunner.RunTestsAsync(
-      type,
-      filterParitySink,
-      filterTag,
-      methodNameContains,
-      methodPredicate,
-      casePredicate);
+    await TestRunner.RunTestsAsync(type, filterParitySink, testRunOptions);
 
     List<string> ran = [.. filterParitySink.Results.Select(testNodeInfo => testNodeInfo.Uid)];
     ran.ShouldBe(

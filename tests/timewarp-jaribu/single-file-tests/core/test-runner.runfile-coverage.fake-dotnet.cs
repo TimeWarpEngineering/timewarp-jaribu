@@ -17,16 +17,12 @@ namespace TestRunner_;
 
 public partial class RunfileCoverage_Given_
 {
-    private static string LinkFakeDotnet(string toolPath)
+    private static string LinkFakeDotnet(string toolPath, string root)
     {
-      string directory = Path.Combine(Path.GetTempPath(), "jaribu-fake-dotnet");
+      string directory = Path.Combine(root, "fake-dotnet");
       System.IO.Directory.CreateDirectory(directory);
       string linkName = OperatingSystem.IsWindows() ? "dotnet.exe" : "dotnet";
       string link = Path.Combine(directory, linkName);
-      if (File.Exists(link))
-      {
-        File.Delete(link);
-      }
 
       try
       {

@@ -1,5 +1,6 @@
 #!/usr/bin/env -S dotnet --
 #:project $(SourceDirectory)timewarp-jaribu/timewarp-jaribu.csproj
+#:include ../test-runner.helpers.cs
 #:include test-runner.cancellation.fixtures.cs
 
 #region Purpose
@@ -14,12 +15,6 @@
 // A single-file run includes that sibling. One fixture throws from CleanUpOnce
 // before it returns a task, after the body has cancelled the run.
 
-// A broken end can leave host depth nested once per in-flight begin.
-// A broken EndTestSessionAsync leaves the instance live and the host depth nested.
-// Dispose can throw after the instance is dropped; the next clear then succeeds.
-// The instance is already dropped. The next clear finishes the reset.
-// Dispose did not finish. The session end below still runs when it is open.
-// The cancelled end already closed the host session.
 // The abandoned bodies finish after release. Wait for them so a late increment
 // cannot land after the next test resets the shared counters.
 #endregion
@@ -30,23 +25,31 @@ return await RunAllTests();
 
 namespace TestRunner_
 {
-  using System.Reflection;
+  using System.Diagnostics;
 
   [TestTag("Jaribu")]
   public class Cancellation_Given_
   {
     [ModuleInitializer]
-    internal static void Register() => RegisterTests<Cancellation_Given_>();
+    internal static void Register()
+    {
+      RegisterTests<Cancellation_Given_>();
+      RegisterSessionFixture<SlowCreateFixture>();
+      RegisterSessionFixture<SlowDisposeFixture>();
+      RegisterSessionFixture<FaultBeforeCancellationFixture>();
+      RegisterSessionFixture<FirstCancelledDisposeFixture>();
+      RegisterSessionFixture<SecondCancelledDisposeFixture>();
+    }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task MidRun_Should_CancelTheCurrentTestAndSkipTheRest()
     {
-      CancellationCollectingSink cancellationCollectingSink = new();
+      RunnerCollectingSink runnerCollectingSink = new();
       (CancellationTokenSource cancellationTokenSource, TaskCompletionSource taskCompletionSource) = Hold.Reset();
       try
       {
         Task<TestRunStats> run = TestRunner.RunTestsAsync<HoldPairFixture>(
-          cancellationCollectingSink,
+          runnerCollectingSink,
           cancellationToken: cancellationTokenSource.Token);
         TestRunStats testRunStats = await run.WaitAsync(TimeSpan.FromSeconds(5));
 
@@ -54,7 +57,7 @@ namespace TestRunner_
         testRunStats.FailedCount.ShouldBe(1);
         HoldPairFixture.Entered.ShouldBe(1);
         HoldPairFixture.Finished.ShouldBe(0);
-        TestNodeInfo testNodeInfo = cancellationCollectingSink.Results.Single();
+        TestNodeInfo testNodeInfo = runnerCollectingSink.Results.Single();
         testNodeInfo.State.ShouldBe(TestNodeState.Cancelled);
         testNodeInfo.Exception.ShouldBeOfType<OperationCanceledException>();
         testNodeInfo.Message.ShouldBe("Cancelled");
@@ -103,16 +106,16 @@ namespace TestRunner_
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task Timeout_Should_StayTimeoutWhenTheTokenIsNotCancelled()
     {
-      CancellationCollectingSink cancellationCollectingSink = new();
+      RunnerCollectingSink runnerCollectingSink = new();
       TaskCompletionSource taskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
       TimeoutHoldFixture.TaskCompletionSource = taskCompletionSource;
       try
       {
-        Task<TestRunStats> run = TestRunner.RunTestsAsync<TimeoutHoldFixture>(cancellationCollectingSink);
+        Task<TestRunStats> run = TestRunner.RunTestsAsync<TimeoutHoldFixture>(runnerCollectingSink);
         TestRunStats testRunStats = await run.WaitAsync(TimeSpan.FromSeconds(5));
 
         testRunStats.Success.ShouldBeFalse();
-        cancellationCollectingSink.Results.Single().State.ShouldBe(TestNodeState.Timeout);
+        runnerCollectingSink.Results.Single().State.ShouldBe(TestNodeState.Timeout);
       }
       finally
       {
@@ -123,7 +126,7 @@ namespace TestRunner_
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task Cancel_Should_WinOverTimeout()
     {
-      CancellationCollectingSink cancellationCollectingSink = new();
+      RunnerCollectingSink runnerCollectingSink = new();
       (CancellationTokenSource cancellationTokenSource, TaskCompletionSource taskCompletionSource) = Hold.Reset();
       CancelBeatsTimeoutFixture.CancellationTokenSource = cancellationTokenSource;
       CancelBeatsTimeoutFixture.TaskCompletionSource = taskCompletionSource;
@@ -131,12 +134,12 @@ namespace TestRunner_
       try
       {
         Task<TestRunStats> run = TestRunner.RunTestsAsync<CancelBeatsTimeoutFixture>(
-          cancellationCollectingSink,
+          runnerCollectingSink,
           cancellationToken: cancellationTokenSource.Token);
         TestRunStats testRunStats = await run.WaitAsync(TimeSpan.FromSeconds(5));
 
         testRunStats.Success.ShouldBeFalse();
-        cancellationCollectingSink.Results.Single().State.ShouldBe(TestNodeState.Cancelled);
+        runnerCollectingSink.Results.Single().State.ShouldBe(TestNodeState.Cancelled);
         CancelBeatsTimeoutFixture.Entered.ShouldBe(1);
       }
       finally
@@ -149,18 +152,18 @@ namespace TestRunner_
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task Setup_Should_StopBeforeTheBody()
     {
-      CancellationCollectingSink cancellationCollectingSink = new();
+      RunnerCollectingSink runnerCollectingSink = new();
       (CancellationTokenSource cancellationTokenSource, TaskCompletionSource taskCompletionSource) = Hold.Reset();
       SetupHoldFixture.Bind(cancellationTokenSource, taskCompletionSource);
       try
       {
         Task<TestRunStats> run = TestRunner.RunTestsAsync<SetupHoldFixture>(
-          cancellationCollectingSink,
+          runnerCollectingSink,
           cancellationToken: cancellationTokenSource.Token);
         TestRunStats testRunStats = await run.WaitAsync(TimeSpan.FromSeconds(5));
 
         testRunStats.Success.ShouldBeFalse();
-        cancellationCollectingSink.Results.Single().State.ShouldBe(TestNodeState.Cancelled);
+        runnerCollectingSink.Results.Single().State.ShouldBe(TestNodeState.Cancelled);
         SetupHoldFixture.Body.ShouldBe(0);
         SetupHoldFixture.SetupFinished.ShouldBe(0);
         SetupHoldFixture.CleanUpEntered.ShouldBe(0);
@@ -175,19 +178,19 @@ namespace TestRunner_
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task SetupOnce_Should_SkipBodiesAndStillCleanUpOnce()
     {
-      CancellationCollectingSink cancellationCollectingSink = new();
+      RunnerCollectingSink runnerCollectingSink = new();
       (CancellationTokenSource cancellationTokenSource, TaskCompletionSource taskCompletionSource) = Hold.Reset();
       SetupOnceHoldFixture.Bind(cancellationTokenSource, taskCompletionSource);
       try
       {
         Task<TestRunStats> run = TestRunner.RunTestsAsync<SetupOnceHoldFixture>(
-          cancellationCollectingSink,
+          runnerCollectingSink,
           cancellationToken: cancellationTokenSource.Token);
         TestRunStats testRunStats = await run.WaitAsync(TimeSpan.FromSeconds(5));
 
         testRunStats.Success.ShouldBeFalse();
         testRunStats.FailedCount.ShouldBe(1);
-        cancellationCollectingSink.Results.Single().State.ShouldBe(TestNodeState.Cancelled);
+        runnerCollectingSink.Results.Single().State.ShouldBe(TestNodeState.Cancelled);
         SetupOnceHoldFixture.Body.ShouldBe(0);
         SetupOnceHoldFixture.CleanUpOnceEntered.ShouldBe(1);
       }
@@ -203,18 +206,18 @@ namespace TestRunner_
     [Input(true)]
     public static async Task CleanUp_Should_CancelAPassingOrSkippedBody(bool skip)
     {
-      CancellationCollectingSink cancellationCollectingSink = new();
+      RunnerCollectingSink runnerCollectingSink = new();
       (CancellationTokenSource cancellationTokenSource, TaskCompletionSource taskCompletionSource) = Hold.Reset();
       CleanUpHoldFixture.Bind(cancellationTokenSource, taskCompletionSource, skip);
       try
       {
         Task<TestRunStats> run = TestRunner.RunTestsAsync<CleanUpHoldFixture>(
-          cancellationCollectingSink,
+          runnerCollectingSink,
           cancellationToken: cancellationTokenSource.Token);
         TestRunStats testRunStats = await run.WaitAsync(TimeSpan.FromSeconds(5));
 
         testRunStats.Success.ShouldBeFalse();
-        cancellationCollectingSink.Results.Single().State.ShouldBe(TestNodeState.Cancelled);
+        runnerCollectingSink.Results.Single().State.ShouldBe(TestNodeState.Cancelled);
         CleanUpHoldFixture.Body.ShouldBe(1);
         testRunStats.FailedCount.ShouldBe(1);
         testRunStats.SkippedCount.ShouldBe(0);
@@ -244,47 +247,40 @@ namespace TestRunner_
     [Proves(typeof(TestRunner), nameof(TestRunner.RunAllTests))]
     public static async Task RunAllTests_Should_NotStartTheNextClass()
     {
-      Type[] saved = [.. TestRunner.RegisteredTestClasses];
       (CancellationTokenSource cancellationTokenSource, TaskCompletionSource taskCompletionSource) = Hold.Reset();
       LaterClassFixture.Entered = 0;
-      try
+      await RunnerTestHelper.WithIsolatedRegistryAsync(async () =>
       {
-        TestRunner.ClearRegisteredTests();
-        TestRunner.RegisterTests<HoldPairFixture>();
-        TestRunner.RegisterTests<LaterClassFixture>();
-
-        Task<int> run = TestRunner.RunAllTests(cancellationToken: cancellationTokenSource.Token);
-        int exitCode = await run.WaitAsync(TimeSpan.FromSeconds(5));
-
-        exitCode.ShouldBe(1);
-        HoldPairFixture.Entered.ShouldBe(1);
-        HoldPairFixture.Finished.ShouldBe(0);
-        LaterClassFixture.Entered.ShouldBe(0);
-      }
-      finally
-      {
-        taskCompletionSource.TrySetResult();
-        await Hold.DrainAsync();
-        cancellationTokenSource.Dispose();
-        TestRunner.ClearRegisteredTests();
-        MethodInfo methodInfo = typeof(TestRunner).GetMethod(nameof(TestRunner.RegisterTests))!;
-        foreach (Type type in saved)
+        try
         {
-          methodInfo.MakeGenericMethod(type).Invoke(null, null);
+          TestRunner.RegisterTests<HoldPairFixture>();
+          TestRunner.RegisterTests<LaterClassFixture>();
+
+          Task<int> run = TestRunner.RunAllTests(cancellationToken: cancellationTokenSource.Token);
+          int exitCode = await run.WaitAsync(TimeSpan.FromSeconds(5));
+
+          exitCode.ShouldBe(1);
+          HoldPairFixture.Entered.ShouldBe(1);
+          HoldPairFixture.Finished.ShouldBe(0);
+          LaterClassFixture.Entered.ShouldBe(0);
         }
-      }
+        finally
+        {
+          taskCompletionSource.TrySetResult();
+          await Hold.DrainAsync();
+          cancellationTokenSource.Dispose();
+        }
+      });
     }
 
     [Proves(typeof(SessionFixture), nameof(SessionFixture.GetAsync))]
     public static async Task CreateAsync_Should_StopWhenTheTokenFires()
     {
-      TestRunner.ClearRegisteredSessionFixtures();
-      TestRunner.RegisterSessionFixture<SlowCreateFixture>();
       using CancellationTokenSource cancellationTokenSource = new();
       TaskCompletionSource startedTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
       TaskCompletionSource releaseTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
       SlowCreateFixture.Reset(startedTaskCompletionSource, releaseTaskCompletionSource);
-      TestRunner.BeginTestSession();
+      await using TestSession testSession = TestRunner.BeginTestSession();
       try
       {
         Task<SlowCreateFixture> get = SessionFixture.GetAsync<SlowCreateFixture>(cancellationTokenSource.Token);
@@ -297,85 +293,71 @@ namespace TestRunner_
       finally
       {
         releaseTaskCompletionSource.TrySetResult();
-        await TestRunner.EndTestSessionAsync();
-        TestRunner.ClearRegisteredSessionFixtures();
+        await TestRunner.EndTestSessionAsync(testSession);
       }
-    }
-
-    private static async Task ClearLiveSessionFixturesAsync()
-    {
-      for (int attempt = 0; attempt < 512; attempt++)
-      {
-        try
-        {
-          TestRunner.ClearRegisteredSessionFixtures();
-          return;
-        }
-        catch (InvalidOperationException invalidOperationException) when (invalidOperationException.Message.Contains(
-          "live instance",
-          StringComparison.Ordinal))
-        {
-          try
-          {
-            await TestRunner.EndTestSessionAsync();
-          }
-          catch (InvalidOperationException)
-          {
-          }
-        }
-      }
-
-      TestRunner.ClearRegisteredSessionFixtures();
     }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.EndTestSessionAsync))]
-    public static async Task DisposeAsync_Should_StopWhenTheTokenFires()
+    public static async Task DisposeAsync_Should_TraceEarlierFailureAndStopWhenTheTokenFires()
     {
-      await ClearLiveSessionFixturesAsync();
-      TestRunner.RegisterSessionFixture<SlowDisposeFixture>();
       using CancellationTokenSource cancellationTokenSource = new();
       TaskCompletionSource startedTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
       TaskCompletionSource releaseTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
       SlowDisposeFixture.Reset(startedTaskCompletionSource, releaseTaskCompletionSource);
-      TestRunner.BeginTestSession();
+      using StringWriter stringWriter = new(System.Globalization.CultureInfo.InvariantCulture);
+      using TextWriterTraceListener textWriterTraceListener = new(stringWriter);
+      Trace.Listeners.Add(textWriterTraceListener);
+      await using TestSession testSession = TestRunner.BeginTestSession();
       try
       {
         await SessionFixture.GetAsync<SlowDisposeFixture>();
-        Task end = TestRunner.EndTestSessionAsync(cancellationTokenSource.Token);
+        await SessionFixture.GetAsync<FaultBeforeCancellationFixture>();
+        Task end = TestRunner.EndTestSessionAsync(testSession, cancellationTokenSource.Token);
         await startedTaskCompletionSource.Task.WaitAsync(TimeSpan.FromSeconds(5));
         cancellationTokenSource.Cancel();
         await Should.ThrowAsync<OperationCanceledException>(async () => await end);
         SlowDisposeFixture.Finished.ShouldBe(0);
         SlowDisposeFixture.Entered.ShouldBe(1);
+        stringWriter.ToString().ShouldContain("dispose before cancellation");
       }
       finally
       {
+        Trace.Listeners.Remove(textWriterTraceListener);
         releaseTaskCompletionSource.TrySetResult();
-        TestRunner.ClearRegisteredSessionFixtures();
       }
     }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.EndTestSessionAsync))]
-    public static async Task EndSession_Should_StartDisposeOnEveryFixtureWhenAlreadyCancelled()
+    [Input(true)]
+    [Input(false)]
+    public static async Task EndSession_Should_StartDisposeOnEveryFixtureWhenCancelled(bool alreadyCancelled)
     {
-      await ClearLiveSessionFixturesAsync();
-      TestRunner.RegisterSessionFixture<FirstCancelledDisposeFixture>();
-      TestRunner.RegisterSessionFixture<SecondCancelledDisposeFixture>();
       using CancellationTokenSource cancellationTokenSource = new();
-      cancellationTokenSource.Cancel();
+      if (alreadyCancelled)
+      {
+        cancellationTokenSource.Cancel();
+      }
+
       TaskCompletionSource firstReleaseTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
       TaskCompletionSource secondReleaseTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
       TaskCompletionSource firstFinishedTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
       TaskCompletionSource secondFinishedTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
       FirstCancelledDisposeFixture.Reset(firstReleaseTaskCompletionSource, firstFinishedTaskCompletionSource);
       SecondCancelledDisposeFixture.Reset(secondReleaseTaskCompletionSource, secondFinishedTaskCompletionSource);
-      TestRunner.BeginTestSession();
+      await using TestSession testSession = TestRunner.BeginTestSession();
       try
       {
         await SessionFixture.GetAsync<FirstCancelledDisposeFixture>();
         await SessionFixture.GetAsync<SecondCancelledDisposeFixture>();
-        await Should.ThrowAsync<OperationCanceledException>(
-          async () => await TestRunner.EndTestSessionAsync(cancellationTokenSource.Token));
+        Task end = TestRunner.EndTestSessionAsync(testSession, cancellationTokenSource.Token);
+        if (!alreadyCancelled)
+        {
+          SecondCancelledDisposeFixture.Entered.ShouldBe(1);
+          FirstCancelledDisposeFixture.Entered.ShouldBe(0);
+          cancellationTokenSource.Cancel();
+        }
+
+        await Should.ThrowAsync<OperationCanceledException>(async () => await end.WaitAsync(TimeSpan.FromSeconds(5)));
         FirstCancelledDisposeFixture.Entered.ShouldBe(1);
         SecondCancelledDisposeFixture.Entered.ShouldBe(1);
       }
@@ -383,47 +365,10 @@ namespace TestRunner_
       {
         firstReleaseTaskCompletionSource.TrySetResult();
         secondReleaseTaskCompletionSource.TrySetResult();
-        try
-        {
-          await Task.WhenAll(firstFinishedTaskCompletionSource.Task, secondFinishedTaskCompletionSource.Task)
-            .WaitAsync(TimeSpan.FromSeconds(5));
-        }
-        catch (TimeoutException)
-        {
-        }
-
-        try
-        {
-          await TestRunner.EndTestSessionAsync();
-        }
-        catch (InvalidOperationException invalidOperationException) when (invalidOperationException.Message.Contains(
-          "no active host session",
-          StringComparison.Ordinal))
-        {
-        }
-
-        TestRunner.ClearRegisteredSessionFixtures();
+        await Task.WhenAll(firstFinishedTaskCompletionSource.Task, secondFinishedTaskCompletionSource.Task)
+          .WaitAsync(TimeSpan.FromSeconds(5));
       }
     }
-  }
-
-  file sealed class CancellationCollectingSink : ITestResultSink
-  {
-    public List<TestNodeInfo> Results { get; } = [];
-
-    public Task OnTestDiscoveredAsync(TestNodeInfo node) => Task.CompletedTask;
-
-    public Task OnTestStartedAsync(TestNodeInfo node) => Task.CompletedTask;
-
-    public Task OnTestCompletedAsync(TestNodeInfo node)
-    {
-      Results.Add(node);
-      return Task.CompletedTask;
-    }
-
-    public Task OnRunStartedAsync(string className, string? filterTag = null) => Task.CompletedTask;
-
-    public Task OnRunCompletedAsync(TestRunStats stats, IReadOnlyList<TestNodeInfo> results) => Task.CompletedTask;
   }
 
   file static class Hold

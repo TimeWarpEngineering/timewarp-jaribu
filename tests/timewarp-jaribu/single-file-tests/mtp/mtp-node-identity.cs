@@ -337,7 +337,8 @@ namespace Mtp_
       CommandOutput emptyCommandOutput = await RunValidationAsync("--", "--filter-class", "AllowEmptyProbe");
       string emptyText = Normalize(emptyCommandOutput.Combined);
       emptyCommandOutput.ExitCode.ShouldNotBe(0, emptyText);
-      emptyText.ShouldContain("No tests executed");
+      emptyText.ShouldContain("No tests executed. Set TestRunOptions.AllowEmpty");
+      emptyText.ShouldContain("--allow-empty");
 
       CommandOutput allowedCommandOutput = await RunValidationAsync(
         "--",

@@ -50,8 +50,6 @@ namespace TestRunner_
 
     private static string? FakeToolPath;
 
-    private static string? FakeDotnetDirectory;
-
     private static string? MuxerHostPath;
 
     [ModuleInitializer]

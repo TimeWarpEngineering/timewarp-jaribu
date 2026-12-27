@@ -147,6 +147,28 @@ namespace Mtp_
       DiscoveredCount(taggedCommandOutput.Combined).ShouldBe(1);
     }
 
+    [Timeout(OneChildTimeoutMilliseconds)]
+    [KnownTautology("child-process test")]
+    public static async Task Session_Should_ShareOneFixtureAcrossClassesUntilClose()
+    {
+      string logPath = Path.GetTempFileName();
+      try
+      {
+        CommandOutput commandOutput = await RunValidationAsync(
+          ["--output", "Detailed", "--", "--filter-class", "SessionTests"], filterTag: "", sessionLog: logPath);
+        AssertExit(commandOutput, 0);
+        string[] events = await File.ReadAllLinesAsync(logPath);
+        events.Length.ShouldBe(4);
+        events[0].ShouldBe("create");
+        events[1..3].Order(StringComparer.Ordinal).ShouldBe(["FirstUse", "SecondUse"]);
+        events[3].ShouldBe("dispose");
+      }
+      finally
+      {
+        File.Delete(logPath);
+      }
+    }
+
     private static void AssertExit(CommandOutput commandOutput, int exitCode)
     {
       commandOutput.ExitCode.ShouldBe(exitCode, Normalize(commandOutput.Combined));

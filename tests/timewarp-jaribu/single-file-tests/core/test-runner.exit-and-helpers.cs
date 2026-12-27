@@ -26,25 +26,22 @@ namespace TestRunner_
     internal static void Register() => RegisterTests<ExitAndHelpers_Given_>();
 
     [Proves(typeof(TestHelpers), nameof(TestHelpers.FormatTestName))]
-    public static async Task FormatTestName_Should_InsertSpacesAtCapitals()
+    public static async Task FormatTestName_Should_TouchTheMethodNameOnly()
     {
       TestHelpers.FormatTestName("CatchAllInOptionShouldFail")
         .ShouldBe("Catch All In Option Should Fail");
       TestHelpers.FormatTestName("Simple").ShouldBe("Simple");
-      await Task.CompletedTask;
-    }
+      TestHelpers.FormatTestName("Method(Foo, Bar)").ShouldBe("Method(Foo, Bar)");
+      TestHelpers.FormatTestName("AddsNumbers(Foo, Bar)").ShouldBe("Adds Numbers(Foo, Bar)");
 
-    [Proves(typeof(TestHelpers), nameof(TestHelpers.TestPassed))]
-    public static async Task StatusLines_Should_NameTheOutcome()
-    {
       using TestTerminal testTerminal = new();
-      TestHelpers.TestPassed(testTerminal);
-      TestHelpers.TestFailed(testTerminal, "boom");
-
-      string text = testTerminal.Output;
-      text.ShouldContain("PASSED");
-      text.ShouldContain("FAILED: boom");
-      await Task.CompletedTask;
+      using TerminalSink terminalSink = new(testTerminal);
+      await terminalSink.OnTestStartedAsync(new TestNodeInfo(
+        "uid",
+        "AddsNumbers(Foo, Bar)",
+        TestNodeState.InProgress));
+      testTerminal.Output.ShouldContain("Adds Numbers(Foo, Bar)");
+      testTerminal.Output.ShouldNotContain("Adds Numbers( Foo");
     }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
@@ -81,7 +78,7 @@ namespace TestRunner_
       (await RunQuietAsync(() => TestRunner.RunTests<FailingExitFixture>())).ShouldBe(1);
       (await RunQuietAsync(() => TestRunner.RunTests<TimeoutExitFixture>())).ShouldBe(1);
       (await RunQuietAsync(() => TestRunner.RunTests<EmptyExitFixture>())).ShouldBe(1);
-      (await RunQuietAsync(() => TestRunner.RunTests<EmptyExitFixture>(allowEmpty: true))).ShouldBe(0);
+      (await RunQuietAsync(() => TestRunner.RunTests<EmptyExitFixture>(new TestRunOptions { AllowEmpty = true }))).ShouldBe(0);
 
       using CancellationTokenSource cancellationTokenSource = new();
       cancellationTokenSource.Cancel();
@@ -96,6 +93,7 @@ namespace TestRunner_
       NullInputFixture.Seen = "unset";
       List<ReportedTestCase> discovered = [.. TestRunner.DiscoverTestCases(typeof(NullInputFixture))];
       discovered.Count.ShouldBe(1);
+      discovered[0].Uid.ShouldBe($"{typeof(NullInputFixture).FullName}.One[0]");
       discovered[0].DisplayName.ShouldBe("One(null)");
       IReadOnlyList<object?>? parameters = discovered[0].Parameters;
       parameters.ShouldNotBeNull();
@@ -106,6 +104,7 @@ namespace TestRunner_
       TestRunStats testRunStats = await TestRunner.RunTestsAsync<NullInputFixture>(exitCollectingSink);
       testRunStats.Success.ShouldBeTrue();
       testRunStats.PassedCount.ShouldBe(1);
+      testRunStats.FailedCount.ShouldBe(0);
       exitCollectingSink.Results.Single().State.ShouldBe(TestNodeState.Passed);
       exitCollectingSink.Results.Single().DisplayName.ShouldBe("One(null)");
       NullInputFixture.Seen.ShouldBeNull();

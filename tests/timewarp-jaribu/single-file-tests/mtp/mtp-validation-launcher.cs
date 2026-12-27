@@ -21,7 +21,8 @@ internal static class ValidationLauncher
   internal static async Task<TimeWarp.Amuru.CommandOutput> RunValidationAsync(
     string[] arguments,
     string filterTag,
-    string excludeTag = "")
+    string excludeTag = "",
+    string sessionLog = "")
   {
     string project = await ValidationProjectLazy.Value;
     TimeWarp.Amuru.CommandOutput commandOutput = await TimeWarp.Amuru.DotNet.Test()
@@ -31,6 +32,7 @@ internal static class ValidationLauncher
       .WithWorkingDirectory(RepoRoot)
       .WithEnvironmentVariable("JARIBU_FILTER_TAG", filterTag)
       .WithEnvironmentVariable("JARIBU_EXCLUDE_TAG", excludeTag)
+      .WithEnvironmentVariable("JARIBU_VALIDATION_SESSION_LOG", sessionLog)
       .WithNoValidation()
       .WithTimeout(ChildDeadline)
       .CaptureAsync();

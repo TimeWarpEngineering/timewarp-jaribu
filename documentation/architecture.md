@@ -7,10 +7,11 @@ Jaribu discovers public static `Task` methods and reports each one through an `I
 `TestRunner` is the public entry point.
 
 - `RunTests<T>` and `RunAllTests` write through a `TerminalSink` and return an exit code. `0` means the run succeeded. `1` means a test failed, the run was cancelled, or no tests executed when empty runs are not allowed.
+- Standalone programs can call `TestRunner.RunAllTests(TestRunOptions.FromArgs(args))`. If class or method filters select no tests across all classes, the runner exits 1 even with `--allow-empty`. Skipped tests count as matches.
 - `RunTestsAsync` takes the sink, the filters, and a `CancellationToken`.
 - `RegisterTests<T>` records a class. `RegisteredTestClasses` returns a snapshot.
 - Discovery keeps `public static Task` methods. `Task<T>`, `ValueTask`, `ValueTask<T>`, `async void`, and an open generic `Task` are near-misses: a warning by default, a failed run when strict signatures are on. Ordinary `void` methods are ignored.
-- A class with no discoverable tests fails unless `allowEmpty` is set. A method or case filter that selects nothing skips that empty-class node.
+- A class with no discoverable tests fails unless `TestRunOptions.AllowEmpty` is set. A method or case filter that selects nothing skips that empty-class node.
 
 Lifecycle hooks are `Setup`, `CleanUp`, `SetupOnce`, and `CleanUpOnce`. Each must be `public static Task` with no parameters. A near-miss hook fails the class. `SetupOnce` runs before the first test that executes. `CleanUpOnce` runs afterward only when setup was attempted.
 
@@ -58,7 +59,7 @@ Options:
 
 | Option | Effect |
 |--------|--------|
-| `--filter-tag` | Any listed tag (repeat the option). A miss is one Skipped node per method, unless that method's attribute constructor throws. That rejection is an Error node and the run fails. `JARIBU_FILTER_TAG` is a comma list. A blank value is ignored. CLI wins when set. A standalone run whose tag filter executes no test exits 1 even with `allowEmpty`. MTP reports Skipped and does not apply that rule. |
+| `--filter-tag` | Any listed tag (repeat the option). A miss is one Skipped node per method, unless that method's attribute constructor throws. That rejection is an Error node and the run fails. `JARIBU_FILTER_TAG` is a comma list. A blank value is ignored. CLI wins when set. A standalone run whose tag filter executes no test exits 1 even with `TestRunOptions.AllowEmpty`. MTP reports Skipped and does not apply that rule. |
 | `--exclude-tag` | Any listed tag, after include. A hit is one Skipped node whose message names the tag. `JARIBU_EXCLUDE_TAG` is a comma list. CLI wins when set. |
 | `--filter-class` | Substring of the class full name. Non-matches are omitted. |
 | `--filter-method` | Substring of the method name. Non-matches are omitted. |

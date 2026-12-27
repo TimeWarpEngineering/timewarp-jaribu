@@ -2,7 +2,7 @@
 #:project $(SourceDirectory)timewarp-jaribu/timewarp-jaribu.csproj
 
 #region Purpose
-// Locks overload uids, invariant argument text, FormatTestName scope, and [Input(null)].
+// Locks overload uids, invariant argument text, and input order.
 #endregion
 
 #region Design
@@ -117,43 +117,6 @@ namespace TestRunner_
       }
     }
 
-    [Proves(typeof(TestHelpers), nameof(TestHelpers.FormatTestName))]
-    public static async Task FormatTestName_Should_TouchTheMethodNameOnly()
-    {
-      TestHelpers.FormatTestName("CatchAllInOptionShouldFail").ShouldBe("Catch All In Option Should Fail");
-      TestHelpers.FormatTestName("Method(Foo, Bar)").ShouldBe("Method(Foo, Bar)");
-      TestHelpers.FormatTestName("AddsNumbers(Foo, Bar)").ShouldBe("Adds Numbers(Foo, Bar)");
-
-      using TimeWarp.Terminal.TestTerminal testTerminal = new();
-      using TerminalSink terminalSink = new(testTerminal);
-      await terminalSink.OnTestStartedAsync(new TestNodeInfo(
-        "uid",
-        "AddsNumbers(Foo, Bar)",
-        TestNodeState.InProgress));
-      testTerminal.Output.ShouldContain("Adds Numbers(Foo, Bar)");
-      testTerminal.Output.ShouldNotContain("Adds Numbers( Foo");
-    }
-
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
-    public static async Task NullInput_Should_BindOneNullArgument()
-    {
-      Type type = typeof(NullInputFixture);
-      List<ReportedTestCase> discovered = [.. TestRunner.DiscoverTestCases(type)];
-      discovered.Count.ShouldBe(1);
-      discovered[0].Uid.ShouldBe($"{type.FullName}.OneNull[0]");
-      discovered[0].DisplayName.ShouldBe("OneNull(null)");
-      discovered[0].Parameters.ShouldNotBeNull();
-      discovered[0].Parameters!.Count.ShouldBe(1);
-      discovered[0].Parameters![0].ShouldBeNull();
-
-      CollectingSink collectingSink = new();
-      TestRunStats testRunStats = await TestRunner.RunTestsAsync(type, collectingSink);
-      testRunStats.PassedCount.ShouldBe(1);
-      testRunStats.FailedCount.ShouldBe(0);
-      collectingSink.Results.Single().DisplayName.ShouldBe("OneNull(null)");
-      NullInputFixture.SawNull.ShouldBeTrue();
-    }
-
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task InputOrder_Should_FollowSourceOrder()
     {
@@ -249,23 +212,6 @@ namespace TestRunner_
       public static async Task Show(object? value)
       {
         value.ShouldNotBeNull();
-        await Task.CompletedTask;
-      }
-    }
-
-    private sealed class NullInputFixture
-    {
-      public static bool SawNull;
-
-      [Input(null)]
-      public static async Task OneNull(string? value)
-      {
-        SawNull = value is null;
-        if (value is not null)
-        {
-          throw new InvalidOperationException("expected one null argument");
-        }
-
         await Task.CompletedTask;
       }
     }

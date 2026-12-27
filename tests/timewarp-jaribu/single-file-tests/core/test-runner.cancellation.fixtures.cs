@@ -242,6 +242,13 @@ public sealed class SlowCreateFixture : IAsyncDisposable
   public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 }
 
+public sealed class FaultBeforeCancellationFixture : IAsyncDisposable
+{
+  public static Task<FaultBeforeCancellationFixture> CreateAsync() => Task.FromResult(new FaultBeforeCancellationFixture());
+
+  public ValueTask DisposeAsync() => ValueTask.FromException(new InvalidOperationException("dispose before cancellation"));
+}
+
 public sealed class SlowDisposeFixture : IAsyncDisposable
 {
   public static int Entered;

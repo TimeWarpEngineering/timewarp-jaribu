@@ -92,7 +92,7 @@ namespace TestRunner_
     {
       ReportingFilterFixture.Reset();
       ReportingCollectingSink reportingCollectingSink = new();
-      TestRunStats testRunStats = await TestRunner.RunTestsAsync<ReportingFilterFixture>(reportingCollectingSink, filterTag: "feature");
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<ReportingFilterFixture>(reportingCollectingSink, new TestRunOptions { IncludeTags = ["feature"] });
 
       testRunStats.Success.ShouldBeTrue();
       testRunStats.PassedCount.ShouldBe(1);
@@ -109,6 +109,8 @@ namespace TestRunner_
     public static async Task EmptyClass_Should_FailUnlessAllowEmpty()
     {
       ReportingEmptyClassFixture.CleanUpCount = 0;
+      TestRunner.DiscoverTests(typeof(ReportingEmptyClassFixture)).ShouldBeEmpty();
+
       ReportingCollectingSink currentReportingCollectingSink = new();
       TestRunStats currentTestRunStats = await TestRunner.RunTestsAsync<ReportingEmptyClassFixture>(currentReportingCollectingSink);
 
@@ -117,12 +119,15 @@ namespace TestRunner_
       currentTestRunStats.PassedCount.ShouldBe(0);
       currentTestRunStats.ClassName.ShouldBe(nameof(ReportingEmptyClassFixture));
       currentReportingCollectingSink.Results.Single().DisplayName.ShouldBe("NoTests");
+      currentTestRunStats.SignatureWarnings.Any(warning =>
+        warning.Contains(nameof(ReportingEmptyClassFixture.ValueTask_Should_NotRunUntilSupported), StringComparison.Ordinal))
+        .ShouldBeTrue();
       ReportingEmptyClassFixture.CleanUpCount.ShouldBe(0);
 
       ReportingCollectingSink allowedReportingCollectingSink = new();
       TestRunStats allowedStatsTestRunStats = await TestRunner.RunTestsAsync<ReportingEmptyClassFixture>(
         allowedReportingCollectingSink,
-        allowEmpty: true);
+        new TestRunOptions { AllowEmpty = true });
       allowedStatsTestRunStats.Success.ShouldBeTrue();
       allowedStatsTestRunStats.TotalTests.ShouldBe(0);
       allowedReportingCollectingSink.Results.ShouldBeEmpty();
@@ -199,6 +204,20 @@ namespace TestRunner_
     {
       CleanUpCount++;
       await Task.CompletedTask;
+    }
+
+    public static void NonQualifyingMethod_Should_BeSkipped()
+    {
+    }
+
+    private static async Task PrivateMethod_Should_BeSkipped()
+    {
+      await Task.CompletedTask;
+    }
+
+    public static ValueTask ValueTask_Should_NotRunUntilSupported()
+    {
+      return ValueTask.CompletedTask;
     }
   }
 }
