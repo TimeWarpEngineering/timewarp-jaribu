@@ -45,21 +45,33 @@ namespace TestRunner_
     internal static void Register() => RegisterTests<RunnerGuards_Given_>();
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
-    public static async Task OpenGenericMethod_Should_BeSkippedByDiscovery()
+    public static async Task Discovery_Should_OmitNonQualifyingMethods()
     {
       List<string> names =
       [
         .. TestRunner.DiscoverTests(typeof(OpenGenericDiscoveryFixture)).Select(methodInfo => methodInfo.Name)
       ];
 
-      names.ShouldContain("ClosedMethod_Should_Run");
-      names.ShouldNotContain("OpenMethod_Should_NotBeDiscovered");
+      names.ShouldContain(nameof(OpenGenericDiscoveryFixture.ClosedMethod_Should_Run));
+      names.ShouldNotContain(nameof(OpenGenericDiscoveryFixture.OpenMethod_Should_NotBeDiscovered));
+      names.ShouldNotContain(nameof(OpenGenericDiscoveryFixture.NonQualifyingMethod_Should_BeSkipped));
+      names.ShouldNotContain(nameof(OpenGenericDiscoveryFixture.ValueTask_Should_NotRunUntilSupported));
+      names.Count.ShouldBe(1);
 
       RunnerGuardsCollectingSink runnerGuardsCollectingSink = new();
       TestRunStats testRunStats = await TestRunner.RunTestsAsync<OpenGenericDiscoveryFixture>(runnerGuardsCollectingSink);
       testRunStats.Success.ShouldBeTrue();
       testRunStats.PassedCount.ShouldBe(1);
       testRunStats.TotalTests.ShouldBe(1);
+      testRunStats.SignatureWarnings.Any(warning =>
+        warning.Contains(nameof(OpenGenericDiscoveryFixture.ValueTask_Should_NotRunUntilSupported), StringComparison.Ordinal))
+        .ShouldBeTrue();
+      testRunStats.SignatureWarnings.Any(warning =>
+        warning.Contains(nameof(OpenGenericDiscoveryFixture.OpenMethod_Should_NotBeDiscovered), StringComparison.Ordinal))
+        .ShouldBeTrue();
+      testRunStats.SignatureWarnings.Any(warning =>
+        warning.Contains(nameof(OpenGenericDiscoveryFixture.NonQualifyingMethod_Should_BeSkipped), StringComparison.Ordinal))
+        .ShouldBeFalse();
     }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RunAllTests))]
@@ -283,6 +295,20 @@ namespace TestRunner_
     public static async Task OpenMethod_Should_NotBeDiscovered<T>()
     {
       await Task.CompletedTask;
+    }
+
+    public static void NonQualifyingMethod_Should_BeSkipped()
+    {
+    }
+
+    private static async Task PrivateMethod_Should_BeSkipped()
+    {
+      await Task.CompletedTask;
+    }
+
+    public static ValueTask ValueTask_Should_NotRunUntilSupported()
+    {
+      return ValueTask.CompletedTask;
     }
   }
 

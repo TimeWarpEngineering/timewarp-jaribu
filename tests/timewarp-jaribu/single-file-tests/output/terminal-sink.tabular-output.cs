@@ -145,9 +145,9 @@ namespace TerminalSink_
 
       string output = testTerminal.Output;
 
-      (output.Contains("\u001b[32m") || output.Contains("[32m")).ShouldBeTrue();
-      (output.Contains("\u001b[31m") || output.Contains("[31m")).ShouldBeTrue();
-      (output.Contains("\u001b[33m") || output.Contains("[33m")).ShouldBeTrue();
+      output.ShouldContain("\u001b[32m");
+      output.ShouldContain("\u001b[31m");
+      output.ShouldContain("\u001b[33m");
     }
 
     [Proves(typeof(TerminalSink), nameof(TerminalSink.OnRunCompletedAsync))]

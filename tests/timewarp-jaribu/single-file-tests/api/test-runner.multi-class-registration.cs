@@ -16,9 +16,6 @@
 // This class registers with ModuleInitializer. Each test swaps the live list and restores it,
 // so ClearRegisteredTests cannot drop later classes from that snapshot.
 // SampleTestClass* fixtures are not ModuleInitializer-registered.
-
-// Both classes should be included (SampleTestClassA has no tags, TaggedSampleTestClass matches)
-// Sample test classes for testing the registration feature
 #endregion
 
 #if !JARIBU_MULTI
@@ -180,11 +177,14 @@ namespace TestRunner_
       {
         TestRunner.RegisterTests<SampleTestClassA>();
         TestRunner.RegisterTests<TaggedSampleTestClass>();
+        MismatchedSampleTestClass.Runs = 0;
+        TestRunner.RegisterTests<MismatchedSampleTestClass>();
 
         MultiClassCollectingSink multiClassCollectingSink = await MultiClassHelper.RunAllRegisteredAsync(filterTag: "Integration");
 
-        multiClassCollectingSink.ClassStats.Any(testRunStats => testRunStats.ClassName == "TaggedSampleTestClass").ShouldBeTrue();
-        multiClassCollectingSink.ClassStats.Count.ShouldBe(2);
+        multiClassCollectingSink.ClassStats.Single(testRunStats => testRunStats.ClassName == nameof(SampleTestClassA)).PassedCount.ShouldBe(2);
+        multiClassCollectingSink.ClassStats.Single(testRunStats => testRunStats.ClassName == nameof(TaggedSampleTestClass)).PassedCount.ShouldBe(1);
+        MismatchedSampleTestClass.Runs.ShouldBe(0);
       });
     }
 
@@ -235,6 +235,18 @@ namespace TestRunner_
     public static async Task IntegrationTest()
     {
       await Task.Delay(1);
+    }
+  }
+
+  [TestTag("Unit")]
+  public class MismatchedSampleTestClass
+  {
+    public static int Runs;
+
+    public static Task UnitTest()
+    {
+      Runs++;
+      return Task.CompletedTask;
     }
   }
 }

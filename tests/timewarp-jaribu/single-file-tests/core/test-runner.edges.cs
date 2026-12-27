@@ -2,8 +2,7 @@
 #:project $(SourceDirectory)timewarp-jaribu/timewarp-jaribu.csproj
 
 #region Purpose
-// Tests edge cases including generic methods, mismatched parameter counts,
-// multi-tag no-match, non-qualifying methods, ValueTask, timeout, and cancellation.
+// Tests parameter mismatches, multiple tags, timeouts, cancellation, and setup failures.
 #endregion
 
 #region Design
@@ -11,7 +10,7 @@
 // - Namespace = SUT (TestRunner_)
 // - Class = Action + Given (Edges_Given_)
 // - Method = Given condition + Should + Result
-// Full test name: TestRunner_.Edges_Given_.Discovery_Should_OmitNonQualifyingMethods
+// Full test name: TestRunner_.Edges_Given_.HangingTest_Should_Timeout
 //
 // Fixtures are not ModuleInitializer-registered. The timeout fixture uses 100ms so the
 // meta-test proves Timeout without hanging the suite. A CancellationToken parameter is
@@ -47,36 +46,6 @@ namespace TestRunner_
   {
     [ModuleInitializer]
     internal static void Register() => RegisterTests<Edges_Given_>();
-
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
-    public static async Task Discovery_Should_OmitNonQualifyingMethods()
-    {
-      List<string> names =
-      [
-        .. TestRunner.DiscoverTests(typeof(EdgesDiscoveryFixture)).Select(methodInfo => methodInfo.Name)
-      ];
-
-      names.ShouldContain(nameof(EdgesDiscoveryFixture.ClosedMethod_Should_Run));
-      names.ShouldNotContain(nameof(EdgesDiscoveryFixture.OpenMethod_Should_NotBeDiscovered));
-      names.ShouldNotContain(nameof(EdgesDiscoveryFixture.NonQualifyingMethod_Should_BeSkipped));
-      names.ShouldNotContain(nameof(EdgesDiscoveryFixture.ValueTask_Should_NotRunUntilSupported));
-      names.Count.ShouldBe(1);
-
-      EdgesCollectingSink edgesCollectingSink = new();
-      TestRunStats testRunStats = await TestRunner.RunTestsAsync<EdgesDiscoveryFixture>(edgesCollectingSink);
-      testRunStats.Success.ShouldBeTrue();
-      testRunStats.PassedCount.ShouldBe(1);
-      testRunStats.TotalTests.ShouldBe(1);
-      testRunStats.SignatureWarnings.Any(warning =>
-        warning.Contains(nameof(EdgesDiscoveryFixture.ValueTask_Should_NotRunUntilSupported), StringComparison.Ordinal))
-        .ShouldBeTrue();
-      testRunStats.SignatureWarnings.Any(warning =>
-        warning.Contains(nameof(EdgesDiscoveryFixture.OpenMethod_Should_NotBeDiscovered), StringComparison.Ordinal))
-        .ShouldBeTrue();
-      testRunStats.SignatureWarnings.Any(warning =>
-        warning.Contains(nameof(EdgesDiscoveryFixture.NonQualifyingMethod_Should_BeSkipped), StringComparison.Ordinal))
-        .ShouldBeFalse();
-    }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task MismatchedParamCount_Should_FailWithoutRunningBody()
@@ -209,63 +178,6 @@ namespace TestRunner_
       asyncNodeTestNodeInfo.Exception.ShouldBeOfType<InvalidOperationException>();
       asyncNodeTestNodeInfo.Exception.Message.ShouldBe("setup async");
     }
-
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
-    public static async Task EmptyClass_Should_FailUnlessAllowEmpty()
-    {
-      EdgesEmptyFixture.CleanUpCount = 0;
-      List<string> names =
-      [
-        .. TestRunner.DiscoverTests(typeof(EdgesEmptyFixture)).Select(methodInfo => methodInfo.Name)
-      ];
-      names.ShouldBeEmpty();
-
-      EdgesCollectingSink currentEdgesCollectingSink = new();
-      TestRunStats currentTestRunStats = await TestRunner.RunTestsAsync<EdgesEmptyFixture>(currentEdgesCollectingSink);
-
-      currentTestRunStats.Success.ShouldBeFalse();
-      currentTestRunStats.FailedCount.ShouldBe(1);
-      currentTestRunStats.PassedCount.ShouldBe(0);
-      currentEdgesCollectingSink.Results.Single().DisplayName.ShouldBe("NoTests");
-      currentTestRunStats.SignatureWarnings.Any(warning =>
-        warning.Contains(nameof(EdgesEmptyFixture.ValueTask_Should_NotRunUntilSupported), StringComparison.Ordinal))
-        .ShouldBeTrue();
-      EdgesEmptyFixture.CleanUpCount.ShouldBe(0);
-
-      EdgesCollectingSink allowEdgesCollectingSink = new();
-      TestRunStats allowedStatsTestRunStats = await TestRunner.RunTestsAsync<EdgesEmptyFixture>(allowEdgesCollectingSink, allowEmpty: true);
-      allowedStatsTestRunStats.Success.ShouldBeTrue();
-      allowedStatsTestRunStats.TotalTests.ShouldBe(0);
-      allowEdgesCollectingSink.Results.ShouldBeEmpty();
-      EdgesEmptyFixture.CleanUpCount.ShouldBe(0);
-    }
-  }
-
-  public class EdgesDiscoveryFixture
-  {
-    public static async Task ClosedMethod_Should_Run()
-    {
-      await Task.CompletedTask;
-    }
-
-    public static async Task OpenMethod_Should_NotBeDiscovered<T>()
-    {
-      await Task.CompletedTask;
-    }
-
-    public static void NonQualifyingMethod_Should_BeSkipped()
-    {
-    }
-
-    private static async Task PrivateMethod_Should_BeSkipped()
-    {
-      await Task.CompletedTask;
-    }
-
-    public static ValueTask ValueTask_Should_NotRunUntilSupported()
-    {
-      return ValueTask.CompletedTask;
-    }
   }
 
   public class EdgesMismatchFixture
@@ -366,30 +278,5 @@ namespace TestRunner_
     }
 
     public static async Task Async() => await Task.CompletedTask;
-  }
-
-  public class EdgesEmptyFixture
-  {
-    public static int CleanUpCount;
-
-    public static async Task CleanUp()
-    {
-      CleanUpCount++;
-      await Task.CompletedTask;
-    }
-
-    public static void NonQualifyingMethod_Should_BeSkipped()
-    {
-    }
-
-    private static async Task PrivateMethod_Should_BeSkipped()
-    {
-      await Task.CompletedTask;
-    }
-
-    public static ValueTask ValueTask_Should_NotRunUntilSupported()
-    {
-      return ValueTask.CompletedTask;
-    }
   }
 }

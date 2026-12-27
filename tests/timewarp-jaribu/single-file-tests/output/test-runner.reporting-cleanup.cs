@@ -109,6 +109,8 @@ namespace TestRunner_
     public static async Task EmptyClass_Should_FailUnlessAllowEmpty()
     {
       ReportingEmptyClassFixture.CleanUpCount = 0;
+      TestRunner.DiscoverTests(typeof(ReportingEmptyClassFixture)).ShouldBeEmpty();
+
       ReportingCollectingSink currentReportingCollectingSink = new();
       TestRunStats currentTestRunStats = await TestRunner.RunTestsAsync<ReportingEmptyClassFixture>(currentReportingCollectingSink);
 
@@ -117,6 +119,9 @@ namespace TestRunner_
       currentTestRunStats.PassedCount.ShouldBe(0);
       currentTestRunStats.ClassName.ShouldBe(nameof(ReportingEmptyClassFixture));
       currentReportingCollectingSink.Results.Single().DisplayName.ShouldBe("NoTests");
+      currentTestRunStats.SignatureWarnings.Any(warning =>
+        warning.Contains(nameof(ReportingEmptyClassFixture.ValueTask_Should_NotRunUntilSupported), StringComparison.Ordinal))
+        .ShouldBeTrue();
       ReportingEmptyClassFixture.CleanUpCount.ShouldBe(0);
 
       ReportingCollectingSink allowedReportingCollectingSink = new();
@@ -199,6 +204,20 @@ namespace TestRunner_
     {
       CleanUpCount++;
       await Task.CompletedTask;
+    }
+
+    public static void NonQualifyingMethod_Should_BeSkipped()
+    {
+    }
+
+    private static async Task PrivateMethod_Should_BeSkipped()
+    {
+      await Task.CompletedTask;
+    }
+
+    public static ValueTask ValueTask_Should_NotRunUntilSupported()
+    {
+      return ValueTask.CompletedTask;
     }
   }
 }
