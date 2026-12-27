@@ -6,10 +6,10 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-build-release-02:** `dev build --clean` and the CI clean step do not clean the Release output.
-- [ ] **RR-build-release-05:** Delete release code that DevCli or .NET already provides, or that cannot work.
-- [ ] **RR-build-release-08:** `.editorconfig` has rules that do nothing.
-- [ ] **RR-build-release-09:** Small leftovers: `verify-samples`, unused properties, unpinned coverage tool.
+- [x] **RR-build-release-02:** `dev build --clean` and the CI clean step do not clean the Release output.
+- [x] **RR-build-release-05:** Delete release code that DevCli or .NET already provides, or that cannot work.
+- [x] **RR-build-release-08:** `.editorconfig` has rules that do nothing.
+- [x] **RR-build-release-09:** Small leftovers: `verify-samples`, unused properties, unpinned coverage tool.
 
 ## What to do
 

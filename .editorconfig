@@ -73,9 +73,6 @@ dotnet_style_parentheses_in_relational_binary_operators = always_for_clarity:sil
 dotnet_style_require_accessibility_modifiers = for_non_interface_members:silent
 
 # Expression-level preferences
-csharp_style_deconstructed_variable_declaration = true:suggestion
-csharp_style_inlined_variable_declaration = true:suggestion
-csharp_style_throw_expression = true:suggestion
 dotnet_style_coalesce_expression = true:suggestion
 dotnet_style_collection_initializer = true:suggestion
 dotnet_style_explicit_tuple_names = true:suggestion
@@ -136,12 +133,10 @@ csharp_style_prefer_switch_expression = true
 
 # "Null" checking preferences
 csharp_style_conditional_delegate_call = true:suggestion
-csharp_style_prefer_null_check_over_type_check = true:warning
 dotnet_style_prefer_null_check_over_type_check = true:warning
 
 # Roslynator specific rules
 roslynator_null_check_style = pattern_matching
-dotnet_diagnostic.RCS1248.severity = warning # Use 'is null' instead of '== null'
 
 # Modifier preferences
 csharp_prefer_static_local_function = true:suggestion
@@ -154,13 +149,11 @@ csharp_prefer_braces = when_multiline:warning
 csharp_prefer_simple_using_statement = true:suggestion
 csharp_style_namespace_declarations = file_scoped:error
 csharp_style_prefer_method_group_conversion = true
-csharp_style_prefer_primary_constructors = false
 # Jaribu runfiles and multi-mode entry use top-level statements
 csharp_style_prefer_top_level_statements = true:silent
 dotnet_diagnostic.IDE0211.severity = none
 
 # Expression-level preferences
-csharp_prefer_simple_default_expression = true
 csharp_prefer_simple_default_expression = true:suggestion
 csharp_style_deconstructed_variable_declaration = true
 csharp_style_implicit_object_creation_when_type_is_apparent = true:warning
@@ -225,123 +218,6 @@ csharp_space_between_square_brackets = false
 # Wrapping preferences
 csharp_preserve_single_line_blocks = true
 csharp_preserve_single_line_statements = true
-
-#### Naming styles ####
-
-# Naming rules - Based on our C# Coding Standards
-
-# Interfaces should begin with an I and be PascalCase
-dotnet_naming_rule.interface_should_be_begins_with_i.severity = warning
-dotnet_naming_rule.interface_should_be_begins_with_i.symbols = interface
-dotnet_naming_rule.interface_should_be_begins_with_i.style = interface_style
-
-dotnet_naming_symbols.interface.applicable_kinds = interface
-dotnet_naming_symbols.interface.applicable_accessibilities = public, internal, private, protected, protected_internal, private_protected
-dotnet_naming_symbols.interface.required_modifiers = 
-
-dotnet_naming_style.interface_style.required_prefix = I
-dotnet_naming_style.interface_style.required_suffix = 
-dotnet_naming_style.interface_style.word_separator = 
-dotnet_naming_style.interface_style.capitalization = pascal_case
-
-# Types should be PascalCase
-dotnet_naming_rule.types_should_be_pascal_case.severity = warning
-dotnet_naming_rule.types_should_be_pascal_case.symbols = types
-dotnet_naming_rule.types_should_be_pascal_case.style = types_style
-
-dotnet_naming_symbols.types.applicable_kinds = class, struct, interface, enum
-dotnet_naming_symbols.types.applicable_accessibilities = public, internal, private, protected, protected_internal, private_protected
-dotnet_naming_symbols.types.required_modifiers = 
-
-dotnet_naming_style.types_style.capitalization = pascal_case
-
-# ALL fields (including private) should be PascalCase - NO UNDERSCORES
-dotnet_naming_rule.all_fields_should_be_pascal_case.severity = warning
-dotnet_naming_rule.all_fields_should_be_pascal_case.symbols = all_fields
-dotnet_naming_rule.all_fields_should_be_pascal_case.style = field_style
-
-dotnet_naming_symbols.all_fields.applicable_kinds = field
-dotnet_naming_symbols.all_fields.applicable_accessibilities = public, internal, private, protected, protected_internal, private_protected
-dotnet_naming_symbols.all_fields.required_modifiers = 
-
-dotnet_naming_style.field_style.capitalization = pascal_case
-dotnet_naming_style.field_style.required_prefix = 
-dotnet_naming_style.field_style.required_suffix = 
-
-# Constants are PascalCase
-dotnet_naming_rule.constants_should_be_pascal_case.severity = warning
-dotnet_naming_rule.constants_should_be_pascal_case.symbols = constants
-dotnet_naming_rule.constants_should_be_pascal_case.style = constant_style
-
-dotnet_naming_symbols.constants.applicable_kinds = field, local
-dotnet_naming_symbols.constants.required_modifiers = const
-
-dotnet_naming_style.constant_style.capitalization = pascal_case
-
-# Properties should be PascalCase
-dotnet_naming_rule.properties_should_be_pascal_case.severity = warning
-dotnet_naming_rule.properties_should_be_pascal_case.symbols = properties
-dotnet_naming_rule.properties_should_be_pascal_case.style = property_style
-
-dotnet_naming_symbols.properties.applicable_kinds = property
-dotnet_naming_symbols.properties.applicable_accessibilities = public, internal, private, protected, protected_internal, private_protected
-dotnet_naming_symbols.properties.required_modifiers = 
-
-dotnet_naming_style.property_style.capitalization = pascal_case
-
-# Methods should be PascalCase
-dotnet_naming_rule.methods_should_be_pascal_case.severity = warning
-dotnet_naming_rule.methods_should_be_pascal_case.symbols = methods
-dotnet_naming_rule.methods_should_be_pascal_case.style = method_style
-
-dotnet_naming_symbols.methods.applicable_kinds = method
-dotnet_naming_symbols.methods.applicable_accessibilities = public, internal, private, protected, protected_internal, private_protected
-dotnet_naming_symbols.methods.required_modifiers = 
-
-dotnet_naming_style.method_style.capitalization = pascal_case
-
-# Events should be PascalCase
-dotnet_naming_rule.events_should_be_pascal_case.severity = warning
-dotnet_naming_rule.events_should_be_pascal_case.symbols = events
-dotnet_naming_rule.events_should_be_pascal_case.style = event_style
-
-dotnet_naming_symbols.events.applicable_kinds = event
-dotnet_naming_symbols.events.applicable_accessibilities = public, internal, private, protected, protected_internal, private_protected
-dotnet_naming_symbols.events.required_modifiers = 
-
-dotnet_naming_style.event_style.capitalization = pascal_case
-
-# Parameters should be camelCase
-dotnet_naming_rule.parameters_should_be_camel_case.severity = warning
-dotnet_naming_rule.parameters_should_be_camel_case.symbols = parameters
-dotnet_naming_rule.parameters_should_be_camel_case.style = parameter_style
-
-dotnet_naming_symbols.parameters.applicable_kinds = parameter
-dotnet_naming_symbols.parameters.applicable_accessibilities = *
-dotnet_naming_symbols.parameters.required_modifiers = 
-
-dotnet_naming_style.parameter_style.capitalization = camel_case
-
-# Local variables should be camelCase
-dotnet_naming_rule.locals_should_be_camel_case.severity = warning
-dotnet_naming_rule.locals_should_be_camel_case.symbols = locals
-dotnet_naming_rule.locals_should_be_camel_case.style = local_style
-
-dotnet_naming_symbols.locals.applicable_kinds = local
-dotnet_naming_symbols.locals.applicable_accessibilities = local
-dotnet_naming_symbols.locals.required_modifiers = 
-
-dotnet_naming_style.local_style.capitalization = camel_case
-
-# Local functions are PascalCase
-dotnet_naming_rule.local_functions_should_be_pascal_case.severity = warning
-dotnet_naming_rule.local_functions_should_be_pascal_case.symbols = local_functions
-dotnet_naming_rule.local_functions_should_be_pascal_case.style = local_function_style
-
-dotnet_naming_symbols.local_functions.applicable_kinds = local_function
-
-dotnet_naming_style.local_function_style.capitalization = pascal_case
-
 
 #### Analyizer settings ####
 dotnet_code_quality.null_check_validation_methods = NotNull
@@ -426,12 +302,6 @@ dotnet_diagnostic.RCS1249.severity = warning # Unnecessary null-forgiving operat
 dotnet_diagnostic.RCS9001.severity = none # Use predefined type
 dotnet_diagnostic.RCS9002.severity = none # Use property instead of field.name
 dotnet_diagnostic.RCS9003.severity = none # Unnecessary conditional access
-
-# Global Usings Analyzer
-
-dotnet_diagnostic.globalusingsanalyzer0001.filename = global-usings.cs
-dotnet_diagnostic.globalusingsanalyzer0002.enabled = true
-dotnet_diagnostic.globalusingsanalyzer0003.severity = warning
 
 # TWA002: Move XML documentation to markdown file
 dotnet_diagnostic.TWA002.severity = silent

@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// PR/merge: classify -> clean -> build -> test [-> pack]
+// PR/merge: classify -> build -> test [-> pack]
 // Classify is PullRequestBuildClassifier (TimeWarp.Nuru.DevCli). On a pull
 // request that changes only declared non-build paths it prints its message
 // and the run exits 0. Push and release do not take that skip. readme.md and
@@ -19,32 +19,22 @@
 // into a cleared artifacts/packages.
 // Test runs ci-runner and the CI-safe MTP project on the PR/merge pipeline.
 // Both inherit JARIBU_FILTER_TAG. The workflow sets it per OS leg.
-// The root is RepoRoot.Find when that directory contains timewarp-jaribu.slnx.
-// Otherwise the binary-relative walk, then the working directory.
 // The release tag must be "v" plus the version `dotnet msbuild -getProperty:Version`
 // evaluates for each packable project. A props string search is not used.
-// A NuGet flat-container index is known only on HTTP 200. Any other status, and a
-// failed request, is unknown and the release stops. On 200, the shared check-version
-// handler decides whether that evaluated version is already published.
+// The shared check-version gate handles NuGet availability and published versions.
 // Pack deletes artifacts/packages first and rebuilds each packable project with
 // JaribuExposeInternals=false so the testing platform omits its test
 // InternalsVisibleTo grants. Pack and release both require artifacts/packages to
 // hold exactly one nupkg per packable id at the evaluated version, and refuse any
 // packed lib assembly that still grants internals. Push sends that list, not a
 // glob, with --skip-duplicate.
-// Auto-detects mode from GITHUB_EVENT_NAME. A non-empty API key also selects release.
-// The key is NUGET_API_KEY or --api-key. Push forwards it only as NUGET_API_KEY.
+// Only a release event selects promotion. Push reads NUGET_API_KEY from the environment.
 // NuGet 7.6 and later read that variable, so the key is not a child-process argument.
 // OIDC Trusted Publishing supplies the key on the release job; GH_TOKEN there
 // lets gh list runs and download the artifact.
 
-// Auto-detect from GitHub Actions environment
-// Step 1: Clean
-// Step 2: Build
-// Step 3: Test (ci-runner and the CI-safe MTP project)
-// Step 4: Pack the release packages (uploaded as Packages-<run_number> on master)
 // Step 1: Tag gate
-// Step 2: NuGet index and the shared check-version gate
+// Step 2: The shared check-version gate
 // Step 3: Successful CI runs of workflow.yml at the tagged commit
 // Step 4: Download the newest live Packages-* artifact among them
 // Step 5: The downloaded set is exactly the packable set at this version, with no grants
@@ -62,29 +52,23 @@ internal sealed class WorkflowCommand : ICommand<Unit>
 {
   private const string NuGetApiKeyVariable = "NUGET_API_KEY";
 
-  [Option("api-key", Description = "NuGet API key for publishing. NUGET_API_KEY is preferred so the key is not a process argument.")]
-  public string? ApiKey { get; set; }
-
   [Option("pack", Description = "PR/merge mode: pack the release packages into artifacts/packages after test.")]
   public bool Pack { get; set; }
 
   internal sealed class Handler : IRequestHandler<WorkflowCommand, Unit>
   {
     private readonly ITerminal Terminal;
-    private readonly IRepoCleanService RepoCleanService;
     private readonly NuGetVersionService NuGetVersionService;
     private readonly IRepoConfigService RepoConfigService;
     private readonly IPackableProjectService PackableProjectService;
 
     public Handler(
       ITerminal terminal,
-      IRepoCleanService repoCleanService,
       NuGetVersionService nuGetVersionService,
       IRepoConfigService repoConfigService,
       IPackableProjectService packableProjectService)
     {
       Terminal = terminal;
-      RepoCleanService = repoCleanService;
       NuGetVersionService = nuGetVersionService;
       RepoConfigService = repoConfigService;
       PackableProjectService = packableProjectService;
@@ -93,21 +77,11 @@ internal sealed class WorkflowCommand : ICommand<Unit>
     public async ValueTask<Unit> Handle(WorkflowCommand command, CancellationToken ct)
     {
       string? eventName = Environment.GetEnvironmentVariable("GITHUB_EVENT_NAME");
-      string? apiKey = ResolveApiKey(command.ApiKey);
-      bool isRelease = eventName == "release" || !string.IsNullOrWhiteSpace(apiKey);
+      if (!RepoRoot.TryFind(Terminal, out string repoRoot)) return Unit.Value;
 
-      string? repoRoot = RepoRoot.Find();
-      if (repoRoot is null || !File.Exists(Path.Combine(repoRoot, "timewarp-jaribu.slnx")))
+      if (CiModeDetector.DetermineMode(null, eventName) == CiMode.Release)
       {
-        string fromBinary = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", ".."));
-        repoRoot = File.Exists(Path.Combine(fromBinary, "timewarp-jaribu.slnx"))
-          ? fromBinary
-          : Path.GetFullPath(Directory.GetCurrentDirectory());
-      }
-
-      if (isRelease)
-      {
-        await RunReleaseWorkflowAsync(repoRoot, apiKey, ct);
+        await RunReleaseWorkflowAsync(repoRoot, ct);
       }
       else
       {
@@ -129,37 +103,30 @@ internal sealed class WorkflowCommand : ICommand<Unit>
         return;
       }
 
-      int steps = pack ? 4 : 3;
-      Terminal.WriteLine(pack ? "CI Pipeline: clean -> build -> test -> pack" : "CI Pipeline: clean -> build -> test");
+      int steps = pack ? 3 : 2;
+      Terminal.WriteLine(pack ? "CI Pipeline: build -> test -> pack" : "CI Pipeline: build -> test");
       Terminal.WriteLine("");
 
-      Terminal.WriteLine($"Step 1/{steps}: Clean");
-      int exitCode = await DotNet.Clean(Path.Combine(repoRoot, "timewarp-jaribu.slnx"))
-        .WithVerbosity("q")
-        .WithWorkingDirectory(repoRoot)
-        .RunAsync(cancellationToken);
-      if (exitCode != 0) throw new InvalidOperationException("Clean failed!");
-
-      Terminal.WriteLine($"\nStep 2/{steps}: Build");
-      exitCode = await DotNet.Build(Path.Combine(repoRoot, "timewarp-jaribu.slnx"))
+      Terminal.WriteLine($"Step 1/{steps}: Build");
+      int exitCode = await DotNet.Build(Path.Combine(repoRoot, "timewarp-jaribu.slnx"))
         .WithConfiguration("Release")
         .WithWorkingDirectory(repoRoot)
         .RunAsync(cancellationToken);
       if (exitCode != 0) throw new InvalidOperationException("Build failed!");
 
-      Terminal.WriteLine($"\nStep 3/{steps}: Test");
+      Terminal.WriteLine($"\nStep 2/{steps}: Test");
       await CiTestSuite.RunAsync(repoRoot, cancellationToken).ConfigureAwait(false);
 
       if (pack)
       {
-        Terminal.WriteLine($"\nStep 4/{steps}: Pack");
+        Terminal.WriteLine($"\nStep 3/{steps}: Pack");
         await PackAsync(repoRoot, cancellationToken).ConfigureAwait(false);
       }
 
       Terminal.WriteLine("\n✓ CI Pipeline completed successfully");
     }
 
-    private async Task RunReleaseWorkflowAsync(string repoRoot, string? apiKey, CancellationToken cancellationToken)
+    private async Task RunReleaseWorkflowAsync(string repoRoot, CancellationToken cancellationToken)
     {
       Terminal.WriteLine("Release Pipeline: tag-gate -> check-version -> locate-run -> download-artifact -> verify -> push");
       Terminal.WriteLine("");
@@ -172,18 +139,16 @@ internal sealed class WorkflowCommand : ICommand<Unit>
 
       string version = await EvaluateReleaseVersionAsync(repoRoot, packableProjects, cancellationToken);
       string? releaseTag = Environment.GetEnvironmentVariable("GITHUB_REF_NAME");
-      if (!ReleaseGate.TagMatchesVersion(releaseTag, version))
+      TagAssertionResult tagAssertionResult = TagAssertion.Validate(releaseTag, version);
+      if (!tagAssertionResult.IsValid)
       {
-        string shownTag = string.IsNullOrWhiteSpace(releaseTag) ? "(not set)" : releaseTag;
-        throw new InvalidOperationException(
-          $"Release tag '{shownTag}' does not match {ReleaseGate.ExpectedTag(version)}.");
+        throw new InvalidOperationException(tagAssertionResult.Error);
       }
 
       Terminal.WriteLine($"Current version: {version}");
-      Terminal.WriteLine($"Release tag: {ReleaseGate.ExpectedTag(version)}");
+      Terminal.WriteLine($"Release tag: {releaseTag}");
 
       Terminal.WriteLine("\nStep 2/6: Check Version");
-      await EnsureNuGetIndexKnownAsync(packableProjects, cancellationToken).ConfigureAwait(false);
 
       Environment.ExitCode = 0;
       CheckVersionCommand.Handler checkVersionHandler = new(
@@ -215,9 +180,10 @@ internal sealed class WorkflowCommand : ICommand<Unit>
       Terminal.WriteLine("Package set verified.");
 
       Terminal.WriteLine("\nStep 6/6: Push");
-      if (string.IsNullOrEmpty(apiKey))
+      string? apiKey = Environment.GetEnvironmentVariable(NuGetApiKeyVariable);
+      if (string.IsNullOrWhiteSpace(apiKey))
       {
-        throw new InvalidOperationException("Release push needs a NuGet API key (NUGET_API_KEY or --api-key).");
+        throw new InvalidOperationException("Release push needs a NuGet API key (NUGET_API_KEY).");
       }
 
       foreach (string packagePath in packagePaths)
@@ -299,22 +265,6 @@ internal sealed class WorkflowCommand : ICommand<Unit>
       return packagePaths;
     }
 
-    private static string? ResolveApiKey(string? optionApiKey)
-    {
-      if (!string.IsNullOrWhiteSpace(optionApiKey))
-      {
-        return optionApiKey;
-      }
-
-      string? environmentApiKey = Environment.GetEnvironmentVariable(NuGetApiKeyVariable);
-      if (string.IsNullOrWhiteSpace(environmentApiKey))
-      {
-        return null;
-      }
-
-      return environmentApiKey;
-    }
-
     private static async Task<string> EvaluateReleaseVersionAsync
     (
       string repoRoot,
@@ -378,43 +328,5 @@ internal sealed class WorkflowCommand : ICommand<Unit>
 
       return version;
     }
-
-    private async Task EnsureNuGetIndexKnownAsync
-    (
-      IReadOnlyList<PackableProject> packableProjects,
-      CancellationToken cancellationToken
-    )
-    {
-      Terminal.WriteLine("Checking NuGet.org...");
-      using HttpClient httpClient = new();
-      foreach (PackableProject packableProject in packableProjects)
-      {
-        Uri uri = NuGetVersionService.GetIndexUrl(packableProject.PackageId);
-        HttpResponseMessage httpResponseMessage;
-        try
-        {
-          httpResponseMessage = await httpClient.GetAsync(uri, cancellationToken).ConfigureAwait(false);
-        }
-        catch (HttpRequestException httpRequestException)
-        {
-          throw new InvalidOperationException(
-            $"NuGet.org index for {packableProject.PackageId} could not be read ({httpRequestException.Message}). Availability is unknown.",
-            httpRequestException);
-        }
-
-        using (httpResponseMessage)
-        {
-          int statusCode = (int)httpResponseMessage.StatusCode;
-          if (!ReleaseGate.IndexStatusIsKnown(statusCode))
-          {
-            throw new InvalidOperationException(
-              $"NuGet.org index for {packableProject.PackageId} returned HTTP {statusCode}. Availability is unknown.");
-          }
-        }
-
-        Terminal.WriteLine($"  {packableProject.PackageId}: index HTTP 200");
-      }
-    }
-
   }
 }

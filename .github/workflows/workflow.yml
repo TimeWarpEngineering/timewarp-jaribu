@@ -81,7 +81,7 @@ jobs:
           restore-keys: ${{ runner.os }}-nuget-
 
       - name: Install dotnet-coverage
-        run: dotnet tool install --global dotnet-coverage
+        run: dotnet tool install --global dotnet-coverage --version 18.12.0
 
       # These targets are outside the solution. Run even when the PR classifier
       # skips the main pipeline, including on benchmark-only changes.

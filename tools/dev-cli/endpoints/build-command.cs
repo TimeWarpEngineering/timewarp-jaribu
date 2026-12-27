@@ -4,7 +4,7 @@
 #region Design
 // Discovers the repository root through RepoRoot.TryFind.
 // Handler stores Command and Ct as fields so private methods are zero-parameter
-// ReportResult handles verbose/error output consistently across steps
+// ReportResult handles verbose/error output
 #endregion
 
 namespace DevCli.Commands;
@@ -12,9 +12,6 @@ namespace DevCli.Commands;
 [NuruRoute("build", Description = "Build all projects in the repository")]
 internal sealed class BuildCommand : ICommand<Unit>
 {
-  [Option("clean", "c", Description = "Clean before building")]
-  public bool Clean { get; set; }
-
   [Option("verbose", "v", Description = "Verbose output")]
   public bool Verbose { get; set; }
 
@@ -38,24 +35,10 @@ internal sealed class BuildCommand : ICommand<Unit>
       if (!RepoRoot.TryFind(Terminal, out string root)) return Unit.Value;
       Root = root;
       Terminal.WriteLine($"Building repository at {Root}...");
-      if (!await CleanAsync()) return Unit.Value;
       if (!await BuildAsync()) return Unit.Value;
 
       Terminal.WriteLine("\nBuild completed successfully!".Green());
       return Unit.Value;
-    }
-
-    private async Task<bool> CleanAsync()
-    {
-      if (!BuildCommand.Clean) return true;
-
-      Terminal.WriteLine("\nCleaning before build...");
-      CommandOutput commandOutput = await DotNet.Clean()
-        .WithWorkingDirectory(Root)
-        .WithNoValidation()
-        .CaptureAsync(CancellationToken);
-
-      return ReportResult(commandOutput, "Clean failed!");
     }
 
     private async Task<bool> BuildAsync()
