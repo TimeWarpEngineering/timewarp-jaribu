@@ -22,7 +22,7 @@
 ## Review
 
 - Round 1: Blocked — open M1, M2
-
+- Round 2: Done
 ## Notes
 
 Task 105 recorded 17m22.026s for both Jaribu-filtered legs after launcher and probe fixes, including 8m10.781s in MTP. Its record has no per-class breakdown. Task 094's RR-runner-tests-03 measured runfile coverage (87s), node identity (43s), transitive consumer (20s), tautology detector (18s), validation harness (17s) and durations (15s). All six were still shared and CiTestSuite still ran both targets. Other probes, including MTP tag filtering, stay shared per the six-entry scope. No new timing measurement was made.
@@ -55,3 +55,5 @@ The CI runfile now owns the six child-process suites measured in RR-runner-tests
 ### Review
 
 - Round 1 (effort 1, `general`): M1 bug open (the MTP target selects zero tests under `JARIBU_FILTER_TAG=macos` or `windows` and exits 8, so both CI legs fail) and M2 suggestion open (documentation and Design text still say both runners compile one set). Fix pass M1 handles nonblank passed or inherited tag filters, with explicit values taking precedence. M2 corrects the runner documentation and source comments. Findings are under `review/round-1/`.
+- Round 2 (effort 1, `general`, fix delta at e8c6c14): M1 fixed, M2 fixed, no new findings. One targeted command checked M1 through `dotnet test`, the path `CiTestSuite` uses, because the fix pass ran only the host directly. With `JARIBU_FILTER_TAG=windows`, the coverage arguments and `--ignore-exit-code 8`, it ran zero tests and exited 0 on Linux. Findings are under `review/round-2/`.
+- Final counts: bug 1 fixed, suggestion 1 fixed, 0 open, 0 wontfix. Disposition: `clean`.
