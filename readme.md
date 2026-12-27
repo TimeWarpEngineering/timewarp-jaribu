@@ -404,7 +404,9 @@ JARIBU_FILTER_TAG=ci,smoke JARIBU_EXCLUDE_TAG=slow dotnet test
 dotnet run
 ```
 
-**Jaribu filter options under M.T.P.:**
+**Jaribu filter options**
+
+Standalone programs can use the adapter’s Jaribu options with `return await TestRunner.RunAllTests(TestRunOptions.FromArgs(args));`. Pass tags as separate arguments (`--filter-tag ci smoke`). Only environment variables split tags on commas. Unknown options and invalid argument counts throw `ArgumentException`.
 
 | Option | Match | Semantics |
 |--------|-------|-----------|

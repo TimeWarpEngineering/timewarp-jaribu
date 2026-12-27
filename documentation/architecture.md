@@ -7,6 +7,7 @@ Jaribu discovers public static `Task` methods and reports each one through an `I
 `TestRunner` is the public entry point.
 
 - `RunTests<T>` and `RunAllTests` write through a `TerminalSink` and return an exit code. `0` means the run succeeded. `1` means a test failed, the run was cancelled, or no tests executed when empty runs are not allowed.
+- Standalone programs can call `TestRunner.RunAllTests(TestRunOptions.FromArgs(args))`. If class or method filters select no tests across all classes, the runner exits 1 even with `--allow-empty`. Skipped tests count as matches.
 - `RunTestsAsync` takes the sink, the filters, and a `CancellationToken`.
 - `RegisterTests<T>` records a class. `RegisteredTestClasses` returns a snapshot.
 - Discovery keeps `public static Task` methods. `Task<T>`, `ValueTask`, `ValueTask<T>`, `async void`, and an open generic `Task` are near-misses: a warning by default, a failed run when strict signatures are on. Ordinary `void` methods are ignored.

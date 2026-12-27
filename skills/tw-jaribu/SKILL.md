@@ -334,6 +334,16 @@ why: Steven 2026-11-18, timewarp-ganda task 666 ("You can run one file at a time
 JARIBU_FILTER_TAG=ci,smoke JARIBU_EXCLUDE_TAG=slow ./my-test.cs
 ```
 
+To accept Jaribu command-line options in a standalone program, register the test classes and then pass the arguments to the runner.
+
+```csharp
+return await TestRunner.RunAllTests(TestRunOptions.FromArgs(args));
+```
+
+`FromArgs` throws `ArgumentException` for unknown options. Remove any program-specific options and their values first.
+If `--filter-class` or `--filter-method` selects no tests across all classes, `RunAllTests` exits 1 even with `--allow-empty`. Skipped tests count as matches.
+why: task 110 review round 1 M2
+
 A standalone run whose tag filter executes no test exits 1 even with `TestRunOptions.AllowEmpty`. MTP reports Skipped and does not apply that rule.
 why: task 075 review round 1
 

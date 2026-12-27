@@ -31,6 +31,11 @@ public static partial class TestRunner
   {
     ArgumentNullException.ThrowIfNull(testClass);
     testRunOptions ??= new();
+    if (!testRunOptions.MatchesClass(testClass))
+    {
+      return [];
+    }
+
     return TestFilter.SelectReportedCases(
       testClass,
       TestFilter.Resolve(testRunOptions, ActiveRunDepth),

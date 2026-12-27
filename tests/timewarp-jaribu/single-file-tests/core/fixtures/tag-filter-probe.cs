@@ -13,7 +13,8 @@
 
 using TimeWarp.Jaribu;
 
-return await TestRunner.RunTests<TagFilterProbe>();
+TestRunner.RegisterTests<TagFilterProbe>();
+return await TestRunner.RunAllTests(TestRunOptions.FromArgs(args));
 
 public class TagFilterProbe
 {
@@ -23,6 +24,7 @@ public class TagFilterProbe
   }
 
   [TestTag("Keep")]
+  [TestTag("ci")]
   public static async Task Keep()
   {
     await Task.CompletedTask;
