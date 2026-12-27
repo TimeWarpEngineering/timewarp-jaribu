@@ -21,7 +21,7 @@
 ## Review
 
 - Round 1: Blocked — open M1, M2
-
+- Round 2: Done
 ## Notes
 
 The current test matrix still included macOS and packages-prune still needed the whole matrix. Release promotion also looks up successful workflow.yml runs by commit. A separate workflow keeps a queued or failed macOS run out of both decisions.
@@ -44,3 +44,4 @@ Ubuntu and Windows must both pass before CI publishes the package artifact. The 
 ### Review
 
 - Round 1, effort 1, roster general: 0 bugs, 2 suggestions open (M1 stale macOS CI wording, M2 no manual trigger in macos.yml). The fix pass corrected all four descriptions and added manual dispatch. See `review/round-1/`.
+- Round 2, effort 1, roster general: M1 and M2 fixed, no new findings. Final counts: 0 open, 2 fixed, 0 wontfix. Disposition: clean. See `review/round-2/`.
