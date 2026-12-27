@@ -12,8 +12,9 @@ namespace TimeWarp.Jaribu;
 // The parent returns the child's exit code and does not run tests.
 // EnterRun wraps every class so the exporter flushes once when the run returns,
 // including when a class fails.
+// RunAllTests resolves tags once for all classes and the grand total.
 // A resolved tag filter that executes no test exits 1 after the grand total.
-// That includes a run with no registered classes. allowEmpty does not waive it.
+// That includes a run with no registered classes. TestRunOptions.AllowEmpty does not waive it.
 // A renamed CI tag cannot turn the leg into a pass.
 
 // Synthetic session so multi-class suites share session fixtures once.
@@ -21,7 +22,6 @@ namespace TimeWarp.Jaribu;
 // On a body exception this logs instead of masking it; on the normal
 // path it folds into a failing exit code.
 // Snapshot so RegisterTests / ClearRegisteredTests during a class cannot tear the list.
-// A resolved tag still fails below. allowEmpty does not waive that.
 // Print grand total summary when multiple classes were run
 #endregion
 
@@ -128,7 +128,7 @@ public static partial class TestRunner
 #pragma warning disable CA1849 // Terminal.WriteLine is acceptable in this warning context
       terminal.WriteLine(
         "⚠ No test classes registered. Use RegisterTests<T>() to register test classes. " +
-        "An empty run fails unless allowEmpty is true.");
+        $"An empty run fails unless {nameof(TestRunOptions)}.{nameof(TestRunOptions.AllowEmpty)} is true.");
 #pragma warning restore CA1849
       if (!testRunOptions.AllowEmpty || cancellationToken.IsCancellationRequested)
       {

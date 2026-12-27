@@ -81,6 +81,7 @@ namespace TestRunner_
 
         exitCode.ShouldBe(1);
         testTerminal.Output.ShouldContain("No test classes registered");
+        testTerminal.Output.ShouldContain("TestRunOptions.AllowEmpty");
       });
     }
 

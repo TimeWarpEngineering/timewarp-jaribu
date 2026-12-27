@@ -59,6 +59,17 @@ Discovery, sink runs and terminal runs now accept `TestRunOptions`. Each runner 
 - A shell expansion while recording results started a duplicate focused run. I stopped it and used the completed run above.
 - `ganda repo audit --fix` passed after condensing the README examples to fit the line cap. 50 passed, 0 failed. The written-paths warning covers three unmatched patterns in the existing .editorconfig (_Imports.cs, *.g.cs and **/bench-probe.g.cs).
 
+#### Round 1 fixes
+
+- M1 and M3. Both messages name TestRunOptions.AllowEmpty via nameof. The design notes now describe the options properties and the single tag selection shared by all classes and the grand total.
+- Smoke with the adapter and terminal runfiles below (M2). Expect the CLI tag filters to select the requested nodes, the empty class to suggest --allow-empty, and both empty-run messages to name TestRunOptions.AllowEmpty.
+- `./bin/dev build` passed after combining two assertions to stay within the TWA0038 file limit.
+- `./bin/dev test tests/timewarp-jaribu/single-file-tests/mtp/mtp-tag-filter.cs tests/timewarp-jaribu/single-file-tests/mtp/mtp-node-identity.cs tests/timewarp-jaribu/single-file-tests/output/test-runner.diagnostic-terminal.cs` passed all three files in sequence.
+- `tests/timewarp-jaribu/single-file-tests/mtp/mtp-tag-filter.cs` passed (52.5s)
+- `tests/timewarp-jaribu/single-file-tests/mtp/mtp-node-identity.cs` passed (214.6s)
+- `tests/timewarp-jaribu/single-file-tests/output/test-runner.diagnostic-terminal.cs` passed (10.0s)
+- `ganda repo audit --fix` passed 50 checks with no failures and the existing written-paths warning for three unmatched paths.
+
 ### Review
 
 - Round 1 (effort 2, roster `general`) reviewed 28e24dc. Open: M1 bug, M2 suggestion, M3 nit. Disposition is pending the fix pass.

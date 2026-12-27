@@ -18,7 +18,7 @@ namespace TimeWarp.Jaribu;
 // Error, and a fixture or hook timeout is Timeout. A CleanUpOnce timeout
 // is a synthetic Timeout node. Setup and CleanUp use the same signature
 // check as the once-hooks and are cached per class. A class
-// with no discoverable tests fails unless allowEmpty is set. A bad hook
+// with no discoverable tests fails unless TestRunOptions.AllowEmpty is set. A bad hook
 // on that empty class is still an Error. A method filter, method predicate,
 // or case predicate skips that empty-class node. A case filter that selects
 // nothing does not invent a node. A class tag miss emits one Skipped node
@@ -27,7 +27,7 @@ namespace TimeWarp.Jaribu;
 // too, and the run fails. A class exclude does the same after include, and
 // the skip message names that tag. A method tag miss or method exclude is
 // Skipped unless that constructor throws.
-// Near-miss tests warn unless strictSignatures is set. A method predicate
+// Near-miss tests warn unless TestRunOptions.StrictSignatures is set. A method predicate
 // or case predicate that selects no nodes omits those strict Error nodes.
 // A method-name filter still reports them.
 // A class Timeout or TestTag constructor that throws reports each selected
@@ -36,7 +36,6 @@ namespace TimeWarp.Jaribu;
 // and session dispose, so method and hook spans parent to it.
 // This class run is one durations depth. Only the outermost class depth is recorded.
 
-// Null on the outer run reads the tag environment. Inside a run, null stays off.
 // Class tag miss: same nodes discovery lists. No hooks, no signature diagnostics.
 // A rejected method stays an Error node, the same as a method tag miss.
 // Notify sink that run is starting
