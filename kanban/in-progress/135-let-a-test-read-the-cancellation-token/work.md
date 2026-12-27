@@ -1,0 +1,34 @@
+## Session
+
+- Implementation on 2026-12-27 in the task 135 claim after task 098.
+
+## Goal (implementer restatement)
+
+- Let a test read the cancellation token of the run.
+- RR-runner-tests-10 evidence gap — a test body cannot see the run's cancellation token.
+- Yes. Expose it as a public property that also reflects the method's timeout.
+- Record the answer in the Design region of `test-runner.cancellation.cs`.
+- Rename the fixture `CancellationToken_Should_BeSupported`, which shows an error.
+- Check that each place still looks as described before changing it. The review read snapshot b64f65aa9.
+- Change only what this card names. Stop before a release.
+
+## Notes
+
+The fixture moved to line 213 and the cooperative cancellation advice to line 193. The advice still applies. The runner still reports a parameter count error for an optional token argument. Timed bodies use the existing timeout decision, which charges synchronous work when it returns.
+
+## Results
+
+Parameterless tests can read `TestRunner.AmbientCancellationToken` and pass it to cancellable operations. A timed body gets a linked token that signals on run cancellation or method timeout. Cleanup retains the run token. The renamed fixture makes the unsupported parameter case explicit.
+
+### How to validate
+
+Smoke — run the build and the three files below in one sequential test command, then audit the tree.
+
+- `./bin/dev build` passed after correcting comment placement and cancellation source ownership.
+- `./bin/dev test tests/timewarp-jaribu/single-file-tests/core/test-runner.edges.cs tests/timewarp-jaribu/single-file-tests/core/test-runner.cancellation.cs tests/timewarp-jaribu/single-file-tests/core/test-runner.timeout-policy.cs` passed.
+  - `test-runner.edges.cs` passed 9 tests.
+  - `test-runner.cancellation.cs` passed 15 tests.
+  - `test-runner.timeout-policy.cs` passed 15 tests.
+- `ganda repo audit --fix` passed 50 checks with no failures. The written-paths advisory lists three existing .editorconfig patterns (_Imports.cs, *.g.cs and **/bench-probe.g.cs).
+
+Expect — the timed body sees cancellation in both cases. The node reports Timeout for its deadline and Cancelled for caller cancellation. The outer token is restored and a token parameter still produces TargetParameterCountException.

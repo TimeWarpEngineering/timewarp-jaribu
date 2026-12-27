@@ -84,6 +84,9 @@ public static partial class TestRunner
     FixtureOutcomesAsyncLocal.Value = outcomes;
     Task? task = null;
     TimeProvider timeProvider = TimeProvider;
+    using TimedBodyScope? timedBodyScope = body && timeoutMilliseconds.HasValue
+      ? new(cancellationToken)
+      : null;
     try
     {
       long start = timeoutMilliseconds.HasValue ? timeProvider.GetTimestamp() : 0;
@@ -95,6 +98,11 @@ public static partial class TestRunner
         : null;
       WaitKind waitKind = await WaitForCompletionAsync(
         task, remaining, timeProvider, cancellationToken, fixture).ConfigureAwait(false);
+      if (timedBodyScope is not null)
+      {
+        timedBodyScope.CancelBody = waitKind != WaitKind.Completed;
+      }
+
       if (waitKind == WaitKind.Cancelled || cancellationToken.IsCancellationRequested)
       {
         return new(InvocationKind.Cancelled, new OperationCanceledException("Cancelled", cancellationToken));
