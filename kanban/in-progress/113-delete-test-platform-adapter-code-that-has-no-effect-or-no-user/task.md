@@ -6,9 +6,9 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-testing-platform-03:** Delete the SDK 10 warning fallback; no supported host reaches it.
-- [ ] **RR-testing-platform-05:** `EnableJaribuRunner` has no user.
-- [ ] **RR-testing-platform-07:** Adapter code that has no effect can be deleted.
+- [x] **RR-testing-platform-03:** Delete the SDK 10 warning fallback; no supported host reaches it.
+- [x] **RR-testing-platform-05:** `EnableJaribuRunner` has no user.
+- [x] **RR-testing-platform-07:** Adapter code that has no effect can be deleted.
 
 ## What to do
 
