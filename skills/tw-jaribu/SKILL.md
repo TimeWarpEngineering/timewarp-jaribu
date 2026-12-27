@@ -72,7 +72,8 @@ why: task 123 removed runtime proof checks after the repository trial
 ## Test Methods
 
 - Must be `public static async Task`
-- `Task<T>`, `ValueTask`, `ValueTask<T>`, `async void`, and open generic `Task` are near-misses: a warning by default, a failed run when `new TestRunOptions { StrictSignatures = true }` or MTP `--strict-signatures` is set. `dotnet test` prints the warning. Overloaded near-miss names each become an Error in strict mode. A method predicate or case predicate that selects nothing omits those Error nodes. A method-name filter still reports them
+- Tests declared on a base class do not run on the derived class. `CleanUpOnce` never runs if the hierarchy has no `SetupOnce`. Both cases and near-miss test signatures warn by default and fail the run with `new TestRunOptions { StrictSignatures = true }` or MTP `--strict-signatures`. `dotnet test` prints the warning. Overloaded near-miss names each become an Error in strict mode. A method predicate or case predicate that selects nothing omits those Error nodes. A method-name filter still reports them
+why: task 136 review round 1 M2, document skipped base tests and unpaired cleanup
 why: task 044 review round 2
 why: task 113 review round 1 M1 removed the obsolete skipped-node fallback
 - Ordinary `void` helpers are ignored
@@ -183,7 +184,7 @@ public static async Task CleanUpOnce()
 
 **Rules:**
 
-- `Setup`, `CleanUp`, `SetupOnce`, and `CleanUpOnce` must be `public static Task` parameterless. The runner resolves each name once per class. A near-miss fails the class as Error and names the declaring type. why: task 044
+- `Setup`, `CleanUp`, `SetupOnce`, and `CleanUpOnce` must be `public static Task` parameterless. The runner resolves each name once per class. An invalid hook signature fails the class as Error and names the declaring type. why: task 044
 - Lazy: all-`[Skip]` or all method-tag-filtered classes never pay the fixture cost
 - `CleanUpOnce` only if `SetupOnce` was invoked; guaranteed via try/finally even when tests fail
 - `SetupOnce` failure → remaining tests Failed with hook exception; bodies do not run. Fixture creation from that hook is Error, and a timeout is Timeout

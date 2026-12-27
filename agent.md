@@ -60,14 +60,14 @@ TestRunner.RunTestsAsync(sink)
 ### Core Components
 
 **TestRunner** ([source/timewarp-jaribu/test-runner.cs](source/timewarp-jaribu/test-runner.cs))
-- Convention-based test discovery: public static Task methods, excluding lifecycle hooks and open generic definitions. `Task<T>`, `ValueTask`, `ValueTask<T>`, `async void`, and open generic `Task` are warnings unless `TestRunOptions.StrictSignatures` is set. `dotnet test` prints those warnings. `--strict-signatures` fails the run. Overloaded near-miss names each become an Error. A method predicate or case predicate that selects nothing omits those Error nodes
+- Discovery runs public static `Task` tests declared on the selected class. Tests declared on a base class do not run on the derived class. `CleanUpOnce` never runs if the hierarchy has no `SetupOnce`. Both cases and near-miss signatures warn by default. `dotnet test` prints the warnings. `TestRunOptions.StrictSignatures` or `--strict-signatures` fails the run with one Error per method, including overloads. A method or case predicate that selects nothing omits those Error nodes.
 - An empty class, and `RunAllTests` with no registered classes, fails unless `TestRunOptions.AllowEmpty` or `--allow-empty` is set. A method, method-predicate, or case filter skips that empty-class node
 - Sink-based API: `RunTestsAsync<T>(sink)` and `RunTestsAsync(type, sink)`
 - Backward-compatible API: `RunTests<T>()` and `RunAllTests()` use TerminalSink internally. They do not clear the runfile cache
 - Filters tests by [Skip], [TestTag], `JARIBU_FILTER_TAG`, and `JARIBU_EXCLUDE_TAG`. Tags are free-form. An include matches any listed tag. Exclusions apply after inclusion. A blank variable is ignored. A null filter inside a run does not read the environment. Discovery and execution omit methods removed by class or method tags. The run reports the number removed once. By default, `dotnet test` exits 8 when no nodes remain. A rejected attribute on that method is an Error node, and the run fails
 - `TestRunner.Skip(reason)` ends the current test body and reports Skipped with the given reason. CleanUp still runs.
 - Supports parameterized tests via [Input] attributes
-- Resolves Setup/CleanUp once per class with the same signature rule as SetupOnce/CleanUpOnce. A near-miss hook fails the class
+- Resolves Setup/CleanUp once per class with the same signature rule as SetupOnce/CleanUpOnce. An invalid hook signature fails the class
 - Reports pass/fail counts and exit code (0 = all passed, 1 = any failed, none executed, or cancelled)
 
 **Sinks** ([source/timewarp-jaribu/](source/timewarp-jaribu/))

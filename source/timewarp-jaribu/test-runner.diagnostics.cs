@@ -1,13 +1,17 @@
 namespace TimeWarp.Jaribu;
 
 #region Purpose
-// Reports near-miss test signatures, empty runs, and the displayed class name.
+// Reports tests and hooks that will not run, empty runs, and the displayed class name.
 #endregion
 
 #region Design
 // A discoverable test is public static non-generic Task and is not a lifecycle hook.
 // Task<T>, ValueTask, ValueTask<T>, async void, and open generic Task are near-misses.
-// Ordinary void stays silent. Hook names are validated by ResolveHook, not here.
+// Ordinary void stays silent. Tests declared on a base class are near-misses
+// because selecting a derived class runs only its own tests.
+// ResolveHook validates hook signatures. We report a valid CleanUpOnce as a
+// near-miss when the hierarchy has no SetupOnce. An invalid SetupOnce keeps
+// its validation error and does not count as missing.
 // TestRunOptions.StrictSignatures turns each near-miss into an Error node. The node carries
 // that MethodInfo, and its uid always includes the near-miss index, so an
 // overload does not go through GetMethod. Otherwise the text is stored on
