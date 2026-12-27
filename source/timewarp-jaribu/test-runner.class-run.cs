@@ -61,6 +61,11 @@ public static partial class TestRunner
     TagSelection tagSelection,
     CancellationToken cancellationToken)
   {
+    if (!testRunOptions.MatchesClass(type))
+    {
+      return new TestRunStats(type.Name, DateTimeOffset.Now, TimeSpan.Zero, 0, 0, 0);
+    }
+
     TautologyOptions tautologyOptions = TautologyOptions.ForRun(testRunOptions.TautologyOptions, ActiveRunDepth);
     using CancellationScope cancellationScope = new(cancellationToken);
     bool classAttributeRejected = JaribuAttributeRead.TryRejectClass(

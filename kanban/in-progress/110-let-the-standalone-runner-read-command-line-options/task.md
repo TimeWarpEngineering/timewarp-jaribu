@@ -10,7 +10,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-x-04:** The standalone runner cannot read command-line options; timewarp-ganda parses them in 19 places.
+- [x] **RR-x-04:** The standalone runner cannot read command-line options; timewarp-ganda parses them in 19 places.
 
 ## What to do
 

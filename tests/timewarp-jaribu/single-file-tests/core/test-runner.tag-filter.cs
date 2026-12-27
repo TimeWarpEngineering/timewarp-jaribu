@@ -168,9 +168,61 @@ namespace TestRunner_
       await Task.CompletedTask;
     }
 
+    [Proves(typeof(TestRunOptions), nameof(TestRunOptions.FromArgs))]
+    public static async Task Arguments_Should_SelectClassesAndMethodsAndSetPolicy()
+    {
+      TestRunOptions testRunOptions = TestRunOptions.FromArgs([
+        "--filter-class", "INCLUDEfixture", "--filter-method", "SMO",
+        "--strict-signatures", "--allow-empty", "--prove", "--strict-tautology", "--require-claims"
+      ]);
+      testRunOptions.StrictSignatures.ShouldBeTrue();
+      testRunOptions.AllowEmpty.ShouldBeTrue();
+      testRunOptions.TautologyOptions.ShouldBe(new TautologyOptions(true, true, true, true));
+      TestRunOptions.FromArgs(["--per-test-coverage"]).TautologyOptions!.CollectCoverage.ShouldBeTrue();
+      TestRunOptions.FromArgs(["--filter-tag", "ci,smoke"]).IncludeTags!.Single().ShouldBe("ci,smoke");
+      testRunOptions = testRunOptions with { TautologyOptions = TautologyOptions.Off };
+      Discovered<TagFilterIncludeFixture>(testRunOptions).Count.ShouldBe(1);
+      (TestRunStats selectedTestRunStats, _) = await RunAsync<TagFilterIncludeFixture>(testRunOptions);
+      selectedTestRunStats.PassedCount.ShouldBe(1);
+      testRunOptions = testRunOptions with { ClassNameContains = "OtherClass" };
+      Discovered<TagFilterIncludeFixture>(testRunOptions).ShouldBeEmpty();
+      (TestRunStats omittedTestRunStats, _) = await RunAsync<TagFilterIncludeFixture>(testRunOptions);
+      omittedTestRunStats.TotalTests.ShouldBe(0);
+    }
+
+    [Proves(typeof(TestRunOptions), nameof(TestRunOptions.FromArgs))]
+    public static async Task Arguments_Should_RejectInvalidArityAndUnknownOptions()
+    {
+      Should.Throw<ArgumentException>(() => TestRunOptions.FromArgs(["--filter-tag", "--allow-empty"]));
+      Should.Throw<ArgumentException>(() => TestRunOptions.FromArgs(["--exclude-tag", " "]));
+      Should.Throw<ArgumentException>(() => TestRunOptions.FromArgs(["--filter-method", "A", "--filter-method", "B"]));
+      Should.Throw<ArgumentException>(() => TestRunOptions.FromArgs(["--allow-empty", "true"]));
+      Should.Throw<ArgumentException>(() => TestRunOptions.FromArgs(["--unknown"]));
+      await Task.CompletedTask;
+    }
+
+    [KnownTautology("child-process test")]
+    public static async Task Arguments_Should_OverrideEnvironmentWithRepeatedAndGroupedTags()
+    {
+      string output = await LaunchProbeAsync("slow", "ci,smoke",
+        "--filter-tag", "other", "ci", "--filter-tag", "smoke",
+        "--exclude-tag", "unused", "--exclude-tag", "slow");
+      ShouldShowOutcome(output, "Keep", "PASSED");
+      ShouldShowOutcome(output, "Smoke", "PASSED");
+      output.ShouldContain("Passed: 3");
+      output.ShouldContain("Skipped: 2");
+      output.ShouldContain("excluded by tag \"slow\"");
+    }
+
     [KnownTautology("child-process test")]
     public static async Task EnvironmentList_Should_TrimAndApplyIncludeThenExclude()
     {
+      string environment = await LaunchProbeAsync("ci,smoke", "");
+      ShouldShowOutcome(environment, "Keep", "PASSED");
+      ShouldShowOutcome(environment, "Smoke", "PASSED");
+      environment.ShouldContain("Passed: 4");
+      environment.ShouldContain("Skipped: 1");
+
       string trimmed = await LaunchProbeAsync(" Keep ", "");
       trimmed.ShouldContain("(filtered by tag: Keep)");
       trimmed.ShouldContain("Passed: 2");
@@ -234,7 +286,7 @@ namespace TestRunner_
       return tagFilterSink.Results.Single(testNodeInfo => testNodeInfo.DisplayName == displayName).Message ?? string.Empty;
     }
 
-    private static async Task<string> LaunchProbeAsync(string filter, string exclude)
+    private static async Task<string> LaunchProbeAsync(string filter, string exclude, params string[] arguments)
     {
       string root = FindRepoRoot();
       string probe = Path.Combine(
@@ -246,7 +298,7 @@ namespace TestRunner_
         "fixtures",
         "tag-filter-probe.cs");
       CommandOutput commandOutput = await DotNet.Builder()
-        .WithArguments("run", probe)
+        .WithArguments(["run", probe, "--", .. arguments])
         .WithWorkingDirectory(root)
         .WithEnvironmentVariable("JARIBU_FILTER_TAG", filter)
         .WithEnvironmentVariable("JARIBU_EXCLUDE_TAG", exclude)

@@ -146,6 +146,11 @@ public static partial class TestRunner
         break;
       }
 
+      if (!testRunOptions.MatchesClass(type))
+      {
+        continue;
+      }
+
       TestRunStats testRunStats = await RunRegisteredClassAsync(
         type, testRunOptions, tagSelection, terminal, cancellationToken).ConfigureAwait(false);
       allStats.Add(testRunStats);
