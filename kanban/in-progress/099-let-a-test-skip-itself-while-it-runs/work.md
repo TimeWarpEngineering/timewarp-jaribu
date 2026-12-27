@@ -2,6 +2,7 @@
 
 2026-12-27, task 099 in the claimed Jaribu worktree. Task 098's invocation helper is present.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T01:39:43Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session b4045137-ea90-4f50-ad76-6605d39015fa, max-turns 80, artifacts verdict.json — 2026-12-27T01:42:06Z
 
 ## Goal (implementer restatement)
 
@@ -15,6 +16,10 @@
 - Check that each place still looks as described before changing it. The review read snapshot b64f65aa9.
 - Change only what this card names. Stop before a release.
 
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4
+
 ## Notes
 
 Confirmed the print-only helper at test-helpers.cs lines 39–43 and its two Jaribu test callers. The review's recommendations.md assigns the seven Amuru callers to T6 in timewarp-amuru after T5 is released. This card is T5.
@@ -22,6 +27,11 @@ Confirmed the print-only helper at test-helpers.cs lines 39–43 and its two Jar
 ## Results
 
 `TestRunner.Skip(reason)` ends a synchronous or asynchronous test body and reports the reason on a Skipped node. Totals and the durations file now reflect the skip. CleanUp still runs and a cleanup failure makes the run fail. Removed the print-only `TestHelpers.TestSkipped` API. The new public `TestSkippedException` carries the reason through reflection and task completion.
+
+### Review
+
+- Round 1, effort 1, roster general, commit 7a20c72. Four open findings: M1 bug, M2 suggestion, M3 suggestion, M4 nit. The fix pass is pending, so there is no disposition yet. Files are under `review/`.
+- The restatement matches the task. No misread.
 
 ### How to validate
 
