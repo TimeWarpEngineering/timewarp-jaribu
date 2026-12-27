@@ -12,6 +12,11 @@
 
 - Implementation: 01a2b708-51f9-7190-9d1d-a21488a82c2c (2026-12-27)
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T10:27:14Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 9154a3b7-1145-4a6b-8929-c93b3298a1ee, max-turns 80, artifacts verdict.json — 2026-12-27T10:28:47Z
+
+## Review
+
+- Round 1: Blocked — open M1
 
 ## Notes
 
