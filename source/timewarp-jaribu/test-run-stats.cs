@@ -14,6 +14,8 @@ public record TestRunStats
   int SkippedCount
 )
 {
+  public int FilteredCount { get; init; }
+
   public int TotalTests => PassedCount + FailedCount + SkippedCount;
 
   public bool Success => FailedCount == 0;

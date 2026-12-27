@@ -146,10 +146,20 @@ public class SetupOnceHoldFixture
     await Task.CompletedTask;
   }
 
-  public static async Task Body_Should_NotRun()
+  [Input(1)]
+  [Input(2)]
+  public static Task First_Should_NotRun(int value)
   {
-    Body++;
-    await Task.CompletedTask;
+    Body += value;
+    return Task.CompletedTask;
+  }
+
+  [Input(3)]
+  [Input(4)]
+  public static Task Second_Should_NotRun(int value)
+  {
+    Body += value;
+    return Task.CompletedTask;
   }
 }
 

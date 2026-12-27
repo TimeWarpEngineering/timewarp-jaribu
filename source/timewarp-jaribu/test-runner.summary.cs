@@ -16,7 +16,8 @@ namespace TimeWarp.Jaribu;
 // A resolved tag filter that executes no test exits 1 after the grand total.
 // That includes a run with no registered classes. TestRunOptions.AllowEmpty does not waive it.
 // RunAllTests also fails when class or method filters produce no nodes across
-// all classes, even with AllowEmpty. Skipped nodes count for name filters.
+// all classes, even with AllowEmpty. [Skip] nodes count as name matches.
+// If tags removed every name match, report the tags that emptied the run.
 // A renamed CI tag cannot turn the leg into a pass.
 
 // Synthetic session so multi-class suites share session fixtures once.
@@ -41,6 +42,7 @@ public static partial class TestRunner
       using TerminalSink terminalSink = new(outputTerminal);
       TestRunStats testRunStats = await RunTestsAsyncCore(
         typeof(T), terminalSink, testRunOptions, TestFilter.Resolve(testRunOptions, ActiveRunDepth), cancellationToken).ConfigureAwait(false);
+      await WriteFilteredCountAsync(outputTerminal, testRunStats.FilteredCount).ConfigureAwait(false);
       return ExitCodeFor(testRunStats, cancellationToken);
     }
     finally
@@ -49,6 +51,14 @@ public static partial class TestRunner
       {
         disposable.Dispose();
       }
+    }
+  }
+
+  private static async Task WriteFilteredCountAsync(ITerminal terminal, int count)
+  {
+    if (count > 0)
+    {
+      await terminal.WriteLineAsync($"Filtered out by tag: {count}").ConfigureAwait(false);
     }
   }
 
@@ -209,10 +219,25 @@ public static partial class TestRunner
 #pragma warning restore CA1849
     }
 
+    int filteredCount = allStats.Sum(testRunStats => testRunStats.FilteredCount);
+    await WriteFilteredCountAsync(terminal, filteredCount).ConfigureAwait(false);
+
+    bool noNodes = totalPassed + totalFailed + totalSkipped == 0;
+    if (noNodes && filteredCount > 0 && !cancellationToken.IsCancellationRequested)
+    {
+      string includeOption = tagSelection.IncludeLabel is string label ? $" --filter-tag '{label}'" : string.Empty;
+      string excludeOption = tagSelection.Exclude.Count == 0
+        ? string.Empty
+        : $" --exclude-tag '{string.Join(", ", tagSelection.Exclude)}'";
+      await terminal.WriteLineAsync($"Tag filters removed every matching test:{includeOption}{excludeOption}.")
+        .ConfigureAwait(false);
+      return 1;
+    }
+
     string? classFilter = testRunOptions.ClassNameContains;
     string? methodFilter = testRunOptions.MethodNameContains;
     if ((classFilter is not null || methodFilter is not null) &&
-        totalPassed + totalFailed + totalSkipped == 0 &&
+        noNodes &&
         !cancellationToken.IsCancellationRequested)
     {
       string classOption = classFilter is null ? string.Empty : $" --filter-class '{classFilter}'";

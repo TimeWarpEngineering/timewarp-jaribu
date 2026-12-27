@@ -193,8 +193,7 @@ namespace Mtp_
         ["--", "--filter-class", "Tests"],
         filterTag: "EdgeCases");
       string environmentText = Normalize(environmentOnlyCommandOutput.Combined);
-      environmentText.ShouldContain("skipped PassingTest");
-      environmentText.ShouldContain("No matching tag 'EdgeCases'");
+      environmentText.ShouldNotContain("skipped PassingTest");
       environmentText.ShouldContain("failed NullReferenceExceptionTest");
 
       CommandOutput cliWinsCommandOutput = await RunValidationAsync(
@@ -205,15 +204,14 @@ namespace Mtp_
       SummaryCount(cliText, "succeeded").ShouldBe(1);
       SummaryCount(cliText, "failed").ShouldBe(0);
       SummaryCount(cliText, "skipped").ShouldBe(0);
-      cliText.ShouldNotContain("No matching tag");
+      cliText.ShouldNotContain("Filtered out by tag");
 
       CommandOutput cliSkipsOtherClassCommandOutput = await RunValidationAsync(
         ["--", "--filter-class", "EdgeCase", "--filter-tag", "MtpValidation"],
         filterTag: "EdgeCases");
       string skippedClassText = Normalize(cliSkipsOtherClassCommandOutput.Combined);
-      skippedClassText.ShouldContain("skipped NullReferenceExceptionTest");
-      skippedClassText.ShouldContain("No matching tag 'MtpValidation'");
-      skippedClassText.ShouldNotContain("failed NullReferenceExceptionTest");
+      cliSkipsOtherClassCommandOutput.ExitCode.ShouldBe(8, skippedClassText);
+      skippedClassText.ShouldNotContain("NullReferenceExceptionTest");
 
       CommandOutput blankCommandOutput = await RunValidationAsync(
         ["--", "--filter-class", "Basic", "--filter-method", "TimeoutNotExceededTest"],
@@ -222,7 +220,7 @@ namespace Mtp_
       SummaryCount(blankText, "total").ShouldBe(1);
       SummaryCount(blankText, "succeeded").ShouldBe(1);
       SummaryCount(blankText, "skipped").ShouldBe(0);
-      blankText.ShouldNotContain("No matching tag");
+      blankText.ShouldNotContain("Filtered out by tag");
     }
 
     public static async Task InputRows_Should_ListAndRunTheSameNodes()

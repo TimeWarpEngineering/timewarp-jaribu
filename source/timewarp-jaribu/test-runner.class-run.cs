@@ -7,7 +7,8 @@ namespace TimeWarp.Jaribu;
 #region Design
 // The caller token is ambient for the class run so session-fixture creation
 // observes it. After a Cancelled node, later methods and input rows are not
-// started. CleanUpOnce still runs when SetupOnce was entered, and it may
+// started. SetupOnce cancellation still reports all selected rows of the
+// affected method as Cancelled. CleanUpOnce still runs when SetupOnce was entered, and it may
 // overlap a SetupOnce that the wait already abandoned. A CleanUpOnce that
 // throws before it returns a task, after the token has fired, is traced.
 // It does not leave the class run, so the owned session still ends and the
@@ -21,12 +22,8 @@ namespace TimeWarp.Jaribu;
 // with no discoverable tests fails unless TestRunOptions.AllowEmpty is set. A bad hook
 // on that empty class is still an Error. A method filter, method predicate,
 // or case predicate skips that empty-class node. A case filter that selects
-// nothing does not invent a node. A class tag miss emits one Skipped node
-// per method and does not run hooks or signature diagnostics. A method
-// whose Jaribu attribute constructor throws is an Error node on that path
-// too, and the run fails. A class exclude does the same after include, and
-// the skip message names that tag. A method tag miss or method exclude is
-// Skipped unless that constructor throws.
+// nothing does not invent a node. Tag filters remove methods before hook
+// validation and row expansion. Attribute rejections remain visible as Errors.
 // Near-miss tests warn unless TestRunOptions.StrictSignatures is set. A method predicate
 // or case predicate that selects no nodes omits those strict Error nodes.
 // A method-name filter still reports them.
@@ -36,8 +33,6 @@ namespace TimeWarp.Jaribu;
 // and session dispose, so method and hook spans parent to it.
 // This class run is one durations depth. Only the outermost class depth is recorded.
 
-// Class tag miss: same nodes discovery lists. No hooks, no signature diagnostics.
-// A rejected method stays an Error node, the same as a method tag miss.
 // Notify sink that run is starting
 // Selection filters: omit methods (no Skipped nodes) before execution.
 // Bad hook signature: fail the nodes discovery lists, without invoking hooks.
@@ -67,9 +62,8 @@ public static partial class TestRunner
     }
 
     using CancellationScope cancellationScope = new(cancellationToken);
-    bool classAttributeRejected = JaribuAttributeRead.TryRejectClass(
-      type,
-      out JaribuAttributeRead.Rejection classRejection);
+    ClassMetadata classMetadata = GetClassMetadata(type);
+    bool classAttributeRejected = classMetadata.TryReject(out JaribuAttributeRead.Rejection classRejection);
     HookTimeoutScope? hookTimeoutScope = classAttributeRejected
       ? null
       : new HookTimeoutScope(type);
@@ -77,6 +71,7 @@ public static partial class TestRunner
     bool sessionReleased = false;
 
     bool countedDepth = false;
+    int filteredCount = 0;
     Activity? activity = null;
     List<TestNodeInfo> results = [];
     JaribuTelemetry.EnterRun();
@@ -117,223 +112,94 @@ public static partial class TestRunner
       string className = ReportedClassName(type);
       activity = JaribuTelemetry.StartClass(type);
 
-      if (!classAttributeRejected &&
-          TestFilter.ClassSkipReason(type, tagSelection) is string classReason)
-      {
-        await testResultSink.OnRunStartedAsync(className, tagSelection.IncludeLabel);
-        foreach (ReportedTestCase reportedTestCase in TestFilter.SelectReportedCases(
-          type,
-          tagSelection,
-          testRunOptions.MethodNameContains,
-          testRunOptions.MethodPredicate,
-          testRunOptions.CasePredicate))
-        {
-          if (cancellationToken.IsCancellationRequested)
-          {
-            break;
-          }
-
-          if (JaribuAttributeRead.TryRejectMethod(
-            reportedTestCase.Method,
-            out JaribuAttributeRead.Rejection methodRejection))
-          {
-            results.AddRange(
-              await ReportAttributeRejectionAsync(
-                type,
-                reportedTestCase.Method,
-                methodRejection,
-                casePredicate: null,
-                testResultSink));
-            continue;
-          }
-
-          results.AddRange(await ReportSkippedAsync(
-            type,
-            reportedTestCase,
-            classReason,
-            casePredicate: null,
-            testResultSink));
-        }
-
-        await EndOwnedSessionIntoResultsAsync().ConfigureAwait(false);
-        overallStopwatch.Stop();
-        int filteredFailures = results.Count(testNodeInfo => TestRunStats.IsFailingState(testNodeInfo.State));
-        int filteredSkipped = results.Count(testNodeInfo => testNodeInfo.State == TestNodeState.Skipped);
-        TestRunStats filteredStatsTestRunStats = new(
-          className,
-          startTime,
-          overallStopwatch.Elapsed,
-          PassedCount: 0,
-          FailedCount: filteredFailures,
-          SkippedCount: filteredSkipped
-        );
-        await testResultSink.OnRunCompletedAsync(filteredStatsTestRunStats, results);
-        return filteredStatsTestRunStats;
-      }
-
       await testResultSink.OnRunStartedAsync(className, tagSelection.IncludeLabel);
 
-      List<NearMiss> nearMisses = DescribeNearMissTests(type);
-      List<MethodInfo> testMethods = DiscoverTests(type).ToList();
-      bool classHadTests = testMethods.Count > 0;
-      bool selectionFilterActive =
+      ClassPlan classPlan = PlanClass(
+        type, testRunOptions, tagSelection, classMetadata, classAttributeRejected ? classRejection : null);
+      filteredCount = classPlan.FilteredCount;
+      List<NearMiss> nearMisses = classPlan.ClassMatches ? DescribeNearMissTests(type) : [];
+      bool selectionFilterActive = !classPlan.ClassMatches ||
         testRunOptions.MethodNameContains is not null ||
         testRunOptions.MethodPredicate is not null ||
         testRunOptions.CasePredicate is not null;
       bool predicateFilterActive = testRunOptions.MethodPredicate is not null || testRunOptions.CasePredicate is not null;
 
-      if (testRunOptions.MethodNameContains is not null)
+      if (!classAttributeRejected && !classPlan.HadTests && !selectionFilterActive &&
+          !cancellationToken.IsCancellationRequested && classPlan.HookException is Exception hookException)
       {
-        testMethods = [.. testMethods.Where(methodInfo => TestFilter.MethodNameMatches(methodInfo, testRunOptions.MethodNameContains))];
+        await EmitSyntheticHookFailureAsync(
+          type,
+          "HookSignature",
+          hookException,
+          testResultSink,
+          results,
+          testNodeState: TestNodeState.Error).ConfigureAwait(false);
       }
 
-      if (testRunOptions.MethodPredicate is not null)
+      ClassOnceState classOnceState = new()
       {
-        testMethods = [.. testMethods.Where(testRunOptions.MethodPredicate)];
-      }
+        SetupOnceMethodInfo = classMetadata.SetupOnceHookResolveResult.MethodInfo,
+        CleanUpOnceMethodInfo = classMetadata.CleanUpOnceHookResolveResult.MethodInfo
+      };
 
-      ClassMetadata classMetadata = GetClassMetadata(type);
-      HookResolveResult setupResolveHookResolveResult = classMetadata.SetupHookResolveResult;
-      HookResolveResult cleanUpResolveHookResolveResult = classMetadata.CleanUpHookResolveResult;
-      HookResolveResult setupOnceResolveHookResolveResult = classMetadata.SetupOnceHookResolveResult;
-      HookResolveResult cleanUpOnceResolveHookResolveResult = classMetadata.CleanUpOnceHookResolveResult;
-      Exception? exception =
-        setupResolveHookResolveResult.ValidationErrorException ??
-        cleanUpResolveHookResolveResult.ValidationErrorException ??
-        setupOnceResolveHookResolveResult.ValidationErrorException ??
-        cleanUpOnceResolveHookResolveResult.ValidationErrorException;
-
-      if (classAttributeRejected && !cancellationToken.IsCancellationRequested)
+      try
       {
-        foreach (MethodInfo methodInfo in testMethods)
+        MethodInfo? cancelledSetupMethodInfo = null;
+        foreach (PlannedCase plannedCase in classPlan.Cases)
         {
-          if (cancellationToken.IsCancellationRequested)
+          if (cancelledSetupMethodInfo is not null
+            ? plannedCase.ReportedTestCase.Method != cancelledSetupMethodInfo
+            : cancellationToken.IsCancellationRequested)
           {
             break;
           }
 
-          results.AddRange(
-            await ReportAttributeRejectionAsync(
-              type,
-              methodInfo,
-              classRejection,
-              testRunOptions.CasePredicate,
-              testResultSink));
-        }
-      }
-      else if (exception is not null && !cancellationToken.IsCancellationRequested)
-      {
-        bool reported = false;
-        foreach (MethodInfo methodInfo in testMethods)
-        {
-          if (JaribuAttributeRead.TryRejectMethod(
-            methodInfo,
-            out JaribuAttributeRead.Rejection methodRejection))
+          ReportedTestCase reportedTestCase = plannedCase.ReportedTestCase;
+          TestNodeInfo testNodeInfo = plannedCase switch
           {
-            List<TestNodeInfo> rejected = await ReportAttributeRejectionAsync(
-              type,
-              methodInfo,
-              methodRejection,
-              testRunOptions.CasePredicate,
-              testResultSink);
-            if (rejected.Count > 0)
-            {
-              reported = true;
-              results.AddRange(rejected);
-            }
-
-            continue;
-          }
-
-          List<ReportedTestCase> cases = SelectCases(
-            TestCaseIdentity.EnumerateReportedCases(type, methodInfo, tagSelection),
-            testRunOptions.CasePredicate);
-          if (cases.Count == 0)
+            RejectCase rejectCase => await ReportCaseAsync(
+              type, reportedTestCase, rejectCase.TestNodeInfo, testResultSink),
+            SkipCase skipCase => await ReportCaseAsync(
+              type, reportedTestCase, TestFilter.SkippedNode(reportedTestCase, skipCase.Reason), testResultSink),
+            ExecuteCase => await ExecuteCaseAsync(
+              type, reportedTestCase, testResultSink, classOnceState, classMetadata, cancellationToken)
+          };
+          results.Add(testNodeInfo);
+          if (testNodeInfo.State == TestNodeState.Cancelled)
           {
-            continue;
-          }
-
-          reported = true;
-          await ReportCasesFailedDueToHookAsync(
-            type,
-            cases,
-            exception,
-            TestNodeState.Error,
-            testResultSink,
-            results);
-        }
-
-        if (!reported && !classHadTests && !selectionFilterActive)
-        {
-          await EmitSyntheticHookFailureAsync(
-            type,
-            "HookSignature",
-            exception,
-            testResultSink,
-            results,
-            testNodeState: TestNodeState.Error).ConfigureAwait(false);
-        }
-      }
-      else if (!classAttributeRejected)
-      {
-        ClassOnceState classOnceState = new()
-        {
-          SetupOnceMethodInfo = setupOnceResolveHookResolveResult.MethodInfo,
-          CleanUpOnceMethodInfo = cleanUpOnceResolveHookResolveResult.MethodInfo
-        };
-
-        try
-        {
-          foreach (MethodInfo methodInfo in testMethods)
-          {
-            if (cancellationToken.IsCancellationRequested)
+            if (classOnceState.SetupInvocationOutcome.InvocationKind != InvocationKind.Cancelled)
             {
               break;
             }
 
-            List<TestNodeInfo> methodResults = await RunTestWithSinkAsync(
+            cancelledSetupMethodInfo = reportedTestCase.Method;
+          }
+        }
+      }
+      finally
+      {
+        if (classOnceState.SetupOnceInvoked && classOnceState.CleanUpOnceMethodInfo is not null)
+        {
+          InvocationOutcome invocationOutcome = await InvokeHookAsync(
+            classOnceState.CleanUpOnceMethodInfo, cancellationToken).ConfigureAwait(false);
+          if (invocationOutcome.InvocationKind == InvocationKind.Cancelled)
+          {
+            if (invocationOutcome.Exception is Exception cancelledException && cancelledException is not OperationCanceledException)
+            {
+              Trace.TraceError("CleanUpOnce failed during cancellation: {0}", cancelledException);
+            }
+          }
+          else if (invocationOutcome.Exception is Exception cleanupException)
+          {
+            await EmitSyntheticHookFailureAsync(
               type,
-              methodInfo,
+              "CleanUpOnce",
+              cleanupException,
               testResultSink,
-              tagSelection,
-              classOnceState,
-              testRunOptions.CasePredicate,
-              setupResolveHookResolveResult.MethodInfo,
-              cleanUpResolveHookResolveResult.MethodInfo,
-              cancellationToken);
-            results.AddRange(methodResults);
-            if (cancellationToken.IsCancellationRequested ||
-                methodResults.Exists(testNodeInfo => testNodeInfo.State == TestNodeState.Cancelled))
-            {
-              break;
-            }
-          }
-        }
-        finally
-        {
-          if (classOnceState.SetupOnceInvoked && classOnceState.CleanUpOnceMethodInfo is not null)
-          {
-            InvocationOutcome invocationOutcome = await InvokeHookAsync(
-              classOnceState.CleanUpOnceMethodInfo, cancellationToken).ConfigureAwait(false);
-            if (invocationOutcome.InvocationKind == InvocationKind.Cancelled)
-            {
-              if (invocationOutcome.Exception is Exception cancelledException && cancelledException is not OperationCanceledException)
-              {
-                Trace.TraceError("CleanUpOnce failed during cancellation: {0}", cancelledException);
-              }
-            }
-            else if (invocationOutcome.Exception is Exception cleanupException)
-            {
-              await EmitSyntheticHookFailureAsync(
-                type,
-                "CleanUpOnce",
-                cleanupException,
-                testResultSink,
-                results,
-                invocationOutcome.InvocationKind == InvocationKind.TimedOut ? cleanupException.Message : null,
-                invocationOutcome.TestNodeState,
-                classOnceState.CleanUpOnceMethodInfo).ConfigureAwait(false);
-            }
+              results,
+              invocationOutcome.InvocationKind == InvocationKind.TimedOut ? cleanupException.Message : null,
+              invocationOutcome.TestNodeState,
+              classOnceState.CleanUpOnceMethodInfo).ConfigureAwait(false);
           }
         }
       }
@@ -341,7 +207,7 @@ public static partial class TestRunner
       await ApplySignatureDiagnosticsAsync(
         type,
         nearMisses,
-        classHadTests,
+        classPlan.HadTests,
         testRunOptions.StrictSignatures,
         testRunOptions.AllowEmpty,
         selectionFilterActive,
@@ -367,6 +233,7 @@ public static partial class TestRunner
         skippedCount
       )
       {
+        FilteredCount = filteredCount,
         SignatureWarnings = [.. nearMisses.Select(nearMiss => nearMiss.Message)]
       };
 
@@ -392,7 +259,7 @@ public static partial class TestRunner
       }
 
       hookTimeoutScope?.Dispose();
-      JaribuTelemetry.CompleteClass(activity, results);
+      JaribuTelemetry.CompleteClass(activity, results, filteredCount);
       activity?.Dispose();
       JaribuTelemetry.ExitRun();
     }

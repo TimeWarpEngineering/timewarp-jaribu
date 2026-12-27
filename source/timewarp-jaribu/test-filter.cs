@@ -15,13 +15,7 @@ namespace TimeWarp.Jaribu;
 // through Normalize, and tags include inherited attributes.
 // A member with no tags matches any include filter. A member with tags
 // matches include when any of its tags equals any include tag. Exclude is
-// applied after include. A class or method that carries any exclude tag is
-// skipped. The message names the first matching exclude tag in filter order,
-// and a class match is named before a method match.
-// A class include miss and a class exclude both contribute one method-level
-// Skipped node and do not expand [Input] rows. The include message is
-// No matching tag 'ci' or No matching tag 'ci', 'smoke'. The exclude message
-// is excluded by tag "slow".
+// applied after include. Omit non-matches before expanding input rows.
 // Method-name filters and a caller's case predicate omit non-matches and do
 // not emit Skipped nodes. The MTP adapter does not call this type. It passes
 // the raw tag lists, or null, into the public discovery and run methods.
@@ -29,8 +23,7 @@ namespace TimeWarp.Jaribu;
 // SkippedNode is the factory for those short-circuit nodes.
 // A class or method whose Jaribu attribute constructor throws is one
 // method-level case. This filter does not decide the Error state.
-// The runner reports that case as Error. A class tag miss does not
-// turn it into Skipped.
+// The runner reports that case as Error. A class tag miss does not omit it.
 // RunSingleTestAsync keeps its own node because that call measures duration
 // and keeps the caller's parameters.
 #endregion
@@ -58,63 +51,8 @@ internal static class TestFilter
     return new TagSelection(include, exclude);
   }
 
-  public static string? ClassSkipReason(Type type, TagSelection tagSelection)
-  {
-    ArgumentNullException.ThrowIfNull(type);
-    if (!IncludeMatches(type, tagSelection))
-    {
-      return TagMissMessage(tagSelection.Include);
-    }
-
-    string? excluded = FirstExclude(type, tagSelection);
-    if (excluded is not null)
-    {
-      return ExcludeMessage(excluded);
-    }
-
-    return null;
-  }
-
-  public static string? TagSkipReason(Type type, MethodInfo methodInfo, TagSelection tagSelection)
-  {
-    ArgumentNullException.ThrowIfNull(type);
-    ArgumentNullException.ThrowIfNull(methodInfo);
-    if (!IncludeMatches(type, tagSelection) || !IncludeMatches(methodInfo, tagSelection))
-    {
-      return TagMissMessage(tagSelection.Include);
-    }
-
-    string? classExclude = FirstExclude(type, tagSelection);
-    if (classExclude is not null)
-    {
-      return ExcludeMessage(classExclude);
-    }
-
-    string? methodExclude = FirstExclude(methodInfo, tagSelection);
-    if (methodExclude is not null)
-    {
-      return ExcludeMessage(methodExclude);
-    }
-
-    return null;
-  }
-
-  public static string TagMissMessage(IReadOnlyList<string> filterTags)
-  {
-    ArgumentNullException.ThrowIfNull(filterTags);
-    if (filterTags.Count == 0)
-    {
-      throw new ArgumentException("An include miss names at least one tag.", nameof(filterTags));
-    }
-
-    return $"No matching tag '{string.Join("', '", filterTags)}'";
-  }
-
-  public static string ExcludeMessage(string filterTag)
-  {
-    ArgumentException.ThrowIfNullOrEmpty(filterTag);
-    return $"excluded by tag \"{filterTag}\"";
-  }
+  public static bool TagsMatch(MemberInfo memberInfo, TagSelection tagSelection) =>
+    IncludeMatches(memberInfo, tagSelection) && !Excluded(memberInfo, tagSelection);
 
   public static bool MethodNameMatches(MethodInfo methodInfo, string? methodNameContains)
   {
@@ -125,77 +63,6 @@ internal static class TestFilter
     }
 
     return methodInfo.Name.Contains(methodNameContains, StringComparison.OrdinalIgnoreCase);
-  }
-
-  public static IEnumerable<ReportedTestCase> SelectReportedCases(
-    Type type,
-    TagSelection tagSelection,
-    string? methodNameContains = null,
-    Func<MethodInfo, bool>? methodPredicate = null,
-    Func<ReportedTestCase, bool>? casePredicate = null)
-  {
-    ArgumentNullException.ThrowIfNull(type);
-
-    if (JaribuAttributeRead.TryRejectClass(type, out _))
-    {
-      foreach (MethodInfo methodInfo in TestRunner.DiscoverTests(type))
-      {
-        if (!MethodNameMatches(methodInfo, methodNameContains))
-        {
-          continue;
-        }
-
-        if (methodPredicate is not null && !methodPredicate(methodInfo))
-        {
-          continue;
-        }
-
-        ReportedTestCase reportedTestCase = TestCaseIdentity.MethodCase(type, methodInfo);
-        if (!JaribuAttributeRead.PredicateKeeps(casePredicate, reportedTestCase))
-        {
-          continue;
-        }
-
-        yield return reportedTestCase;
-      }
-
-      yield break;
-    }
-
-    foreach (MethodInfo methodInfo in TestRunner.DiscoverTests(type))
-    {
-      if (!MethodNameMatches(methodInfo, methodNameContains))
-      {
-        continue;
-      }
-
-      if (methodPredicate is not null && !methodPredicate(methodInfo))
-      {
-        continue;
-      }
-
-      if (JaribuAttributeRead.TryRejectMethod(methodInfo, out _))
-      {
-        ReportedTestCase reportedTestCase = TestCaseIdentity.MethodCase(type, methodInfo);
-        if (!JaribuAttributeRead.PredicateKeeps(casePredicate, reportedTestCase))
-        {
-          continue;
-        }
-
-        yield return reportedTestCase;
-        continue;
-      }
-
-      foreach (ReportedTestCase reportedTestCase in TestCaseIdentity.EnumerateReportedCases(type, methodInfo, tagSelection))
-      {
-        if (casePredicate is not null && !casePredicate(reportedTestCase))
-        {
-          continue;
-        }
-
-        yield return reportedTestCase;
-      }
-    }
   }
 
   public static TestNodeInfo SkippedNode(ReportedTestCase reportedTestCase, string? message)
@@ -301,26 +168,15 @@ internal static class TestFilter
     return false;
   }
 
-  private static string? FirstExclude(MemberInfo memberInfo, TagSelection tagSelection)
+  private static bool Excluded(MemberInfo memberInfo, TagSelection tagSelection)
   {
     if (tagSelection.Exclude.Count == 0)
     {
-      return null;
+      return false;
     }
 
     string[] tags = MemberTags(memberInfo);
-    foreach (string filter in tagSelection.Exclude)
-    {
-      foreach (string tag in tags)
-      {
-        if (tag.Equals(filter, StringComparison.OrdinalIgnoreCase))
-        {
-          return filter;
-        }
-      }
-    }
-
-    return null;
+    return tagSelection.Exclude.Any(filter => tags.Contains(filter, StringComparer.OrdinalIgnoreCase));
   }
 
   private static string[] MemberTags(MemberInfo memberInfo)

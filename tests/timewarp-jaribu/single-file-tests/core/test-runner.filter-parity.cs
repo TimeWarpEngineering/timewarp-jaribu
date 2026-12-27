@@ -8,7 +8,7 @@
 #region Design
 // Fixtures stay unregistered. The matrix calls DiscoverTestCases and RunTestsAsync
 // with the same arguments, including a blank tag and a trimmed tag.
-// A class tag miss must be Skipped nodes, not an empty run, and must not run hooks.
+// A class tag miss leaves no nodes and runs no hooks.
 // JARIBU_FILTER_TAG is saved and restored. Inside this run a null filter does not read it.
 // A whitespace JARIBU_FILTER_TAG at depth 0 is covered by mtp-node-identity.cs.
 
@@ -45,7 +45,7 @@ public class FilterParity_Given_
     }
   }
 
-  public static async Task ClassTagMiss_Should_SkipEveryMethodWithoutHooks()
+  public static async Task ClassTagMiss_Should_OmitEveryMethodWithoutHooks()
   {
     ClassFilterParityFixture.Reset();
     FilterParitySink filterParitySink = new();
@@ -53,13 +53,10 @@ public class FilterParity_Given_
 
     testRunStats.Success.ShouldBeTrue();
     testRunStats.PassedCount.ShouldBe(0);
-    testRunStats.SkippedCount.ShouldBe(4);
+    testRunStats.FilteredCount.ShouldBe(4);
     ClassFilterParityFixture.BodyRuns.ShouldBe(0);
     ClassFilterParityFixture.SetupOnceRuns.ShouldBe(0);
-    filterParitySink.Results.ShouldAllBe(testNodeInfo => testNodeInfo.State == TestNodeState.Skipped);
-    filterParitySink.Results.ShouldAllBe(testNodeInfo => testNodeInfo.Message == "No matching tag 'missing'");
-    filterParitySink.Results.ShouldContain(testNodeInfo => testNodeInfo.DisplayName == nameof(ClassFilterParityFixture.Rows));
-    filterParitySink.Results.ShouldNotContain(testNodeInfo => testNodeInfo.Uid.Contains("[0]", StringComparison.Ordinal));
+    filterParitySink.Results.ShouldBeEmpty();
 
     List<string> discovered =
     [
@@ -68,18 +65,16 @@ public class FilterParity_Given_
     discovered.ShouldBe(CompletedUids(filterParitySink));
   }
 
-  public static async Task MethodTagMiss_Should_SkipThatMethodAndRunTheRest()
+  public static async Task MethodTagMiss_Should_OmitThatMethodAndRunTheRest()
   {
     MethodFilterParityFixture.Reset();
     FilterParitySink filterParitySink = new();
     TestRunStats testRunStats = await TestRunner.RunTestsAsync<MethodFilterParityFixture>(filterParitySink, new TestRunOptions { IncludeTags = ["Keep"] });
 
     testRunStats.PassedCount.ShouldBe(4);
-    testRunStats.SkippedCount.ShouldBe(1);
+    testRunStats.SkippedCount.ShouldBe(0);
     MethodFilterParityFixture.BodyRuns.ShouldBe(4);
-    TestNodeInfo testNodeInfo = filterParitySink.Results.Single(testNodeInfo => testNodeInfo.State == TestNodeState.Skipped);
-    testNodeInfo.DisplayName.ShouldBe(nameof(MethodFilterParityFixture.Drop));
-    testNodeInfo.Message.ShouldBe("No matching tag 'Keep'");
+    filterParitySink.Results.ShouldNotContain(testNodeInfo => testNodeInfo.DisplayName == nameof(MethodFilterParityFixture.Drop));
 
     List<string> discovered =
     [
@@ -114,9 +109,8 @@ public class FilterParity_Given_
         explicitTagFilterParitySink,
         new TestRunOptions { IncludeTags = ["Keep"] });
       explicitStatsTestRunStats.PassedCount.ShouldBe(4);
-      explicitStatsTestRunStats.SkippedCount.ShouldBe(1);
-      explicitTagFilterParitySink.Results.Single(testNodeInfo => testNodeInfo.State == TestNodeState.Skipped)
-        .DisplayName.ShouldBe(nameof(MethodFilterParityFixture.Drop));
+      explicitStatsTestRunStats.SkippedCount.ShouldBe(0);
+      explicitTagFilterParitySink.Results.Count.ShouldBe(4);
       List<string> explicitDiscovered =
       [
         .. TestRunner.DiscoverTestCases(typeof(MethodFilterParityFixture), new TestRunOptions { IncludeTags = ["Keep"] })
@@ -130,7 +124,7 @@ public class FilterParity_Given_
     }
   }
 
-  public static async Task InheritedClassTag_Should_SkipWhenTheBaseTagMisses()
+  public static async Task InheritedClassTag_Should_OmitWhenTheBaseTagMisses()
   {
     FilterParitySink matchedFilterParitySink = new();
     TestRunStats matchedStatsTestRunStats = await TestRunner.RunTestsAsync<DerivedFilterParityFixture>(matchedFilterParitySink, new TestRunOptions { IncludeTags = ["Suite"] });
@@ -140,14 +134,64 @@ public class FilterParity_Given_
     FilterParitySink missedFilterParitySink = new();
     TestRunStats missedStatsTestRunStats = await TestRunner.RunTestsAsync<DerivedFilterParityFixture>(missedFilterParitySink, new TestRunOptions { IncludeTags = ["missing"] });
     missedStatsTestRunStats.PassedCount.ShouldBe(0);
-    missedStatsTestRunStats.SkippedCount.ShouldBe(1);
-    missedFilterParitySink.Results.Single().Message.ShouldBe("No matching tag 'missing'");
+    missedStatsTestRunStats.SkippedCount.ShouldBe(0);
+    missedFilterParitySink.Results.ShouldBeEmpty();
 
     List<string> discovered =
     [
       .. TestRunner.DiscoverTestCases(typeof(DerivedFilterParityFixture), new TestRunOptions { IncludeTags = ["missing"] }).Select(reportedTestCase => reportedTestCase.Uid)
     ];
     discovered.ShouldBe(CompletedUids(missedFilterParitySink));
+  }
+
+  public static async Task MixedCases_Should_SelectEachCaseOnceBeforeExecution()
+  {
+    MixedPlanFixture.BodyRuns = 0;
+    List<string> selected = [];
+    TestRunOptions testRunOptions = new()
+    {
+      ExcludeTags = ["Drop"],
+      CasePredicate = reportedTestCase =>
+      {
+        MixedPlanFixture.BodyRuns.ShouldBe(0);
+        selected.Add(reportedTestCase.Uid);
+        return reportedTestCase.InputOrdinal != 0;
+      }
+    };
+    List<string> discovered =
+    [
+      .. TestRunner.DiscoverTestCases(typeof(MixedPlanFixture), testRunOptions).Select(reportedTestCase => reportedTestCase.Uid)
+    ];
+    selected.Count.ShouldBe(4);
+    selected.Distinct().Count().ShouldBe(4);
+    string[] candidates = [.. selected];
+    selected.Clear();
+
+    FilterParitySink filterParitySink = new();
+    TestRunStats testRunStats = await TestRunner.RunTestsAsync<MixedPlanFixture>(filterParitySink, testRunOptions);
+    selected.ShouldBe(candidates);
+    CompletedUids(filterParitySink).ShouldBe(discovered);
+    testRunStats.FilteredCount.ShouldBe(1);
+    MixedPlanFixture.BodyRuns.ShouldBe(1);
+    filterParitySink.Results.Single(testNodeInfo => testNodeInfo.State == TestNodeState.Passed).Uid.ShouldEndWith("[1]");
+    filterParitySink.Results.Single(testNodeInfo => testNodeInfo.State == TestNodeState.Skipped).Message.ShouldBe("held");
+    filterParitySink.Results.Single(testNodeInfo => testNodeInfo.State == TestNodeState.Error).Message.ShouldNotBeNull().ShouldContain(nameof(TimeoutAttribute));
+  }
+
+  public static async Task InvalidHook_Should_RejectListedRowsAndKeepAttributeErrors()
+  {
+    FilterParitySink filterParitySink = new();
+    List<string> discovered =
+    [
+      .. TestRunner.DiscoverTestCases(typeof(InvalidPlanHookFixture)).Select(reportedTestCase => reportedTestCase.Uid)
+    ];
+    TestRunStats testRunStats = await TestRunner.RunTestsAsync<InvalidPlanHookFixture>(filterParitySink);
+    CompletedUids(filterParitySink).ShouldBe(discovered);
+    testRunStats.FailedCount.ShouldBe(4);
+    filterParitySink.Results.ShouldAllBe(testNodeInfo => testNodeInfo.State == TestNodeState.Error);
+    filterParitySink.Results.Count(testNodeInfo => testNodeInfo.Message?.Contains("Setup", StringComparison.Ordinal) == true).ShouldBe(3);
+    filterParitySink.Results.Single(testNodeInfo => testNodeInfo.DisplayName == nameof(InvalidPlanHookFixture.Bad))
+      .Message.ShouldNotBeNull().ShouldContain(nameof(TimeoutAttribute));
   }
 
   private static async Task AssertMatrixAsync(Type type, string?[] uids, string nameFragment)
@@ -268,6 +312,55 @@ public class FilterParity_Given_
 
     public Task OnRunCompletedAsync(TestRunStats stats, IReadOnlyList<TestNodeInfo> results) => Task.CompletedTask;
   }
+}
+
+public class MixedPlanFixture
+{
+  public static int BodyRuns;
+
+  [Input(1)]
+  [Input(2)]
+  public static Task Rows(int value)
+  {
+    _ = value;
+    BodyRuns++;
+    return Task.CompletedTask;
+  }
+
+  [Skip("held")]
+  [Input(1)]
+  [Input(2)]
+  public static Task Held(int value) => Rows(value);
+
+  [TestTag("Drop")]
+  [Timeout(0)]
+  public static Task Bad() => Rows(0);
+
+  [TestTag("Drop")]
+  [Input(1)]
+  [Input(2)]
+  public static Task Removed(int value) => Rows(value);
+}
+
+public class InvalidPlanHookFixture
+{
+  public static void Setup() { }
+
+  [Input(1)]
+  [Input(2)]
+  public static Task Rows(int value)
+  {
+    _ = value;
+    return Task.CompletedTask;
+  }
+
+  [Skip("held")]
+  [Input(1)]
+  [Input(2)]
+  public static Task Held(int value) => Rows(value);
+
+  [Timeout(0)]
+  public static Task Bad() => Task.CompletedTask;
 }
 
 [TestTag("Suite")]

@@ -223,39 +223,22 @@ public static partial class TestRunner
     return classOnceState.SetupInvocationOutcome.InvocationKind == InvocationKind.Cancelled;
   }
 
-  private static async Task ReportCasesFailedDueToHookAsync(
-    Type type,
-    IReadOnlyList<ReportedTestCase> cases,
+  private static TestNodeInfo HookFailureNode(
+    ReportedTestCase reportedTestCase,
     Exception hookException,
-    TestNodeState testNodeState,
-    ITestResultSink testResultSink,
-    List<TestNodeInfo> results)
+    TestNodeState testNodeState)
   {
-    string message = $"{hookException.GetType().Name}: {hookException.Message}";
     DateTimeOffset stamp = DateTimeOffset.UtcNow;
-    foreach (ReportedTestCase reportedTestCase in cases)
-    {
-      TestNodeInfo testNodeInfo = new(
-        reportedTestCase.Uid,
-        reportedTestCase.DisplayName,
-        testNodeState,
-        TimeSpan.Zero,
-        Exception: hookException,
-        Message: message,
-        Parameters: reportedTestCase.Parameters,
-        Method: reportedTestCase.Method,
-        StartTime: stamp,
-        EndTime: stamp);
-      using Activity? activity = JaribuTelemetry.StartTest(
-        type,
-        reportedTestCase.Method,
-        reportedTestCase.Parameters,
-        reportedTestCase.InputOrdinal);
-      JaribuTelemetry.Complete(activity, testNodeState, hookException);
-      JaribuDurations.Record(type, reportedTestCase, testNodeState, TimeSpan.Zero);
-      await testResultSink.OnTestStartedAsync(testNodeInfo).ConfigureAwait(false);
-      await testResultSink.OnTestCompletedAsync(testNodeInfo).ConfigureAwait(false);
-      results.Add(testNodeInfo);
-    }
+    return new TestNodeInfo(
+      reportedTestCase.Uid,
+      reportedTestCase.DisplayName,
+      testNodeState,
+      TimeSpan.Zero,
+      Exception: hookException,
+      Message: $"{hookException.GetType().Name}: {hookException.Message}",
+      Parameters: reportedTestCase.Parameters,
+      Method: reportedTestCase.Method,
+      StartTime: stamp,
+      EndTime: stamp);
   }
 }

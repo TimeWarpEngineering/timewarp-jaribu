@@ -29,10 +29,8 @@ namespace TimeWarp.Jaribu.TestingPlatform;
 // is the same for ExcludeTags. A set list is explicit, so that side does not also
 // read the environment. An unset option passes null and the outer run reads
 // JARIBU_FILTER_TAG or JARIBU_EXCLUDE_TAG. Core trims each argument. A class or
-// method whose tags exist and none match is one method-level node.
-// Discovery lists that node. The run reports it as Skipped. Uid-list
-// equality stays in MtpTreeFilter. This assembly does not call core internals.
-// The skipped-node message is the property dotnet test and the IDE show.
+// method whose tags exist and none match is omitted from discovery and execution.
+// Uid-list equality stays in MtpTreeFilter. This assembly does not call core internals.
 // TestTag on the tree-filter bag stays the property an IDE filter already matches.
 // A run request holds JaribuTelemetry.BeginRun across the class loop.
 // The scope disposes in the request finally, so the exporter flushes once.
@@ -50,7 +48,7 @@ namespace TimeWarp.Jaribu.TestingPlatform;
 // Snapshot so RegisterTests / ClearRegisteredTests during a class cannot tear the list.
 // Same helper and the same arguments as the run below, so the listed
 // nodes are the nodes the run will produce.
-// Selection filters omit methods (no Skipped nodes). Tag filter keeps Skipped semantics.
+// Selection filters omit methods (no Skipped nodes). Tag filters also omit non-matches.
 // MTP uid/tree filters select reported cases, including individual [Input] rows.
 // NopFilter stays null so a full run still fails an empty class.
 // The in-flight node is already Cancelled. Do not publish a synthetic Error.
@@ -188,6 +186,7 @@ internal sealed class JaribuTestFramework : ITestFramework, IDataProducer, IOutp
         disposable = JaribuTelemetry.BeginRun();
       }
 
+      int filteredCount = 0;
       foreach (Type type in registeredClasses)
       {
         if (cancellationToken.IsCancellationRequested)
@@ -237,6 +236,7 @@ internal sealed class JaribuTestFramework : ITestFramework, IDataProducer, IOutp
           bool selectionFilter = testRunOptions.CasePredicate is not null || filterMethod is not null;
           TestRunStats testRunStats = await TestRunner.RunTestsAsync(
             type, mtpSink, testRunOptions, cancellationToken).ConfigureAwait(false);
+          filteredCount += testRunStats.FilteredCount;
           if (testRunStats.SignatureWarnings.Count > 0 && (!selectionFilter || testRunStats.TotalTests > 0))
           {
             foreach (string warning in testRunStats.SignatureWarnings)
@@ -248,6 +248,14 @@ internal sealed class JaribuTestFramework : ITestFramework, IDataProducer, IOutp
             }
           }
         }
+      }
+
+      if (filteredCount > 0)
+      {
+        await outputDevice.DisplayAsync(
+          this,
+          new SessionMessageOutputDeviceData($"Filtered out by tag: {filteredCount}"),
+          cancellationToken).ConfigureAwait(false);
       }
     }
     catch (OperationCanceledException) when (context.CancellationToken.IsCancellationRequested)

@@ -13,9 +13,8 @@ namespace TimeWarp.Jaribu;
 // both ask, and a volume class asks once per test.
 // Argument text uses the invariant culture, quotes strings, and lists array
 // elements. A direct CaseUid call with arguments and no ordinal uses that text.
-// [Input(null)] is one null argument. [Skip] and a tag miss stay one method-level
-// node. EnumerateReportedCases is that list for discovery, those short-circuits,
-// and bad once-hook fan-out. ExpandInputs is only the rows that execute.
+// [Input(null)] is one null argument. [Skip] stays one method-level
+// node. The class plan decides when to expand inputs.
 // A method whose Jaribu attribute constructor throws is one method-level case.
 // The run reports that case as Error, including when the class tag misses.
 #endregion
@@ -110,28 +109,6 @@ public static class TestCaseIdentity
     }
 
     return cases;
-  }
-
-  internal static IReadOnlyList<ReportedTestCase> EnumerateReportedCases(
-    Type type,
-    MethodInfo methodInfo,
-    TagSelection tagSelection)
-  {
-    ArgumentNullException.ThrowIfNull(type);
-    ArgumentNullException.ThrowIfNull(methodInfo);
-
-    if (JaribuAttributeRead.TryRejectMethod(methodInfo, out _))
-    {
-      return [MethodCase(type, methodInfo)];
-    }
-
-    if (TestFilter.TagSkipReason(type, methodInfo, tagSelection) is not null ||
-        TestRunner.GetMethodMetadata(methodInfo).CurrentSkipAttribute is not null)
-    {
-      return [MethodCase(type, methodInfo)];
-    }
-
-    return ExpandInputs(type, methodInfo);
   }
 
   internal static ReportedTestCase MethodCase(Type type, MethodInfo methodInfo)

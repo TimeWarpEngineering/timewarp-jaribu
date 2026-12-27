@@ -1,5 +1,7 @@
 ## Session
 
+- Verify fix pass, 2026-12-27. Integrated origin/master at 25a5607, including tasks 121 and 122.
+
 - Implementer, task 123, 2026-12-27. Starting at 7fd0abc.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T09:12:29Z
 
@@ -18,6 +20,7 @@
 - Delete it means remove prove mode, the instrumenter, and [Proves], and keep the analyzer.
 - Check that each place still looks as described before changing it. The review read snapshot b64f65aa9.
 - Change only what this card names. Stop before a release.
+- Resolve each conflict so both changes stand, and run the tests that cover those files. Commit the merge.
 
 ## Prove trial and Q2
 
@@ -36,6 +39,8 @@ There was no request to instrument an already woven assembly and no unproven int
 The repository trial found one unproven case caused by nested instrumentation and no actionable weak test. Removed prove mode, its per-test instrumentation and strict claim options, the packaged weaver, [Proves], and the associated runner and MTP reporting. Kept the build-time analyzer, its fixture checks, [KnownTautology], and ordinary runfile coverage. This removes public APIs and command-line options. Consumers using them must remove those references before upgrading.
 
 The audit upgraded package pins and broke CLI compilation. The CLI now uses Amuru’s file target and numeric run ID, with a local WithFile adapter for the Nuru.DevCli beta.31 runner. Shared imports moved to CLI global usings and test build settings to resolve TW0007.
+
+Tag filters still omit unmatched tests and report the filtered count in the runner and MTP. Discovery and execution share task 122’s class plan. Each selected case runs directly without the retired proof wrapper.
 
 ### How to validate
 
@@ -85,3 +90,24 @@ The audit upgraded package pins and broke CLI compilation. The CLI now uses Amur
 - `tests/timewarp-jaribu/single-file-tests/core/test-runner.telemetry.fixtures.cs` has no standalone guard. CI compiles it in the combined suite.
 - `tests/timewarp-jaribu/single-file-tests/core/test-runner.timeout-policy.fixtures.cs` has no standalone guard. CI compiles it in the combined suite.
 - `ganda repo audit --fix --verbose` passed after the compatibility fixes. 50 checks passed, zero failed. The written-paths advisory covers three existing .editorconfig patterns for _Imports.cs, *.g.cs and **/bench-probe.g.cs.
+
+#### Verify fix pass
+
+- Smoke — Run the following files together after building. Check filtered counts, omitted spans and cancellation during SetupOnce.
+- Expect — Tag misses produce no test nodes or spans. Cancelled setup retains all input rows.
+- `./bin/dev build` passed on 671d51d and again after integrating 25a5607.
+- `./bin/dev test <files…>` passed all 11 files on the first resolution and all 12 below on the final resolution, which added cancellation coverage.
+  - `tests/timewarp-jaribu/single-file-tests/core/test-runner.cancellation.cs` passed.
+  - `tests/timewarp-jaribu/single-file-tests/core/test-runner.edges.cs` passed.
+  - `tests/timewarp-jaribu/single-file-tests/core/test-runner.filter-parity.cs` passed.
+  - `tests/timewarp-jaribu/single-file-tests/core/test-runner.input-identity.cs` passed.
+  - `tests/timewarp-jaribu/single-file-tests/core/test-runner.runner-guards.cs` passed.
+  - `tests/timewarp-jaribu/single-file-tests/core/test-runner.setup-once.cs` passed.
+  - `tests/timewarp-jaribu/single-file-tests/core/test-runner.tag-filter.cs` passed.
+  - `tests/timewarp-jaribu/single-file-tests/core/test-runner.telemetry.cs` passed.
+  - `tests/timewarp-jaribu/single-file-tests/mtp/mtp-node-identity.cs` passed.
+  - `tests/timewarp-jaribu/single-file-tests/mtp/mtp-tag-filter.cs` passed.
+  - `tests/timewarp-jaribu/single-file-tests/mtp/mtp-validation-harness.cs` passed.
+  - `tests/timewarp-jaribu/single-file-tests/output/test-runner.reporting-cleanup.cs` passed.
+- `tests/timewarp-jaribu/single-file-tests/core/test-runner.cancellation.fixtures.cs` has no standalone guard. CI compiles it in the combined suite.
+- `ganda repo audit --fix` passed 50 checks with zero failures and one written-paths warning for three unmatched paths.

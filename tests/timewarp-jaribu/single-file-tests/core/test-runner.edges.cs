@@ -64,18 +64,17 @@ namespace TestRunner_
       testNodeInfo.Exception.ShouldBeOfType<TargetParameterCountException>();
     }
 
-    public static async Task MultiTagNoMatch_Should_SkipWhenUnmatched()
+    public static async Task MultiTagNoMatch_Should_OmitWhenUnmatched()
     {
       EdgesTagFixture.Runs = 0;
       EdgesCollectingSink edgesCollectingSink = new();
       TestRunStats testRunStats = await TestRunner.RunTestsAsync<EdgesTagFixture>(edgesCollectingSink, new TestRunOptions { IncludeTags = ["unrelated"] });
 
       testRunStats.Success.ShouldBeTrue();
-      testRunStats.SkippedCount.ShouldBe(1);
+      testRunStats.FilteredCount.ShouldBe(1);
       testRunStats.PassedCount.ShouldBe(0);
       EdgesTagFixture.Runs.ShouldBe(0);
-      edgesCollectingSink.Results.Single().State.ShouldBe(TestNodeState.Skipped);
-      edgesCollectingSink.Results.Single().Message.ShouldBe("No matching tag 'unrelated'");
+      edgesCollectingSink.Results.ShouldBeEmpty();
     }
 
     public static async Task MultiTag_Should_RunWhenAnyTagMatches()
@@ -193,7 +192,7 @@ namespace TestRunner_
 
     [TestTag("no-match1")]
     [TestTag("no-match2")]
-    public static async Task MultiTagNoMatch_Should_SkipWhenUnmatched()
+    public static async Task MultiTagNoMatch_Should_OmitWhenUnmatched()
     {
       Runs++;
       await Task.CompletedTask;
