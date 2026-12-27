@@ -1,0 +1,27 @@
+## Session
+
+- Implementation: 01a2b70a-f2af-7033-b99d-83fae479cd3f (2026-12-27)
+
+## Goal (implementer restatement)
+
+- Record why telemetry export and the coverage relaunch stay in the core package.
+- RR-run-artifacts-08: Evidence gap: every consumer receives the exporter and the process library.
+- The telemetry exporter and Amuru stay in the core package. Write the reason in the project file.
+- Check that each place still looks as described before changing it. The review read snapshot b64f65aa9.
+- Change only what this card names. Stop before a release.
+
+## Notes
+
+The core project still references OpenTelemetry, its OTLP exporter and both Amuru packages. `jaribu-telemetry.export.cs` checks `OTEL_EXPORTER_OTLP_ENDPOINT`. `runfile-coverage-options.cs` accepts `JARIBU_COVERAGE=1`, and `runfile-coverage.cs` uses Amuru to launch the external coverage tool.
+
+## Results
+
+Documented why TimeWarp.Jaribu keeps the OTLP exporter and Amuru in core. Single-file tests can opt into trace export or a coverage relaunch without adding package references. All consumers restore those dependencies even when both features are off.
+
+### How to validate
+
+- Smoke: Compare the core project with its parent revision and read the comment above the package references.
+- Expect: The comment explains the single-file workflow and restore cost. Package references and build targets are unchanged.
+- `./bin/dev build` passed.
+- No test files or production code changed. Python ElementTree canonicalization confirmed identical project XML after excluding comments and indentation.
+- `ganda repo audit --fix` passed with 49 checks, 0 failures and 2 notices covering the live task 133 walk and three unmatched paths.

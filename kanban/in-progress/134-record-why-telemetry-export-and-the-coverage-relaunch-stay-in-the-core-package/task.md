@@ -14,7 +14,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-run-artifacts-08:** Evidence gap: every consumer receives the exporter and the process library.
+- [x] **RR-run-artifacts-08:** Evidence gap: every consumer receives the exporter and the process library.
 
 ## What to do
 
