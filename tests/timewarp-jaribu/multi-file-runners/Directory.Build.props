@@ -9,6 +9,6 @@
     <NoWarn>$(NoWarn);IDE0161</NoWarn>
   </PropertyGroup>
 
-  <!-- Same CI-safe set as ci-runner and mtp-runner. Wildcards would compile suites that are not in this list. -->
+  <!-- Both runners import the shared tests. The CI runfile adds its own child-process suites. -->
   <Import Project="$(MSBuildThisFileDirectory)ci-safe-tests.props" />
 </Project>

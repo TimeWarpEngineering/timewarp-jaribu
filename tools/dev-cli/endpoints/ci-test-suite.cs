@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// The ci-runner runfile and the CI-safe MTP project are one set.
+// Both targets run the shared tests. Only ci-runner adds the expensive child-process suites.
 // dev test and dev workflow both call RunAsync, so a local pass cannot skip MTP.
 // JARIBU_FILTER_TAG is inherited. The workflow leaves it blank on ubuntu, sets
 // macos on the macOS leg, and sets windows on the Windows leg. A blank value

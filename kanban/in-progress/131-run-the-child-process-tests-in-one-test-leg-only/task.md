@@ -15,7 +15,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-runner-tests-03:** Child-process tests run in both legs; one pass takes about 200 s in CI.
+- [x] **RR-runner-tests-03:** Child-process tests run in both legs; one pass takes about 200 s in CI.
 
 ## What to do
 
