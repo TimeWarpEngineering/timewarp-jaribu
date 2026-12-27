@@ -10,7 +10,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-runner-13:** Evidence gap: inherited tests and unpaired `CleanUpOnce` are ignored silently.
+- [x] **RR-runner-13:** Evidence gap: inherited tests and unpaired `CleanUpOnce` are ignored silently.
 
 ## What to do
 
