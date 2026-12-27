@@ -2,6 +2,7 @@
 
 - 2026-12-27, task 131 implementer in the claimed worktree.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T09:56:21Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 3c718763-b056-4a52-98e4-60f049e20efb, max-turns 80, artifacts verdict.json — 2026-12-27T09:58:13Z
 
 ## Goal (implementer restatement)
 
@@ -14,6 +15,10 @@
 - Do not use a tag for this, because that would drop the coverage tests from the macOS and Windows legs.
 - Check that each place still looks as described before changing it. The review read snapshot b64f65aa9.
 - Change only what this card names. Stop before a release.
+
+## Review
+
+- Round 1: Blocked — open M1, M2
 
 ## Notes
 
@@ -30,3 +35,7 @@ The CI runfile now owns the six child-process suites measured in RR-runner-tests
 - Compared the XML lists with HEAD before committing and checked `dotnet msbuild tests/timewarp-jaribu/multi-file-runners/mtp-runner/timewarp-jaribu-tests-mtp.csproj -getItem:Compile` (passed). Expect the original 33 entries in the union, 27 shared and six exclusive to ci-runner, with no overlap.
 - Expect CI to run the six suites only in the runfile leg when their existing tags match. The full two-leg run is left to CI.
 - `ganda repo audit --fix` passed with 49 checks, 0 failures and 2 warnings. The report noted three unmatched written paths and a separate live walk on task 130.
+
+### Review
+
+- Round 1 (effort 1, `general`): M1 bug open (the MTP target selects zero tests under `JARIBU_FILTER_TAG=macos` or `windows` and exits 8, so both CI legs fail) and M2 suggestion open (documentation and Design text still say both runners compile one set). Disposition pending a fix pass. Findings are under `review/round-1/`.
