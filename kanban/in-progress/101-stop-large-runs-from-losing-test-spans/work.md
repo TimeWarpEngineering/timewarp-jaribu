@@ -15,6 +15,11 @@
 
 - Implementation under ganda task work 101 on 2026-12-27.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T01:25:51Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 295d2ab5-1fde-495b-b243-332bf1faf955, max-turns 80, artifacts verdict.json — 2026-12-27T01:28:58Z
+
+## Review
+
+- Round 1: Blocked — open M1
 
 ## Notes
 
@@ -23,6 +28,12 @@ The exporter still used the SDK default. Tag misses still go through ReportSkipp
 ## Results
 
 Raise Jaribu's default OTLP queue from 2,048 to 32,768 spans to accommodate fast suites and their class and hook spans. Preserve explicit OTEL_BSP_MAX_QUEUE_SIZE settings. The regression runs 4,096 passing cases under one outer run and counts their exported span names across all batches while the listener delays the first response.
+
+### Review
+
+- Round 1, effort 1, roster `general`: 0 bugs, 1 suggestion open (M1, `documentation/telemetry.md` omits the new queue default and its override). Disposition pending a fix pass.
+- The reviewer ran the burst probe against a listener with a 1 s first response. With `OTEL_BSP_MAX_QUEUE_SIZE=2048`, 1,024 of 4,096 test spans arrived. With the new default, all 4,096 arrived.
+- Files: `review/review-framework.md`, `review/round-1/`.
 
 ### How to validate
 
