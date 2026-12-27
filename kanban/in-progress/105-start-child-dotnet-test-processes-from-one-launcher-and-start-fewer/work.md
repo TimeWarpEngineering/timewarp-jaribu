@@ -5,6 +5,7 @@
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T05:58:00Z
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T06:06:44Z
 - Conflict: verify found origin/master (17c6efb87) conflicting in tests/timewarp-jaribu/multi-file-runners/mtp-runner/timewarp-jaribu-tests-mtp.csproj, tests/timewarp-jaribu/single-file-tests/mtp/mtp-validation-harness.cs; implement merges that commit and resolves (try 1 of 2) — 2026-12-27T05:58:06Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session cc3977f2-bb88-45d1-b0e2-187c03e10eb1, max-turns 120, artifacts verdict.json, disposition.md — 2026-12-27T06:09:29Z
 
 ## Goal (implementer restatement)
 
@@ -20,6 +21,10 @@
 - Merge origin/master into the task branch, resolve each conflict so both changes stand, and run the tests that cover those files.
 - Clear the inherited tag filters in the separate probe launcher `test-runner.durations.cs` as part of this card.
 - Rerun `./bin/dev test --filter-tag Jaribu` and the usual gates, remove the `## Blocked` section, commit, and go on.
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
@@ -58,3 +63,12 @@ The three MTP test files now share a launcher that builds the validation project
 - Task 131 timing with `time ./bin/dev test --filter-tag Jaribu` on this machine. Before the launcher change the runfile leg took 13m05.431s (213 passed, 6 failed, 57 skipped). After the launcher change it took 9m34.989s (216 passed, 3 duration failures, 57 skipped). Both attempts stopped before MTP.
 - After isolating the duration probe the same command passed in 17m22.026s across both legs. Runfile and MTP each reported 219 passed, 0 failed and 57 skipped. MTP reported 8m10.781s. The earlier attempts provide no two-leg baseline.
 - `ganda repo audit --fix` passed 50 checks with 0 failures and one written-paths warning for three unmatched paths.
+
+### Review disposition
+
+- Round 1, effort 2, roster `general`, reviewed at 851882fce. Disposition: `accepted-exceptions`.
+- Counts: 0 bugs, 0 suggestions, 1 nit (0 open, 0 fixed, 1 wontfix).
+- M1 (nit, wontfix): the first launcher call in a process now runs the shared build before its child, so the harness's five-minute method timeout can end before the build and child deadlines (four minutes each). Accepted because the first harness method took 41 seconds including the build in the recorded run, and only the timeout message is lost.
+- The goal restatement matches the task. No misread.
+- Not covered by the record: the full `./bin/dev test --filter-tag Jaribu` run predates the origin/master merge. After the merge only the three MTP files and the build were rerun. CI covers the rest.
+- Records: `review/review-framework.md`, `review/round-1/merged.md` (host-written), `review/disposition.md`.
