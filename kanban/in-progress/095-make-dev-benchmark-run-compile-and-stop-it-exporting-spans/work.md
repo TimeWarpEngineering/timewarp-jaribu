@@ -19,7 +19,7 @@
 ## Review
 
 - Round 1: Blocked — open M1
-
+- Round 2: Done
 ## Notes
 
 The six lambdas still used `bench`. The runner still honored `JARIBU_DURATIONS=0` and skipped export for an empty or missing endpoint. Neither benchmark entry point cleared the endpoint. The CLI itself retains its command telemetry.
@@ -29,6 +29,13 @@ The six lambdas still used `bench`. The runner still honored `JARIBU_DURATIONS=0
 All six named Jaribu benchmarks compile and run after renaming the workload lambda parameters to match the analyzer rule. The in-process host disables duration writes and clears the inherited OTLP endpoint before warmup or measurement. Framework comparison hosts also receive an empty endpoint. The Jaribu MTP startup comparison exited 0 with no connections from either test host launch.
 
 No product change: Round 1 M1 requested evidence for the launched host. The smoke check confirmed the existing fix.
+
+### Review disposition
+
+- Disposition: `clean` after 2 rounds, effort 1, roster `general`.
+- Final counts: 0 open, 1 fixed (M1, suggestion), 0 wontfix.
+- M1 asked for a recorded run of the launched-host change. The `framework-compare` run under **Round 1 M1** below supplies it.
+- Files: `review/review-framework.md`, `review/round-1/`, `review/round-2/`.
 
 ### How to validate
 
