@@ -21,12 +21,20 @@ internal static partial class DevBenchmarks
 
   static partial void AddRepoBenchmarks(List<IDevBenchmark> benchmarks)
   {
-    Add(benchmarks, "startup", "In-process TestRunner.RunTestsAsync of one trivial test, nanoseconds per test");
-    Add(benchmarks, "volume-1k", "In-process run of 1,000 trivial tests in one class, nanoseconds per test");
-    Add(benchmarks, "volume-10k", "In-process run of 10,000 trivial tests in one class, nanoseconds per test");
-    Add(benchmarks, "parameterized", "In-process run of 5,000 parameterized cases, nanoseconds per test");
-    Add(benchmarks, "async-1k", "In-process run of 1,000 tests that await Task.Yield, nanoseconds per test");
-    Add(benchmarks, "fixtures", "In-process run of 1,000 fixture tests across 100 classes, nanoseconds per test");
+    foreach (WorkloadSpec workloadSpec in WorkloadCatalog.All)
+    {
+      string cases = workloadSpec.Cases.ToString("N0", System.Globalization.CultureInfo.InvariantCulture);
+      string description = workloadSpec.Kind switch
+      {
+        WorkloadKind.Startup => "TestRunner.RunTestsAsync of one trivial test",
+        WorkloadKind.Volume => $"run of {cases} trivial tests in one class",
+        WorkloadKind.Parameterized => $"run of {cases} parameterized cases",
+        WorkloadKind.Async => $"run of {cases} tests that await Task.Yield",
+        WorkloadKind.Fixtures => FormattableString.Invariant($"run of {cases} fixture tests across {workloadSpec.Classes} classes"),
+        _ => throw new InvalidOperationException("Unknown workload kind " + workloadSpec.Kind)
+      };
+      Add(benchmarks, workloadSpec.Id, $"In-process {description}, nanoseconds per test");
+    }
   }
 
   private static void Add(List<IDevBenchmark> benchmarks, string name, string description)

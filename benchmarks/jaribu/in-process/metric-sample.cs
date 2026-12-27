@@ -22,7 +22,7 @@
 
 namespace Jaribu.InProcess;
 
-internal static class MetricSample
+internal static partial class MetricSample
 {
   private static readonly TimeSpan PromoteWarmup = TimeSpan.FromMilliseconds(100);
 
@@ -33,11 +33,10 @@ internal static class MetricSample
   internal static async Task<int> RunAsync(string name)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(name);
-    Work? work = Resolve(name);
-    if (work is null)
+    if (!Workloads.TryGetValue(name, out Work? work))
     {
       await Terminal.Error.WriteLineAsync(
-        "Unknown benchmark '" + name + "'. Known: startup, volume-1k, volume-10k, parameterized, async-1k, fixtures.")
+        "Unknown benchmark '" + name + "'. Known: " + string.Join(", ", Workloads.Keys) + ".")
         .ConfigureAwait(false);
       return 1;
     }
@@ -64,17 +63,6 @@ internal static class MetricSample
     await Terminal.WriteLineAsync("ns=" + nanosecondsPerTest.ToString("G17", CultureInfo.InvariantCulture)).ConfigureAwait(false);
     return 0;
   }
-
-  private static Work? Resolve(string name) => name switch
-  {
-    "startup" => new Work(JaribuRunnerBench.StartupAsync, cases: 1, iterations: 300, timedWarmup: true),
-    "volume-1k" => new Work(JaribuRunnerBench.Volume1KAsync, cases: 1_000, iterations: 2, timedWarmup: false),
-    "volume-10k" => new Work(JaribuRunnerBench.Volume10KAsync, cases: 10_000, iterations: 1, timedWarmup: false),
-    "parameterized" => new Work(JaribuRunnerBench.ParameterizedAsync, cases: 5_000, iterations: 2, timedWarmup: false),
-    "async-1k" => new Work(JaribuRunnerBench.Async1KAsync, cases: 1_000, iterations: 2, timedWarmup: false),
-    "fixtures" => new Work(JaribuRunnerBench.FixturesAsync, cases: 1_000, iterations: 100, timedWarmup: true),
-    _ => null
-  };
 
   private static async Task WarmupAsync(Func<Task> invokeAsync, TimeSpan duration)
   {
