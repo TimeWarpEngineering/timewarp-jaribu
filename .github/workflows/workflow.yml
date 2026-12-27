@@ -83,6 +83,31 @@ jobs:
       - name: Install dotnet-coverage
         run: dotnet tool install --global dotnet-coverage
 
+      # These targets are outside the solution. Run even when the PR classifier
+      # skips the main pipeline, including on benchmark-only changes.
+      - name: Compile benchmarks and standalone tests
+        if: matrix.os == 'ubuntu-latest' && github.event_name == 'pull_request'
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          # The in-process build generates the workloads consumed by the other hosts.
+          $generator = 'benchmarks/jaribu/in-process/jaribu-in-process.csproj'
+          dotnet build $generator -c Release
+          foreach ($project in git -c core.quotePath=false ls-files 'benchmarks/*.csproj') {
+            if ($project -cne $generator) {
+              dotnet build $project -c Release
+            }
+          }
+
+          $timer = [System.Diagnostics.Stopwatch]::StartNew()
+          foreach ($file in git -c core.quotePath=false ls-files 'tests/*.cs') {
+            if ((Get-Content -LiteralPath $file -TotalCount 1) -like '#!*') {
+              Write-Output "Compiling $file"
+              dotnet build $file -c Release
+            }
+          }
+          Write-Output "Standalone test compilation took $($timer.Elapsed)"
+
       # Only the ubuntu leg packs. The other legs test and do not pack.
       # ubuntu runs the full suite (blank is not a filter). macOS and Windows run
       # only tests tagged for that OS. The ci-runner and the MTP host both read
