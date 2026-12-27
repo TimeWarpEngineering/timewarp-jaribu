@@ -6,7 +6,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-runner-12:** `[Input]` order decoder may be redundant (hypothesis).
+- [x] **RR-runner-12:** `[Input]` order decoder may be redundant (hypothesis).
 
 ## What to do
 
