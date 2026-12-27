@@ -10,8 +10,8 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-benchmarks-01:** `dev benchmark run` fails for all six names; its project does not compile.
-- [ ] **RR-benchmarks-03:** `startup` and `fixtures` benchmarks mostly measure file writes and span export.
+- [x] **RR-benchmarks-01:** `dev benchmark run` fails for all six names; its project does not compile.
+- [x] **RR-benchmarks-03:** `startup` and `fixtures` benchmarks mostly measure file writes and span export.
 
 ## What to do
 
