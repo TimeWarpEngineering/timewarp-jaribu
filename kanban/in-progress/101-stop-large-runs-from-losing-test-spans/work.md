@@ -1,0 +1,32 @@
+## Goal (implementer restatement)
+
+- Yes. A test that a tag filter removes is left out of the results.
+- **RR-run-artifacts-02:** A large, fast run loses about half of its test spans.
+- Raise the exporter's queue limit (`jaribu-telemetry.export.cs:123-127`), which is 2,048 spans today.
+- task 121 can later remove most of the spans. The larger queue is still needed for suites with many fast tests.
+- **Done when** a test sends more than 2,048 cases to `TelemetryListener` and all of them arrive.
+- **Where:** `jaribu-telemetry.export.cs:123-127`; `test-runner.method-run.cs:154-159`
+- **Fix:** stop sending a span for each test the filter removed, and put a skipped count on the class span.
+  Raise the queue limit as well, for suites with many fast tests.
+- Check that each place still looks as described before changing it. The review read snapshot b64f65aa9.
+- Change only what this card names. Stop before a release.
+
+## Session
+
+- Implementation under ganda task work 101 on 2026-12-27.
+
+## Notes
+
+The exporter still used the SDK default. Tag misses still go through ReportSkippedAsync alongside explicit skips. Task 101's What to do assigns the filter change to 121, so this change preserves existing skip reporting.
+
+## Results
+
+Raise Jaribu's default OTLP queue from 2,048 to 32,768 spans to accommodate fast suites and their class and hook spans. Preserve explicit OTEL_BSP_MAX_QUEUE_SIZE settings. The regression runs 4,096 passing cases under one outer run and counts their exported span names across all batches while the listener delays the first response.
+
+### How to validate
+
+- Smoke with `./bin/dev build`. Passed after correcting the exporter option name and comment placement.
+- Run `./bin/dev test tests/timewarp-jaribu/single-file-tests/core/test-runner.telemetry.cs`. All 8 passed after correcting the child probe's disposable name. Expect 4,096 test spans and successful flush even for the separate deliberately failing probe.
+- `core/test-runner.telemetry.fixtures.cs` has no standalone guard. The telemetry test includes the listener directly.
+- `core/fixtures/telemetry-export-probe.cs` has no standalone guard. The telemetry test launches it as a child process.
+- `ganda repo audit --fix` passed 50 checks with zero failures and one advisory for three unmatched written paths.

@@ -188,16 +188,16 @@ using System.Net.Sockets;
     private readonly List<byte> Body = [];
     private readonly object Gate = new();
 
-    private TelemetryListener(HttpListener httpListener, int port)
+    private TelemetryListener(HttpListener httpListener, int port, bool delayFirstResponse)
     {
       HttpListener = httpListener;
       Endpoint = $"http://127.0.0.1:{port.ToString(CultureInfo.InvariantCulture)}";
-      _ = AcceptAsync();
+      _ = AcceptAsync(delayFirstResponse);
     }
 
     public string Endpoint { get; }
 
-    public static TelemetryListener Start()
+    public static TelemetryListener Start(bool delayFirstResponse = false)
     {
       using TcpListener tcpListener = new(IPAddress.Loopback, 0);
       tcpListener.Start();
@@ -208,7 +208,7 @@ using System.Net.Sockets;
       {
         httpListener.Prefixes.Add($"http://127.0.0.1:{port.ToString(CultureInfo.InvariantCulture)}/");
         httpListener.Start();
-        TelemetryListener telemetryListener = new(httpListener, port);
+        TelemetryListener telemetryListener = new(httpListener, port, delayFirstResponse);
         httpListener = null;
         return telemetryListener;
       }
@@ -226,7 +226,7 @@ using System.Net.Sockets;
       }
     }
 
-    private async Task AcceptAsync()
+    private async Task AcceptAsync(bool delayFirstResponse)
     {
       while (HttpListener.IsListening)
       {
@@ -235,12 +235,19 @@ using System.Net.Sockets;
           HttpListenerContext httpListenerContext = await HttpListener.GetContextAsync();
           using MemoryStream memoryStream = new();
           await httpListenerContext.Request.InputStream.CopyToAsync(memoryStream);
-          httpListenerContext.Response.StatusCode = 200;
-          httpListenerContext.Response.Close();
           lock (Gate)
           {
             Body.AddRange(memoryStream.ToArray());
           }
+
+          if (delayFirstResponse)
+          {
+            delayFirstResponse = false;
+            await Task.Delay(TimeSpan.FromSeconds(1));
+          }
+
+          httpListenerContext.Response.StatusCode = 200;
+          httpListenerContext.Response.Close();
         }
         catch (Exception) when (!HttpListener.IsListening)
         {

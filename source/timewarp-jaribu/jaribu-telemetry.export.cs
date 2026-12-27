@@ -8,6 +8,7 @@ namespace TimeWarp.Jaribu;
 // The exporter exists only when OTEL_EXPORTER_OTLP_ENDPOINT is set. AddOtlpExporter
 // reads that variable and OTEL_EXPORTER_OTLP_PROTOCOL. OTEL_SERVICE_NAME overrides
 // the default service name TimeWarp.Jaribu. A failed builder does not fail the run.
+// A fast suite can finish thousands of cases and hooks before the first OTLP batch returns.
 // jaribu.repository.name identifies the repository across worktrees by Git origin.
 // Without an origin, the resource uses the checkout directory name.
 // EnterRun / ExitRun nest. The outermost exit ForceFlush-es, including a failing run.
@@ -20,6 +21,7 @@ namespace TimeWarp.Jaribu;
 
 public static partial class JaribuTelemetry
 {
+  private const int SpanQueueCapacity = 32768;
   private const int FlushTimeoutMilliseconds = 10000;
 
   private static readonly object Gate = new();
@@ -138,7 +140,13 @@ public static partial class JaribuTelemetry
     return Sdk.CreateTracerProviderBuilder()
       .AddSource(ActivitySourceName)
       .SetResourceBuilder(resourceBuilder)
-      .AddOtlpExporter()
+      .AddOtlpExporter(otlpExporterOptions =>
+      {
+        if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("OTEL_BSP_MAX_QUEUE_SIZE")))
+        {
+          otlpExporterOptions.BatchExportProcessorOptions.MaxQueueSize = SpanQueueCapacity;
+        }
+      })
       .Build();
   }
 

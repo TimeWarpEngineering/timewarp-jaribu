@@ -242,6 +242,18 @@ namespace TestRunner_
       quietPayload.Length.ShouldBe(0);
     }
 
+    [KnownTautology("counts test span names in the OTLP batches received from the child process")]
+    public static async Task Endpoint_Should_ExportEveryCaseInAFastRun()
+    {
+      string root = FindRepoRoot();
+      string probe = Path.Combine(
+        root, "tests", "timewarp-jaribu", "single-file-tests", "core", "fixtures", "telemetry-export-probe.cs");
+      using TelemetryListener telemetryListener = TelemetryListener.Start(delayFirstResponse: true);
+      int exitCode = await LaunchProbe(root, probe, telemetryListener.Endpoint, traceParent: null, burst: true);
+      exitCode.ShouldBe(0);
+      telemetryListener.TakeBody().AsSpan().Count("jaribu.test BurstProbe.Should_Pass"u8).ShouldBe(4096);
+    }
+
     private static CapturedSpan One(List<CapturedSpan> tests, string suffix)
     {
       return tests.Single(capturedSpan => capturedSpan.Name.EndsWith(suffix, StringComparison.Ordinal));
@@ -252,12 +264,15 @@ namespace TestRunner_
       string probe,
       string? endpoint,
       string? traceParent,
-      string? tracesEndpoint = null)
+      string? tracesEndpoint = null,
+      bool burst = false)
     {
       bool export = endpoint is not null || tracesEndpoint is not null;
       return DotNet.Builder()
         .WithArguments("run", probe)
         .WithWorkingDirectory(root)
+        .WithEnvironmentVariable("JARIBU_PROBE_BURST", burst ? "1" : "0")
+        .WithEnvironmentVariable("OTEL_BSP_MAX_QUEUE_SIZE", string.Empty)
         .WithEnvironmentVariable("OTEL_EXPORTER_OTLP_ENDPOINT", endpoint ?? string.Empty)
         .WithEnvironmentVariable(
           "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT",
