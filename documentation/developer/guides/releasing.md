@@ -24,7 +24,7 @@ run on every pull request, but a pull request uploads no packages (org artifact 
 
 The merge triggers a `push` run of `.github/workflows/workflow.yml`:
 
-1. Every matrix leg runs `dev workflow`: classify, clean, build (Release), test.
+1. Every matrix leg runs `dev workflow`: classify, build (Release), test.
 2. The ubuntu leg also runs pack (`dev workflow --pack`). Pack deletes
    `artifacts/packages`, then rebuilds each packable project with `--no-incremental`
    and `JaribuExposeInternals=false`, so the testing platform's test `InternalsVisibleTo`
@@ -62,9 +62,9 @@ OIDC Trusted Publishing (`nuget/login`), and `GH_TOKEN` (`actions: read`). Steps
 
 1. **Tag gate:** the release tag (`GITHUB_REF_NAME`) must equal `v` plus the version
    MSBuild evaluates for the packable projects.
-2. **Check version:** each package's NuGet flat-container index must answer HTTP 200
-   (anything else is "unknown" and stops the release), then the shared check-version
-   handler confirms the version is publishable.
+2. **Check version:** DevCli checks each package's version on NuGet.org. It treats
+   HTTP 404 as an unpublished package ID and allows a first release. Any other
+   lookup failure stops the release.
 3. **Locate run:** `gh run list --workflow workflow.yml --commit <HEAD> --status success`.
    `pull_request` runs are excluded, and push runs come first, newest first
    (`CiRunPromotion.OrderCandidateRuns`).
@@ -89,6 +89,6 @@ nothing.
 |---------|--------|
 | `no successful CI run of workflow.yml with a Packages-* artifact exists for <sha>` (`dev release`) | Merge a change that triggers a master push run, or dispatch `workflow.yml` (mode `merge`) on master, wait for green, then retry. |
 | `Packages-* artifact expired` | The artifact is older than 7 days or was pruned. Re-run CI on the commit (`gh run rerun <id>`). |
-| `Release tag '<tag>' does not match v<Version>` | The tag was hand-typed. Use `dev release`, which derives it from `<Version>`. |
+| `release tag '<tag>' does not match expected 'v<Version>' from source/Directory.Build.props` | The tag was hand-typed. Use `dev release`, which derives it from `<Version>`. |
 | `Fresh package set mismatch` during verify | The run predates the version bump. Re-run CI at the tagged commit. |
 | `<assembly> grants internals to ...` | A package was built with `JaribuExposeInternals` on. Fix the build and re-run CI. Never push that package. |
