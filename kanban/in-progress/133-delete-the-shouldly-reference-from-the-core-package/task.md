@@ -10,7 +10,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-runner-11:** Evidence gap: core depends on Shouldly and never uses it.
+- [x] **RR-runner-11:** Evidence gap: core depends on Shouldly and never uses it.
 
 ## What to do
 
