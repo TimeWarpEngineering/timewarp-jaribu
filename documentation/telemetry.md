@@ -42,6 +42,8 @@ An invalid `TRACEPARENT` is ignored. The header is not copied onto a span attrib
 
 The run flushes the exporter when the outermost `RunAllTests`, `RunTests`, or `RunSingleTestAsync` returns, including when the run fails. `JaribuTelemetry.BeginRun` is that scope for a host that calls `RunTestsAsync` once per class. The MTP adapter holds one scope across the class loop and flushes once when the request returns. Process exit flushes again.
 
+The exporter sets the resource attribute `jaribu.repository.name` to the repository name from the Git origin URL. If the origin is missing or cannot be parsed, it uses the checkout directory name. If Jaribu cannot resolve a repository, it omits the attribute.
+
 ## Joining `dev test`
 
 `dev test` copies the current command span into the child process's `TRACEPARENT` and `TRACESTATE`. Class spans then sit under the `test` span. A coverage relaunch copies the same context onto its child.
@@ -54,7 +56,9 @@ The same run writes `artifacts/jaribu/durations-<utc-timestamp>.json` relative t
 
 ## SigNoz
 
-`dev slow-tests --signoz` ranks `jaribu.test` spans for `service.name = TimeWarp.Jaribu` over `--since` (default `7d`). The rank is p50, then p95, then class, method, and case index. The query orders by p50 before it applies the row limit, so a one-off stall does not outrank a test that is slow across the window. It prints count, p50, p95, max, and failure rate for each class, method, and case index. Failure rate counts `failed`, `timed_out`, `error`, and `cancelled`. That count does not use `--outcome`.
+`dev slow-tests --signoz` ranks `jaribu.test` spans for `service.name = TimeWarp.Jaribu` over `--since` (default `7d`). Both the duration and failure queries require `resource.jaribu.repository.name` to match the current repository. Older spans without that attribute are excluded. If the report is empty after an upgrade, export a new test run and check that it falls within the window.
+
+The rank is p50, then p95, then class, method, and case index. The query orders by p50 before it applies the row limit, so a one-off stall does not outrank a test that is slow across the window. It prints count, p50, p95, max, and failure rate for each class, method, and case index. Failure rate counts `failed`, `timed_out`, `error`, and `cancelled`. That count does not use `--outcome`.
 
 Set `SIGNOZ_API_KEY` (the name ganda already uses) and `SIGNOZ_URL` (the base URL; ganda's MCP config hardcodes the host). A missing variable prints one line naming it and the command exits 2. `--format markdown` prints a table. `--outcome passed` keeps only that outcome in the duration groups. The failure-rate column is blank when `--outcome` is set, because the printed count is no longer every run.
 

@@ -3,11 +3,11 @@
 #endregion
 
 #region Design
-// SIGNOZ_API_KEY is the name ganda already uses. SIGNOZ_URL is the base URL
-// because ganda's MCP entry hardcodes the host. The query is POST /api/v5/query_range,
-// requestType scalar, two builder queries on jaribu.test spans for service
-// TimeWarp.Jaribu. A is count, p50, p95, and max, ordered and ranked by p50,
-// then p95, then identity, so a one-off stall stays below a steady slow test.
+// SIGNOZ_API_KEY matches ganda. SIGNOZ_URL supplies the base URL for POST /api/v5/query_range.
+// Both scalar queries filter TimeWarp.Jaribu jaribu.test spans by resource.jaribu.repository.name.
+// SigNoz reuses names and group index zero, so read aggregates by columnType and aggregationIndex.
+// A ranks count, p50, p95 and max by p50, then p95 and identity to discount one-off stalls.
+// A null scalar data field means zero rows. Validate its columns before skipping it.
 // B ignores --outcome. Failure rate is blank when --outcome is set. This type does not open a socket.
 #endregion
 
@@ -136,7 +136,7 @@ internal static class SignozSlowTests
       if (!result.TryGetProperty("columns", out JsonElement columns) ||
           columns.ValueKind != JsonValueKind.Array ||
           !result.TryGetProperty("data", out JsonElement data) ||
-          data.ValueKind != JsonValueKind.Array)
+          data.ValueKind is not (JsonValueKind.Array or JsonValueKind.Null))
       {
         throw new InvalidOperationException($"SigNoz query {query} is missing columns or data.");
       }
@@ -148,6 +148,11 @@ internal static class SignozSlowTests
       int p50 = query == "B" ? -1 : Column(columns, null, 1);
       int p95 = query == "B" ? -1 : Column(columns, null, 2);
       int max = query == "B" ? -1 : Column(columns, null, 3);
+      if (data.ValueKind == JsonValueKind.Null)
+      {
+        continue;
+      }
+
       foreach (JsonElement row in data.EnumerateArray())
       {
         if (row.ValueKind != JsonValueKind.Array || row.GetArrayLength() < columns.GetArrayLength())

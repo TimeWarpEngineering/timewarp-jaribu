@@ -97,14 +97,7 @@ namespace SlowTests_
       openQueryParts.Filter.ShouldNotContain("jaribu.test.outcome =");
       openQueryParts.Order.ShouldBe("p50");
 
-      string fixture = File.ReadAllText(Path.Combine(
-        FindRepoRoot(),
-        "tests",
-        "timewarp-jaribu",
-        "single-file-tests",
-        "core",
-        "fixtures",
-        "signoz-slow-tests.json"));
+      string fixture = ReadSignozFixture();
       IReadOnlyList<SignozGroup> live = SignozSlowTests.ParseResponse(fixture);
       live.Count.ShouldBe(5);
       live[0].Method.ShouldBe("Check_Should_FindNoRefusedEdge");
@@ -166,6 +159,37 @@ namespace SlowTests_
       SignozSlowTests.RequirementMessage(null, null).ShouldBe("Set SIGNOZ_URL and SIGNOZ_API_KEY.");
       await Task.CompletedTask;
     }
+
+    public static async Task SignozFixture_Should_AcceptNullRowsOnlyWithValidColumns()
+    {
+      System.Text.Json.Nodes.JsonNode responseJsonNode = System.Text.Json.Nodes.JsonNode.Parse(ReadSignozFixture())!;
+      System.Text.Json.Nodes.JsonNode resultsJsonNode = responseJsonNode["data"]!["data"]!["results"]!;
+      resultsJsonNode[1]!["data"] = null;
+      IReadOnlyList<SignozGroup> groups = SignozSlowTests.ParseResponse(responseJsonNode.ToJsonString());
+      groups.Count.ShouldBe(5);
+      groups[0].Method.ShouldBe("Check_Should_FindNoRefusedEdge");
+      foreach (SignozGroup signozGroup in groups)
+      {
+        signozGroup.FailureRate.ShouldBe(0);
+      }
+
+      resultsJsonNode[0]!["data"] = null;
+      SignozSlowTests.ParseResponse(responseJsonNode.ToJsonString()).Count.ShouldBe(0);
+      resultsJsonNode[1]!["columns"]![3]!["aggregationIndex"] = 1;
+      Should.Throw<InvalidOperationException>(() => SignozSlowTests.ParseResponse(responseJsonNode.ToJsonString()))
+        .Message.ShouldContain("aggregation 0");
+      await Task.CompletedTask;
+    }
+
+    private static string ReadSignozFixture() =>
+      File.ReadAllText(Path.Combine(
+        FindRepoRoot(),
+        "tests",
+        "timewarp-jaribu",
+        "single-file-tests",
+        "core",
+        "fixtures",
+        "signoz-slow-tests.json"));
 
     private static QueryParts Query(string json, string name)
     {

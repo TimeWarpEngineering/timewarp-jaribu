@@ -663,7 +663,7 @@ dev slow-tests --outcome passed --format markdown
 
 The table is slowest first. Each row shows the cumulative percentage of the timed cases, and the first line shows the share the top N holds. The default N is 20. The command exits 0, including when the durations file is empty: that prints one line. It is a report, not a gate. `--format markdown` is the table to paste into a task or pull request.
 
-Across runs, when spans are exported, `dev slow-tests --signoz` ranks `jaribu.test` for service `TimeWarp.Jaribu` by p50, then p95, so a one-off stall does not outrank a test that is slow on every run. `--outcome` limits those groups. The failure-rate column is blank when `--outcome` is set. See [documentation/telemetry.md](documentation/telemetry.md).
+Across runs, when spans are exported, `dev slow-tests --signoz` ranks the current repository’s `jaribu.test` spans for service `TimeWarp.Jaribu` by p50, then p95, so a one-off stall does not outrank a test that is slow on every run. Older spans without `jaribu.repository.name` are excluded. `--outcome` limits those groups. The failure-rate column is blank when `--outcome` is set. See [documentation/telemetry.md](documentation/telemetry.md).
 
 The report is the input to deciding a PR-gate tag. Hand-tagging a test `slow` without this report is not the convention. The report does not change which tests run.
 
