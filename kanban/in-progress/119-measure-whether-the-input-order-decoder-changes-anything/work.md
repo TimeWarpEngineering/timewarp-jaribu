@@ -2,6 +2,8 @@
 
 - Implementation under ganda task work 119, 2026-12-27.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T07:00:57Z
+- Review oracle: round 1, effort 2, roster general, claude-opus-5-6, reviewed 57a028328763a64d5fd819de002902c56858ae7c, 2026-12-27.
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session cf741acf-4f2c-4524-8719-c198d4f13553, max-turns 120, artifacts verdict.json — 2026-12-27T07:03:21Z
 
 ## Goal (implementer restatement)
 
@@ -12,6 +14,10 @@
 - If they do differ, keep the decoder and share one metadata reader per module.
 - Check that each place still looks as described before changing it. The review read snapshot b64f65aa9.
 - Change only what this card names. Stop before a release.
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
@@ -42,3 +48,11 @@ Reflection and metadata decoding agreed on all 165 rows across 43 methods in Jar
 - `test-runner.input-identity.cs` passed 4/4.
 - `test-runner.parameterized.cs` passed 1/1.
 - `ganda repo audit --fix` passed with 50 checks passed, zero failures and one advisory about three unmatched paths (written-paths).
+
+### Review disposition
+
+- Round 1, effort 2, roster general. Outcome: accepted-exceptions, 0 open.
+- Counts: bug 0, suggestion 0, nit 1 (wontfix).
+- M1 (nit, wontfix): two row counts in the Notes table do not match the Ganda source at d0b201e73. The source has 94 rows in timewarp-ganda-tests (table: 97) and 9 in timewarp-ganda-audit-tests (table: 6). The method counts, the 117 Ganda rows, and the 165-row total match the source, so the conclusion stands. The correction is recorded here instead of in a fix pass.
+- The reviewer did not re-run the reflection probe, the build, or the tests.
+- Review files: `review/review-framework.md`, `review/round-1/`.
