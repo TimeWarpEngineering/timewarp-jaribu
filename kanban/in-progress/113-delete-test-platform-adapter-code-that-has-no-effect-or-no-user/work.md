@@ -20,7 +20,7 @@ Delete test-platform adapter code that has no effect or no user.
 ## Review
 
 - Round 1: Blocked — open M1
-
+- Round 2: Done
 ## Notes
 
 Compared the adapter with b64f65aa9. The current JaribuTestFramework already sets CasePredicate once on the TestRunOptions shared by discovery and execution. The other items were still present. The only project setting EnableJaribuRunner in the repository was the sandbox fixture. Left the session stack unchanged.
@@ -43,3 +43,9 @@ Round 1 M1 documentation fix
 - `./bin/dev build` passed. No test files changed or were named by M1.
 - Checked `agent.md` and `skills/tw-jaribu/SKILL.md` for the obsolete fallback and SDK claim. Neither remains. Expect both guides to describe warnings from `dotnet test` and failures in strict mode.
 - `ganda repo audit --fix` passed 49 checks with 0 failures and the same 2 warnings about unmatched paths and task 105.
+
+### Review disposition
+
+- Disposition: clean. Two rounds, one general reviewer, effort 2 in round 1 and effort 1 in round 2.
+- Findings: 0 open, 1 fixed (M1, suggestion), 0 wontfix.
+- Records: `review/review-framework.md`, `review/round-1/merged.md`, `review/round-2/merged.md`.
