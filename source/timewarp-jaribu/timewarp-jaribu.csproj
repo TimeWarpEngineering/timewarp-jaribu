@@ -9,6 +9,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- Keep the OTLP exporter and Amuru in core so a single-file test can
+         enable trace export or relaunch under dotnet-coverage through environment
+         variables without adding package references. Every consumer
+         restores these dependencies even when both features are off. -->
     <PackageReference Include="OpenTelemetry" />
     <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" />
     <PackageReference Include="Shouldly" />
