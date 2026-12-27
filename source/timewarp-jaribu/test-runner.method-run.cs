@@ -1,13 +1,13 @@
 namespace TimeWarp.Jaribu;
 
 #region Purpose
-// Runs one discovered method through the sink, including skip, tag, and input rows.
+// Runs one discovered method through the sink, including skip and input rows.
 #endregion
 
 #region Design
 // Setup and CleanUp are the methods resolved once for the class. This file
 // does not resolve them again. SetupOnce still runs lazily on the first row
-// that actually executes. Tag misses and [Skip] both go through
+// that actually executes. [Skip] goes through
 // TestFilter.SkippedNode, one method-level node, before that hook.
 // A Jaribu attribute constructor that throws is an Error node for the method.
 // The message names the attribute. That Error wins over a method tag miss.
@@ -26,7 +26,6 @@ public static partial class TestRunner
     Type type,
     MethodInfo currentMethodInfo,
     ITestResultSink testResultSink,
-    TagSelection tagSelection,
     ClassOnceState classOnceState,
     Func<ReportedTestCase, bool>? casePredicate,
     MethodInfo? setupMethodInfo,
@@ -45,16 +44,10 @@ public static partial class TestRunner
       return await ReportAttributeRejectionAsync(type, currentMethodInfo, rejection, casePredicate, testResultSink);
     }
 
-    if (TestFilter.TagSkipReason(type, currentMethodInfo, tagSelection) is string tagReason)
-    {
-      ReportedTestCase reportedTestCase = TestCaseIdentity.EnumerateReportedCases(type, currentMethodInfo, tagSelection)[0];
-      return await ReportSkippedAsync(type, reportedTestCase, tagReason, casePredicate, testResultSink);
-    }
-
     SkipAttribute? skipAttribute = GetMethodMetadata(currentMethodInfo).CurrentSkipAttribute;
     if (skipAttribute is not null)
     {
-      ReportedTestCase reportedTestCase = TestCaseIdentity.EnumerateReportedCases(type, currentMethodInfo, tagSelection)[0];
+      ReportedTestCase reportedTestCase = TestCaseIdentity.MethodCase(type, currentMethodInfo);
       return await ReportSkippedAsync(type, reportedTestCase, skipAttribute.Reason, casePredicate, testResultSink);
     }
 

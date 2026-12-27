@@ -9,7 +9,7 @@
 // Fixtures are not registered. The meta-tests drive them through DiscoverTestCases and RunTestsAsync
 // so a failing row is an expected result, not a suite failure.
 // A bad once-hook is an Error on the same nodes discovery lists, including one node
-// for a skipped or tag-mismatched method that also has [Input] rows.
+// for a skipped method with [Input] rows. Tag misses contribute no nodes.
 
 // Awaited async exceptions are Failed. FailedCount includes them.
 #endregion
@@ -117,12 +117,11 @@ namespace TestRunner_
       discovered.ShouldBe(
       [
         skippedUid,
-        taggedUid,
         $"{prefix}Live[0]",
         $"{prefix}Live[1]"
       ]);
       currentCollectingSink.Results.Single(testNodeInfo => testNodeInfo.Uid == skippedUid).State.ShouldBe(TestNodeState.Error);
-      currentCollectingSink.Results.Single(testNodeInfo => testNodeInfo.Uid == taggedUid).State.ShouldBe(TestNodeState.Error);
+      currentCollectingSink.Results.ShouldNotContain(testNodeInfo => testNodeInfo.Uid == taggedUid);
 
       CollectingSink selectedCollectingSink = new();
       TestRunStats selectedStatsTestRunStats = await TestRunner.RunTestsAsync(

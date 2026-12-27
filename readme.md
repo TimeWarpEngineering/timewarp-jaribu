@@ -400,7 +400,7 @@ See the [Jaribu adapter options](https://github.com/TimeWarpEngineering/timewarp
 
 Tags are free-form. Jaribu does not define a vocabulary; each repository decides which tags it uses.
 
-Selection filters never emit Skipped nodes for omitted items. A tag miss, at class or method level, emits one Skipped node per method. An exclude does the same after include is applied, and the message names the tag that removed the test. Discovery lists that node and the run reports it as Skipped. A rejected attribute on the same method is an Error node instead, and the run fails. MTP uid and tree filters apply on both discovery and run. The skipped-node message is what `dotnet test` and the IDE show.
+Tag filters omit non-matching classes and methods from discovery and execution. The run reports the number of methods removed before expanding input rows. Selected `[Skip]` methods still produce Skipped nodes. A rejected attribute still produces an Error and fails the run. MTP uid and tree filters apply to both discovery and execution. With the default `dotnet test` policy, a selection with no tests exits with code 8.
 
 ### IDE Integration
 

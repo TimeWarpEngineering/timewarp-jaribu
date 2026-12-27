@@ -21,12 +21,8 @@ namespace TimeWarp.Jaribu;
 // with no discoverable tests fails unless TestRunOptions.AllowEmpty is set. A bad hook
 // on that empty class is still an Error. A method filter, method predicate,
 // or case predicate skips that empty-class node. A case filter that selects
-// nothing does not invent a node. A class tag miss emits one Skipped node
-// per method and does not run hooks or signature diagnostics. A method
-// whose Jaribu attribute constructor throws is an Error node on that path
-// too, and the run fails. A class exclude does the same after include, and
-// the skip message names that tag. A method tag miss or method exclude is
-// Skipped unless that constructor throws.
+// nothing does not invent a node. Tag filters remove methods before hook
+// validation and row expansion. Attribute rejections remain visible as Errors.
 // Near-miss tests warn unless TestRunOptions.StrictSignatures is set. A method predicate
 // or case predicate that selects no nodes omits those strict Error nodes.
 // A method-name filter still reports them.
@@ -36,8 +32,6 @@ namespace TimeWarp.Jaribu;
 // and session dispose, so method and hook spans parent to it.
 // This class run is one durations depth. Only the outermost class depth is recorded.
 
-// Class tag miss: same nodes discovery lists. No hooks, no signature diagnostics.
-// A rejected method stays an Error node, the same as a method tag miss.
 // Notify sink that run is starting
 // Selection filters: omit methods (no Skipped nodes) before execution.
 // Bad hook signature: fail the nodes discovery lists, without invoking hooks.
@@ -118,66 +112,13 @@ public static partial class TestRunner
       string className = ReportedClassName(type);
       activity = JaribuTelemetry.StartClass(type);
 
-      if (!classAttributeRejected &&
-          TestFilter.ClassSkipReason(type, tagSelection) is string classReason)
-      {
-        await testResultSink.OnRunStartedAsync(className, tagSelection.IncludeLabel);
-        foreach (ReportedTestCase reportedTestCase in TestFilter.SelectReportedCases(
-          type,
-          tagSelection,
-          testRunOptions.MethodNameContains,
-          testRunOptions.MethodPredicate,
-          testRunOptions.CasePredicate))
-        {
-          if (cancellationToken.IsCancellationRequested)
-          {
-            break;
-          }
-
-          if (JaribuAttributeRead.TryRejectMethod(
-            reportedTestCase.Method,
-            out JaribuAttributeRead.Rejection methodRejection))
-          {
-            results.AddRange(
-              await ReportAttributeRejectionAsync(
-                type,
-                reportedTestCase.Method,
-                methodRejection,
-                casePredicate: null,
-                testResultSink));
-            continue;
-          }
-
-          results.AddRange(await ReportSkippedAsync(
-            type,
-            reportedTestCase,
-            classReason,
-            casePredicate: null,
-            testResultSink));
-        }
-
-        await EndOwnedSessionIntoResultsAsync().ConfigureAwait(false);
-        overallStopwatch.Stop();
-        int filteredFailures = results.Count(testNodeInfo => TestRunStats.IsFailingState(testNodeInfo.State));
-        int filteredSkipped = results.Count(testNodeInfo => testNodeInfo.State == TestNodeState.Skipped);
-        TestRunStats filteredStatsTestRunStats = new(
-          className,
-          startTime,
-          overallStopwatch.Elapsed,
-          PassedCount: 0,
-          FailedCount: filteredFailures,
-          SkippedCount: filteredSkipped
-        );
-        await testResultSink.OnRunCompletedAsync(filteredStatsTestRunStats, results);
-        return filteredStatsTestRunStats;
-      }
-
       await testResultSink.OnRunStartedAsync(className, tagSelection.IncludeLabel);
 
-      List<NearMiss> nearMisses = DescribeNearMissTests(type);
+      bool classMatches = classAttributeRejected || TestFilter.TagsMatch(type, tagSelection);
+      List<NearMiss> nearMisses = classMatches ? DescribeNearMissTests(type) : [];
       List<MethodInfo> testMethods = DiscoverTests(type).ToList();
       bool classHadTests = testMethods.Count > 0;
-      bool selectionFilterActive =
+      bool selectionFilterActive = !classMatches ||
         testRunOptions.MethodNameContains is not null ||
         testRunOptions.MethodPredicate is not null ||
         testRunOptions.CasePredicate is not null;
@@ -193,6 +134,15 @@ public static partial class TestRunner
         testMethods = [.. testMethods.Where(testRunOptions.MethodPredicate)];
       }
 
+      int filteredCount = 0;
+      if (!classAttributeRejected && (tagSelection.Include.Count > 0 || tagSelection.Exclude.Count > 0))
+      {
+        filteredCount = testMethods.RemoveAll(methodInfo =>
+          !JaribuAttributeRead.TryRejectMethod(methodInfo, out _) &&
+          (!classMatches || !TestFilter.TagsMatch(methodInfo, tagSelection)));
+      }
+
+      activity?.SetTag(JaribuTelemetry.FilteredCountAttribute, filteredCount);
       ClassMetadata classMetadata = GetClassMetadata(type);
       HookResolveResult setupResolveHookResolveResult = classMetadata.SetupHookResolveResult;
       HookResolveResult cleanUpResolveHookResolveResult = classMetadata.CleanUpHookResolveResult;
@@ -247,7 +197,7 @@ public static partial class TestRunner
           }
 
           List<ReportedTestCase> cases = SelectCases(
-            TestCaseIdentity.EnumerateReportedCases(type, methodInfo, tagSelection),
+            TestCaseIdentity.EnumerateReportedCases(type, methodInfo),
             testRunOptions.CasePredicate);
           if (cases.Count == 0)
           {
@@ -296,7 +246,6 @@ public static partial class TestRunner
               type,
               methodInfo,
               testResultSink,
-              tagSelection,
               classOnceState,
               testRunOptions.CasePredicate,
               setupResolveHookResolveResult.MethodInfo,
@@ -369,6 +318,7 @@ public static partial class TestRunner
         skippedCount
       )
       {
+        FilteredCount = filteredCount,
         SignatureWarnings = [.. nearMisses.Select(nearMiss => nearMiss.Message)],
         TautologyFindings = Findings(results)
       };

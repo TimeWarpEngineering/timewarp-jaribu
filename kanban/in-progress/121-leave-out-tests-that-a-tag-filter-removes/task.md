@@ -10,9 +10,9 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-x-01:** Tests removed by a tag filter are reported as skipped; leave them out.
-- [ ] **RR-testing-platform-04:** Under `dotnet test`, a tag filter that matches nothing still passes.
-- [ ] **RR-run-artifacts-02:** A large, fast run loses about half of its test spans.
+- [x] **RR-x-01:** Tests removed by a tag filter are reported as skipped; leave them out.
+- [x] **RR-testing-platform-04:** Under `dotnet test`, a tag filter that matches nothing still passes.
+- [x] **RR-run-artifacts-02:** A large, fast run loses about half of its test spans.
 
 ## What to do
 

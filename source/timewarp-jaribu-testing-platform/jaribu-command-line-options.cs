@@ -55,12 +55,12 @@ internal sealed class JaribuCommandLineOptionsProvider : ICommandLineOptionsProv
     [
       new CommandLineOption(
         FilterTagOption,
-        "Run tests that carry any of these Jaribu tags (case-insensitive). Repeat the option or pass several arguments. A class or method whose tags exist and none match is Skipped. CLI wins over JARIBU_FILTER_TAG. A blank variable is ignored.",
+        "Run tests that carry any of these Jaribu tags (case-insensitive). Repeat the option or pass several arguments. A class or method whose tags exist and none match is omitted. CLI wins over JARIBU_FILTER_TAG. A blank variable is ignored.",
         ArgumentArity.OneOrMore,
         isHidden: false),
       new CommandLineOption(
         ExcludeTagOption,
-        "Skip tests that carry any of these Jaribu tags (case-insensitive), after --filter-tag. Repeat the option or pass several arguments. CLI wins over JARIBU_EXCLUDE_TAG. A blank variable is ignored.",
+        "Omit tests that carry any of these Jaribu tags (case-insensitive), after --filter-tag. Repeat the option or pass several arguments. CLI wins over JARIBU_EXCLUDE_TAG. A blank variable is ignored.",
         ArgumentArity.OneOrMore,
         isHidden: false),
       new CommandLineOption(

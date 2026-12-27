@@ -107,7 +107,7 @@ namespace TestRunner_
       TestRunStats testRunStats = await TestRunner.RunTestsAsync<AllTagFilteredFixture>(setupOnceCollectingSink, new TestRunOptions { IncludeTags = ["never-match"] });
 
       testRunStats.Success.ShouldBeTrue();
-      testRunStats.SkippedCount.ShouldBe(2);
+      testRunStats.TotalTests.ShouldBe(0);
       AllTagFilteredFixture.SetupOnceCount.ShouldBe(0);
       AllTagFilteredFixture.CleanUpOnceCount.ShouldBe(0);
       AllTagFilteredFixture.BodyCount.ShouldBe(0);

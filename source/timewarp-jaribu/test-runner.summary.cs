@@ -41,6 +41,7 @@ public static partial class TestRunner
       using TerminalSink terminalSink = new(outputTerminal);
       TestRunStats testRunStats = await RunTestsAsyncCore(
         typeof(T), terminalSink, testRunOptions, TestFilter.Resolve(testRunOptions, ActiveRunDepth), cancellationToken).ConfigureAwait(false);
+      await WriteFilteredCountAsync(outputTerminal, testRunStats.FilteredCount).ConfigureAwait(false);
       TautologyReport.Write(outputTerminal, testRunStats.TautologyFindings);
       return ExitCodeFor(testRunStats, cancellationToken);
     }
@@ -50,6 +51,14 @@ public static partial class TestRunner
       {
         disposable.Dispose();
       }
+    }
+  }
+
+  private static async Task WriteFilteredCountAsync(ITerminal terminal, int count)
+  {
+    if (count > 0)
+    {
+      await terminal.WriteLineAsync($"Filtered out by tag: {count}").ConfigureAwait(false);
     }
   }
 
@@ -211,6 +220,8 @@ public static partial class TestRunner
       }
 #pragma warning restore CA1849
     }
+
+    await WriteFilteredCountAsync(terminal, allStats.Sum(testRunStats => testRunStats.FilteredCount)).ConfigureAwait(false);
 
     string? classFilter = testRunOptions.ClassNameContains;
     string? methodFilter = testRunOptions.MethodNameContains;

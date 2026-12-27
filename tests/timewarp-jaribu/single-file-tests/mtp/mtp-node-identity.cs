@@ -196,8 +196,7 @@ namespace Mtp_
         ["--", "--filter-class", "Tests"],
         filterTag: "EdgeCases");
       string environmentText = Normalize(environmentOnlyCommandOutput.Combined);
-      environmentText.ShouldContain("skipped PassingTest");
-      environmentText.ShouldContain("No matching tag 'EdgeCases'");
+      environmentText.ShouldNotContain("skipped PassingTest");
       environmentText.ShouldContain("failed NullReferenceExceptionTest");
 
       CommandOutput cliWinsCommandOutput = await RunValidationAsync(
@@ -214,9 +213,8 @@ namespace Mtp_
         ["--", "--filter-class", "EdgeCase", "--filter-tag", "MtpValidation"],
         filterTag: "EdgeCases");
       string skippedClassText = Normalize(cliSkipsOtherClassCommandOutput.Combined);
-      skippedClassText.ShouldContain("skipped NullReferenceExceptionTest");
-      skippedClassText.ShouldContain("No matching tag 'MtpValidation'");
-      skippedClassText.ShouldNotContain("failed NullReferenceExceptionTest");
+      cliSkipsOtherClassCommandOutput.ExitCode.ShouldBe(8, skippedClassText);
+      skippedClassText.ShouldNotContain("NullReferenceExceptionTest");
 
       CommandOutput blankCommandOutput = await RunValidationAsync(
         ["--", "--filter-class", "Basic", "--filter-method", "TimeoutNotExceededTest"],

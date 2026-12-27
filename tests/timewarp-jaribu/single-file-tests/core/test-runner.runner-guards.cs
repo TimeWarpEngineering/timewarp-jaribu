@@ -203,7 +203,7 @@ namespace TestRunner_
       classStatsTestRunStats.Success.ShouldBeFalse();
       classStatsTestRunStats.PassedCount.ShouldBe(0);
       classStatsTestRunStats.FailedCount.ShouldBe(1);
-      classStatsTestRunStats.SkippedCount.ShouldBe(1);
+      classStatsTestRunStats.SkippedCount.ShouldBe(0);
       ClassTagMissRejectionFixture.Runs.ShouldBe(0);
 
       TestNodeInfo classErrorTestNodeInfo = classSinkRunnerCollectingSink.Results.Single(
@@ -212,9 +212,7 @@ namespace TestRunner_
       classErrorTestNodeInfo.Message.ShouldNotBeNull();
       classErrorTestNodeInfo.Message.ShouldContain(nameof(TimeoutAttribute));
 
-      TestNodeInfo classSkipTestNodeInfo = classSinkRunnerCollectingSink.Results.Single(testNodeInfo => testNodeInfo.State == TestNodeState.Skipped);
-      classSkipTestNodeInfo.DisplayName.ShouldBe(nameof(ClassTagMissRejectionFixture.Sibling_Should_Skip));
-      classSkipTestNodeInfo.Message.ShouldBe("No matching tag 'B'");
+      classSinkRunnerCollectingSink.Results.Count.ShouldBe(1);
 
       int classExit = await TestRunner.RunTests<ClassTagMissRejectionFixture>(new TestRunOptions { IncludeTags = ["B"] });
       classExit.ShouldBe(1);

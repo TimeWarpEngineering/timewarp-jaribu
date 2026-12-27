@@ -45,7 +45,7 @@ In a test body, `TestRunner.Skip(reason)` ends execution and records a Skipped n
 | `[Proves(type, name)]` | Claim proved only under `--prove`. A normal run ignores it. Overloads of `name` share one claim. |
 | `[KnownTautology("reason")]` | Smoke or compile-only test. Listed in the tautology report. Strict mode does not fail the run for it. |
 
-A constructor rejection (`ArgumentException` or `CustomAttributeFormatException`) on a discovered method, or on the class, is one Error node for that method. The message names the attribute. The run fails. The process stays up, and a sibling method still runs. A class tag miss and a method tag miss do not replace that Error. The healthy sibling of a class tag miss stays Skipped and does not run. The healthy sibling of a method tag miss still runs.
+A constructor rejection (`ArgumentException` or `CustomAttributeFormatException`) on a discovered method, or on the class, is one Error node for that method. The message names the attribute. The run fails. The process stays up, and a sibling method still runs. A class tag miss and a method tag miss do not replace that Error. Discovery and execution omit healthy siblings when the class tag misses. The healthy sibling of a method tag miss still runs.
 
 `TestRunner.DefaultHookTimeout` is the hook budget when the class has no `[Timeout]`. Zero, negative, and sub-millisecond values throw.
 
@@ -59,8 +59,8 @@ Options:
 
 | Option | Effect |
 |--------|--------|
-| `--filter-tag` | Any listed tag, ignoring case. Repeat the option or pass several arguments. A miss is one Skipped node per method, unless that method's attribute constructor throws. That rejection is an Error node and the run fails. `JARIBU_FILTER_TAG` is a comma list. A blank value is ignored. CLI wins when set. A standalone run whose tag filter executes no test exits 1 even with `TestRunOptions.AllowEmpty`. MTP reports Skipped and does not apply that rule. |
-| `--exclude-tag` | Any listed tag, ignoring case, after include. A hit is one Skipped node whose message names the tag. `JARIBU_EXCLUDE_TAG` is a comma list. CLI wins when set. |
+| `--filter-tag` | Any listed tag, ignoring case. Repeat the option or pass several arguments. A miss omits the method, unless that method's attribute constructor throws. That rejection is an Error node and the run fails. `JARIBU_FILTER_TAG` is a comma list. A blank value is ignored. CLI wins when set. A standalone run whose tag filter executes no test exits 1 even with `TestRunOptions.AllowEmpty`. MTP applies its zero-test policy when no nodes remain. |
+| `--exclude-tag` | Any listed tag, ignoring case, after include. A hit omits the method from discovery and execution unless an attribute was rejected. `JARIBU_EXCLUDE_TAG` is a comma list. CLI wins when set. |
 | `--filter-class` | Case-insensitive substring of the class full name. Non-matches are omitted. |
 | `--filter-method` | Case-insensitive substring of the method name. Non-matches are omitted. |
 | `--strict-signatures` | Near-miss signatures fail the run. The default warns. |

@@ -60,20 +60,7 @@ namespace Mtp_
       new("failed", "ArgumentExceptionTest"),
       new("passed", "WorkThenPassTest"),
       new("passed", "MultipleAssertionsPassTest"),
-      new("passed", "QuickOperationWithTimeoutTest"),
-      new("skipped", "FailThenPass"),
-      new("skipped", "PassingTest"),
-      new("skipped", "AssertionPassingTest"),
-      new("skipped", "AsyncWithDelayTest"),
-      new("skipped", "FailingWithExceptionTest"),
-      new("skipped", "FailingWithAssertionTest"),
-      new("skipped", "SkippedTest"),
-      new("skipped", "SkippedFeatureTest"),
-      new("skipped", "TimeoutExceededTest"),
-      new("skipped", "TimeoutNotExceededTest"),
-      new("skipped", "SetupWasCalledTest"),
-      new("skipped", "SetupCalledMultipleTimesTest"),
-      new("skipped", "Real")
+      new("passed", "QuickOperationWithTimeoutTest")
     ];
 
     [ModuleInitializer]
@@ -141,9 +128,9 @@ namespace Mtp_
         "InputIdentity",
         "--filter-tag",
         "EdgeCases");
-      AssertExit(taggedCommandOutput, 0);
-      ListedNames(taggedCommandOutput.Combined).ShouldBe(["FailThenPass"], taggedCommandOutput.Combined);
-      DiscoveredCount(taggedCommandOutput.Combined).ShouldBe(1);
+      AssertExit(taggedCommandOutput, 8);
+      taggedCommandOutput.Combined.ShouldNotContain("FailThenPass");
+      DiscoveredCount(taggedCommandOutput.Combined).ShouldBe(0);
     }
 
     [Timeout(OneChildTimeoutMilliseconds)]
