@@ -15,6 +15,7 @@ Isolate the coverage tests' temp folder, and delete duplicates near them.
 ## Session
 
 - Implementation: task 102, 2026-12-27. Confirmed the shared directory, duplicate JSON reader, uncollected files and both forwarding methods in the claimed tree.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T02:09:21Z
 
 ## Results
 
