@@ -340,6 +340,16 @@ public sealed class TautologyAnalyzer : DiagnosticAnalyzer
       return false;
     }
 
+    if (syntaxNodeAnalysisContext.Options.AnalyzerConfigOptionsProvider.GlobalOptions.TryGetValue(
+          "build_property.JaribuAnalyzeSelfRegisteringSuitesOnly", out string? suitesOnly) &&
+        string.Equals(suitesOnly, "true", StringComparison.OrdinalIgnoreCase) &&
+        !methodSymbol.ContainingType.GetMembers().OfType<IMethodSymbol>().Any(memberMethodSymbol =>
+          memberMethodSymbol.GetAttributes().Any(attributeData =>
+            attributeData.AttributeClass?.ToDisplayString() == "System.Runtime.CompilerServices.ModuleInitializerAttribute")))
+    {
+      return false;
+    }
+
     return !HasKnownTautology(syntaxNodeAnalysisContext, methodDeclarationSyntax);
   }
 
