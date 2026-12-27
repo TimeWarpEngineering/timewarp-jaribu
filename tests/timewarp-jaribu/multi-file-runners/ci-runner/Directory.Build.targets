@@ -1,0 +1,10 @@
+<Project>
+  <!-- Standalone tests can each include the same helper, such as release-gate.cs. -->
+  <Target Name="DeduplicateCiRunnerSources" BeforeTargets="CoreCompile">
+    <ItemGroup>
+      <_CiRunnerSources Include="@(Compile->DistinctWithCase())" />
+      <Compile Remove="@(Compile)" />
+      <Compile Include="@(_CiRunnerSources)" />
+    </ItemGroup>
+  </Target>
+</Project>
