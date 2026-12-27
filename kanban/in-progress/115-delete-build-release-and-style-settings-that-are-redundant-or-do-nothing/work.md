@@ -19,6 +19,7 @@ Delete build, release, and style settings that are redundant or do nothing.
 ## Session
 
 2026-12-27. The empty finding sections on the card refer to the tables in task 094's build-release boundary report.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T06:31:59Z
 
 ## Notes
 
