@@ -69,6 +69,13 @@ public static partial class TestRunner
     bool setupCancelled = await EnsureSetupOnceAsync(classOnceState, cancellationToken).ConfigureAwait(false);
     if (setupCancelled)
     {
+      await ReportCasesFailedDueToHookAsync(
+        type,
+        cases,
+        new OperationCanceledException("Cancelled during SetupOnce", cancellationToken),
+        TestNodeState.Cancelled,
+        testResultSink,
+        results);
       return results;
     }
 
