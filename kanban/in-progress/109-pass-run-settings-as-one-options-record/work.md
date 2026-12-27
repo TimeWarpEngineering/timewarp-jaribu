@@ -2,6 +2,7 @@
 
 - Implementation by Codex on 2026-12-27 after task 108.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T04:51:21Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 71f45e5d-473b-44ac-834f-d3c61b3059f6, max-turns 120, artifacts verdict.json — 2026-12-27T04:53:21Z
 
 ## Goal (implementer restatement)
 
@@ -13,6 +14,10 @@
 - **Fix:** one `TestRunOptions` record with a single include list and a single exclude list. Resolve it once at the outermost entry point and pass the resolved `TagSelection` down. Breaking the named arguments is allowed. The callers found are ganda (`filterTag`, `allowEmpty`), nuru (`allowEmpty`), and this repository.
 - Check that each place still looks as described before changing it. The review read snapshot b64f65aa9.
 - Change only what this card names. Stop before a release.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3
 
 ## Notes
 
@@ -53,3 +58,9 @@ Discovery, sink runs and terminal runs now accept `TestRunOptions`. Each runner 
 - `tests/timewarp-jaribu/single-file-tests/core/test-runner.silent-no-ops.filters.cs` has no `#if !JARIBU_MULTI` guard. CI runs it through its host.
 - A shell expansion while recording results started a duplicate focused run. I stopped it and used the completed run above.
 - `ganda repo audit --fix` passed after condensing the README examples to fit the line cap. 50 passed, 0 failed. The written-paths warning covers three unmatched patterns in the existing .editorconfig (_Imports.cs, *.g.cs and **/bench-probe.g.cs).
+
+### Review
+
+- Round 1 (effort 2, roster `general`) reviewed 28e24dc. Open: M1 bug, M2 suggestion, M3 nit. Disposition is pending the fix pass.
+- The goal restatement matches the task. No misread.
+- Files: `review/review-framework.md` and `review/round-1/`.
