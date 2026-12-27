@@ -23,7 +23,7 @@ Make every test file compile on its own, and delete `run-tests.cs`
 ## Review
 
 - Round 1: Blocked — open M1
-
+- Round 2: Done
 ## Notes
 
 - M1 requires the combined CI runner to compile shared sources once while preserving both standalone includes.
@@ -57,6 +57,7 @@ Standalone tests now share the four MTP opt-outs so each runfile keeps its own e
 ### Review
 
 - Round 1, effort 1, roster `general`, on commit 0e24930. Framework: `review/review-framework.md`. Round files: `review/round-1/`.
-- Open: 1 suggestion (M1, new CS2002 duplicate-source warning in the CI runner). Fixed: 0. Wontfix: 0.
-- Disposition: addressed M1 with a case-sensitive distinct list of source paths before CoreCompile in the CI runner only.
+- Round 1 found 1 suggestion (M1, new CS2002 duplicate-source warning in the CI runner). The fix pass addressed M1 with a case-sensitive distinct list of source paths before CoreCompile in the CI runner only.
+- Round 2, effort 1, roster `general`, on commit 6e67613, reviewed the fix delta. Round files: `review/round-2/`. The CI runner's source list goes from 55 entries to 54, and `release-gate.cs` appears once. No new findings.
+- Final counts: 0 open, 1 fixed (suggestion), 0 wontfix. Disposition: clean.
 - The goal restatement matches the task. No misread.
