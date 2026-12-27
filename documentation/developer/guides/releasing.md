@@ -31,9 +31,12 @@ For a stable release, a major or minor change, or another prerelease format,
 set `<Version>` on a task that explicitly calls for the change. See timewarp-ganda
 task 827 and its [released-version rule](https://github.com/TimeWarpEngineering/timewarp-ganda/blob/master/documentation/developer/standards/released-version.md).
 
-Pull request CI runs `dev workflow` on
-ubuntu, windows, and macos. The ubuntu leg passes `--pack`, so the pack step and its gates
+Pull request CI runs `dev workflow` on Ubuntu and Windows.
+The Ubuntu leg passes `--pack`, so the pack step and its gates
 run on every pull request, but a pull request uploads no packages (org artifact quota).
+
+The separate [macOS workflow](../../../.github/workflows/macos.yml) runs daily or on
+manual dispatch. Its result does not block publishing.
 
 The merge triggers a `push` run of `.github/workflows/workflow.yml`:
 
@@ -47,8 +50,8 @@ The merge triggers a `push` run of `.github/workflows/workflow.yml`:
 3. The ubuntu leg stages `artifacts/packages/*.nupkg` as the `staged-packages` artifact
    (`retention-days: 3`). This happens only when `github.ref` is `refs/heads/master`:
    master pushes and merge-mode `workflow_dispatch` runs on master. The staged name does
-   not start with `Packages-`, so a run whose windows or macos leg fails after the ubuntu
-   upload leaves no `Packages-*` artifact behind.
+   not start with `Packages-`, so if Windows fails after Ubuntu uploads the staged
+   packages, the run leaves no `Packages-*` artifact behind.
 4. After every leg passes, the `packages-prune` job downloads `staged-packages`, uploads
    it as `Packages-<run_number>` (`if-no-files-found: error`, `retention-days: 7`),
    deletes older `Packages-*` artifacts so the two newest stay, then deletes
