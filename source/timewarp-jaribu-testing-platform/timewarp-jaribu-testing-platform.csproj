@@ -44,7 +44,7 @@
     Pack the test-project props to build/ only. NuGet imports build/ for a direct
     PackageReference and buildTransitive/ into that project and every project that
     references it. The buildTransitive targets force IsTestingPlatformApplication
-    false unless EnableJaribuRunner is true or build/ set the direct-reference
+    false unless build/ set the direct-reference
     marker. Copying the build/ props into buildTransitive would mark a class
     library as a test executable.
   -->
