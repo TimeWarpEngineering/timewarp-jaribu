@@ -20,6 +20,7 @@
 - M2 Remove the preliminary Release build and keep both packs and consumer assertions.
 - M3 Describe dotnet pack in the release guide.
 - M4 Remove both redundant source opt-outs and keep IsPackable=false.
+- Fix NETSDK1004 for timewarp-jaribu-instrument on Ubuntu and macOS when tests run before pack.
 
 ## Review
 
@@ -33,7 +34,7 @@
 
 ## Results
 
-Ordinary builds no longer generate NuGet packages. The CI pack step runs dotnet pack with test access disabled for each Release package. The transitive consumer test packs both projects directly into its isolated feed. The workflow verified both packages and ran the consumer smoke test.
+Ordinary builds no longer generate NuGet packages. The CI pack step runs dotnet pack with test access disabled for each Release package. The transitive consumer test packs both projects directly into its isolated feed. The workflow verified both packages and ran the consumer smoke test. Instrumented fixtures now restore their build tool through a private project reference and use its resolved output path, so tests can run before pack even in isolated coverage builds.
 
 ### How to validate
 
@@ -52,6 +53,14 @@ Ordinary builds no longer generate NuGet packages. The CI pack step runs dotnet 
 - `./bin/dev test tests/timewarp-jaribu/single-file-tests/mtp/testing-platform-props.transitive-consumer.cs` — 1 passed without a preliminary build.
 - Smoke — `GITHUB_EVENT_NAME=push JARIBU_FILTER_TAG=Output ./bin/dev workflow --pack` passed without the forced rebuild.
 - Expect — The package gate accepted exactly TimeWarp.Jaribu and TimeWarp.Jaribu.TestingPlatform 1.0.0-beta.28 with no test grants. The consumer check passed.
+- `ganda repo audit --fix` — 50 passed, 0 failed, 1 written-paths warning for three unmatched paths.
+
+#### Fix pass 3
+
+- Smoke — `./bin/dev build` passed.
+- `ArtifactsPath="$PWD/artifacts/fix117/isolated" ./bin/dev test tests/timewarp-jaribu/single-file-tests/core/test-runner.tautology.cs` — 22 passed.
+- Expect — The fresh artifacts directory contained both `obj/timewarp-jaribu-instrument/project.assets.json` and `bin/timewarp-jaribu-instrument/debug/timewarp-jaribu-instrument.dll` before pack.
+- `tests/timewarp-jaribu/multi-file-runners/ci-runner/run-ci-tests.cs` has no `#if !JARIBU_MULTI` guard. CI runs this aggregate runner.
 - `ganda repo audit --fix` — 50 passed, 0 failed, 1 written-paths warning for three unmatched paths.
 
 ### Review
