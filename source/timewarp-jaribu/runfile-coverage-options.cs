@@ -1,12 +1,13 @@
 namespace TimeWarp.Jaribu;
 
 #region Purpose
-// Options that turn on Cobertura collection for a RunAllTests runfile launch.
+// Options that enable Cobertura collection in RunAllTests or RunfileCoverage.TryRelaunchAsync.
 #endregion
 
 #region Design
-// Opt-in is the object passed to RunAllTests, or JARIBU_COVERAGE=1 when that
-// argument is omitted. Results directory and module filter have matching
+// Pass these options to RunAllTests or RunfileCoverage.TryRelaunchAsync
+// to opt in, or set JARIBU_COVERAGE=1 when omitting them.
+// Results directory and module filter have matching
 // environment variables for the environment opt-in. JARIBU_COVERAGE_TOOL
 // pins the dotnet-coverage executable. JARIBU_COVERAGE_ACTIVE is the marker
 // the relaunch sets on the child so that child does not relaunch again.

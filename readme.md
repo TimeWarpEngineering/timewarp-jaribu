@@ -263,7 +263,7 @@ JARIBU_COVERAGE=1 dotnet run tests/run-ci-tests.cs
 
 Custom runners can check coverage before setup with `if (await RunfileCoverage.TryRelaunchAsync() is int exitCode) return exitCode;`. Pass a `RunfileCoverageOptions` instance to request coverage explicitly, or omit it to use `JARIBU_COVERAGE`. A null result means coverage is off or the process is already instrumented. Continue running in that process. `RunAllTests` already makes this call.
 
-Jaribu relaunches the runner with `dotnet-coverage collect -f cobertura -o <results-dir>/coverage.cobertura.xml -- dotnet <runner> …`. File-based relaunches use the SDK's default configuration (normally Debug), even when the parent starts with `-c Release`. To measure Release, run the compiled Release DLL or apphost.
+Jaribu relaunches the runner with `dotnet-coverage collect -f cobertura -o <results-dir>/coverage.cobertura.xml -- dotnet <runner> …`. Jaribu relaunches a file-based runner from its `.cs` source with the SDK default configuration (normally Debug), even if you use `-c Release` or start its Release DLL or apphost. To measure Release, start a `.csproj` runner from its Release DLL or apphost.
 
 The default results directory is `artifacts/coverage`. Override it with `RunfileCoverageOptions.ResultsDirectory` or, for the environment opt-in, `JARIBU_COVERAGE_RESULTS`. The relaunch sets `JARIBU_COVERAGE_ACTIVE=1` on the child, returns that child's exit code, and does not run tests in the parent. Child processes stay in the collection, so a standalone per-file `dotnet run` started by a test is included.
 

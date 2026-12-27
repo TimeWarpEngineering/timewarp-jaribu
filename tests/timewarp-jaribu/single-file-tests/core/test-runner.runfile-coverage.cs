@@ -56,7 +56,7 @@ namespace TestRunner_
     internal static void Register() => RegisterTests<RunfileCoverage_Given_>();
 
     [Timeout(ProbeTimeoutMilliseconds)]
-    [Proves(typeof(RunfileCoverage), nameof(RunfileCoverage.TryRelaunchAsync))]
+    [KnownTautology("child-process test")]
     [TestTag("Jaribu")]
     public static async Task DirectCall_Should_ContinueWhenOffAndReturnTheActiveChildExitCode()
     {
