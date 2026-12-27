@@ -31,7 +31,6 @@ public static partial class TestRunner
     Func<ReportedTestCase, bool>? casePredicate,
     MethodInfo? setupMethodInfo,
     MethodInfo? cleanUpMethodInfo,
-    TautologyOptions tautologyOptions,
     CancellationToken cancellationToken)
   {
     List<TestNodeInfo> results = [];
@@ -114,7 +113,7 @@ public static partial class TestRunner
 
       await testResultSink.OnTestStartedAsync(inProgressNodeTestNodeInfo);
 
-      TestNodeInfo resultTestNodeInfo = await RunObservedTestAsync(
+      TestNodeInfo resultTestNodeInfo = await RunPreparedTestAsync(
         type,
         currentMethodInfo,
         reportedTestCase.ToParameterArray(),
@@ -122,7 +121,6 @@ public static partial class TestRunner
         setupMethodInfo,
         cleanUpMethodInfo,
         startedAt,
-        tautologyOptions,
         cancellationToken);
       JaribuTelemetry.Complete(activity, resultTestNodeInfo.State, resultTestNodeInfo.Exception);
       JaribuDurations.Record(
@@ -205,33 +203,6 @@ public static partial class TestRunner
     await testResultSink.OnTestStartedAsync(testNodeInfo);
     await testResultSink.OnTestCompletedAsync(testNodeInfo);
     return [testNodeInfo];
-  }
-
-  private static Task<TestNodeInfo> RunObservedTestAsync(
-    Type type,
-    MethodInfo currentMethodInfo,
-    object?[]? parameters,
-    int? inputOrdinal,
-    MethodInfo? setupMethodInfo,
-    MethodInfo? cleanUpMethodInfo,
-    DateTimeOffset startedAt,
-    TautologyOptions tautologyOptions,
-    CancellationToken cancellationToken)
-  {
-    Task<TestNodeInfo> RunOnce(CancellationToken attemptCancellationToken)
-    {
-      return RunPreparedTestAsync(
-        type,
-        currentMethodInfo,
-        parameters,
-        inputOrdinal,
-        setupMethodInfo,
-        cleanUpMethodInfo,
-        startedAt,
-        attemptCancellationToken);
-    }
-
-    return TautologyExecutor.RunAsync(RunOnce, currentMethodInfo, tautologyOptions, cancellationToken);
   }
 
   private static TestNodeInfo AttributeRejectionNode(

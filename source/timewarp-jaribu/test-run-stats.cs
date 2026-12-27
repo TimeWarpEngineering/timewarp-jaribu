@@ -20,8 +20,6 @@ public record TestRunStats
 
   public IReadOnlyList<string> SignatureWarnings { get; init; } = [];
 
-  public IReadOnlyList<TautologyFinding> TautologyFindings { get; init; } = [];
-
   public static bool IsFailingState([global::TimeWarp.Jaribu.TypeStemIdentifier("Shipped name")] TestNodeState state)
   {
     return state is TestNodeState.Failed

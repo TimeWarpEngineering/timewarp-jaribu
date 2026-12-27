@@ -261,13 +261,7 @@ internal sealed class WorkflowCommand : ICommand<Unit>
           "TimeWarp.Jaribu" =>
           [
             "lib/net11.0/timewarp-jaribu.dll",
-            "analyzers/dotnet/cs/timewarp-jaribu-analyzers.dll",
-            "build/TimeWarp.Jaribu.targets",
-            "buildTransitive/TimeWarp.Jaribu.targets",
-            "tools/jaribu-instrument/timewarp-jaribu-instrument.dll",
-            "tools/jaribu-instrument/timewarp-jaribu-instrument.deps.json",
-            "tools/jaribu-instrument/timewarp-jaribu-instrument.runtimeconfig.json",
-            "tools/jaribu-instrument/Mono.Cecil.dll"
+            "analyzers/dotnet/cs/timewarp-jaribu-analyzers.dll"
           ],
           "TimeWarp.Jaribu.TestingPlatform" =>
           [

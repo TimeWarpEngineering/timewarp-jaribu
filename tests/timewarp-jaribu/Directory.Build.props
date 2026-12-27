@@ -6,4 +6,17 @@
     <!-- Suppress additional analyzer warnings for test projects -->
     <NoWarn>$(NoWarn);CA1812;CS1998;CS8652;CA2252</NoWarn>
   </PropertyGroup>
+  <!-- Shared test fixtures and dev CLI helpers are compiled into both test runners and standalone runfiles. -->
+  <ItemGroup>
+    <Using Include="System.IO.Compression" />
+    <Using Include="System.Net" />
+    <Using Include="System.Net.Sockets" />
+    <Using Include="System.Reflection.Metadata" />
+    <Using Include="System.Reflection.PortableExecutable" />
+    <Using Include="System.Security.Cryptography" />
+    <Using Include="System.Text" />
+    <Using Include="System.Text.Encodings.Web" />
+    <Using Include="System.Text.Json" />
+    <Using Include="System.Xml.Linq" />
+  </ItemGroup>
 </Project>

@@ -9,9 +9,6 @@
 
 namespace TestRunner_;
 
-using System.Net;
-using System.Net.Sockets;
-
   public class TelemetrySpanFixture
   {
     public static Task SetupOnce() => Task.CompletedTask;

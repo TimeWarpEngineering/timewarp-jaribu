@@ -44,7 +44,6 @@ namespace TestRunner_
     [ModuleInitializer]
     internal static void Register() => RegisterTests<CleanupOutcome_Given_>();
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task BodyFailure_Should_KeepBodyExceptionWhenCleanUpThrows()
     {
       CleanupOutcomeCollectingSink cleanupOutcomeCollectingSink = new();
@@ -62,7 +61,6 @@ namespace TestRunner_
       testNodeInfo.Message.ShouldContain("cleanup boom");
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task Timeout_Should_StayTimeoutWhenCleanUpThrows()
     {
       CleanupOutcomeTimeoutFixture.CleanUpCount = 0;
@@ -81,7 +79,6 @@ namespace TestRunner_
       testNodeInfo.Message.ShouldContain("cleanup boom");
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task SyncBodyFailure_Should_StayFailedWhenCleanUpThrows()
     {
       CleanupOutcomeCollectingSink cleanupOutcomeCollectingSink = new();
@@ -98,7 +95,6 @@ namespace TestRunner_
       testNodeInfo.Message.ShouldContain("cleanup boom");
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task PassingBody_Should_BecomeErrorWhenCleanUpThrows()
     {
       CleanupOutcomeCollectingSink cleanupOutcomeCollectingSink = new();

@@ -10,7 +10,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-tautology-07:** Nothing runs prove mode; run it in a gate or delete it.
+- [x] **RR-tautology-07:** Nothing runs prove mode; run it in a gate or delete it.
 
 ## What to do
 

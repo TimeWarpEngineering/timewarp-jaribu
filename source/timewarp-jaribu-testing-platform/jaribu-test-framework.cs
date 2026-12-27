@@ -179,20 +179,6 @@ internal sealed class JaribuTestFramework : ITestFramework, IDataProducer, IOutp
       string? filterMethod = GetOptionArgument(commandLineOptions, JaribuCommandLineOptionsProvider.FilterMethodOption);
       bool strictSignatures = commandLineOptions.IsOptionSet(JaribuCommandLineOptionsProvider.StrictSignaturesOption);
       bool allowEmpty = commandLineOptions.IsOptionSet(JaribuCommandLineOptionsProvider.AllowEmptyOption);
-      TautologyOptions resolvedTautologyOptions = TautologyOptions.Resolve();
-      TautologyOptions currentTautologyOptions = resolvedTautologyOptions with
-      {
-        CollectCoverage = resolvedTautologyOptions.CollectCoverage ||
-          commandLineOptions.IsOptionSet(JaribuCommandLineOptionsProvider.PerTestCoverageOption),
-        Prove = resolvedTautologyOptions.Prove ||
-          commandLineOptions.IsOptionSet(JaribuCommandLineOptionsProvider.ProveOption),
-        Strict = resolvedTautologyOptions.Strict ||
-          commandLineOptions.IsOptionSet(JaribuCommandLineOptionsProvider.StrictTautologyOption),
-        RequireClaims = resolvedTautologyOptions.RequireClaims ||
-          commandLineOptions.IsOptionSet(JaribuCommandLineOptionsProvider.RequireClaimsOption)
-      };
-      currentTautologyOptions = currentTautologyOptions.Normalize();
-      List<TautologyFinding> tautologyFindings = [];
       IOutputDevice outputDevice = ServiceProvider.GetOutputDevice();
 
       Type[] registeredClasses = [.. TestRunner.RegisteredTestClasses];
@@ -224,8 +210,7 @@ internal sealed class JaribuTestFramework : ITestFramework, IDataProducer, IOutp
             ? null
             : reportedTestCase => MtpTreeFilter.Matches(type, reportedTestCase, testExecutionFilter),
           StrictSignatures = strictSignatures,
-          AllowEmpty = allowEmpty,
-          TautologyOptions = currentTautologyOptions
+          AllowEmpty = allowEmpty
         };
         if (isDiscovery)
         {
@@ -252,7 +237,6 @@ internal sealed class JaribuTestFramework : ITestFramework, IDataProducer, IOutp
           bool selectionFilter = testRunOptions.CasePredicate is not null || filterMethod is not null;
           TestRunStats testRunStats = await TestRunner.RunTestsAsync(
             type, mtpSink, testRunOptions, cancellationToken).ConfigureAwait(false);
-          tautologyFindings.AddRange(testRunStats.TautologyFindings);
           if (testRunStats.SignatureWarnings.Count > 0 && (!selectionFilter || testRunStats.TotalTests > 0))
           {
             foreach (string warning in testRunStats.SignatureWarnings)
@@ -263,18 +247,6 @@ internal sealed class JaribuTestFramework : ITestFramework, IDataProducer, IOutp
                 cancellationToken).ConfigureAwait(false);
             }
           }
-        }
-      }
-
-      if (!isDiscovery && tautologyFindings.Count > 0)
-      {
-        foreach (TautologyFinding tautologyFinding in TautologyReport.Rank(tautologyFindings))
-        {
-          string line = TautologyReport.Format(tautologyFinding);
-          IOutputDeviceData outputDeviceData = tautologyFinding.Violation
-            ? new WarningMessageOutputDeviceData(line)
-            : new TextOutputDeviceData(line);
-          await outputDevice.DisplayAsync(this, outputDeviceData, cancellationToken).ConfigureAwait(false);
         }
       }
     }

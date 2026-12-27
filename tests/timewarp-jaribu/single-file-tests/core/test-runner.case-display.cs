@@ -28,7 +28,6 @@ namespace TestRunner_
     [ModuleInitializer]
     internal static void Register() => RegisterTests<CaseDisplay_Given_>();
 
-    [Proves(typeof(TestCaseIdentity), nameof(TestCaseIdentity.FormatReportedName))]
     public static async Task Overloads_Should_KeepDistinctUids()
     {
       Type overloadedType = typeof(OverloadFixture);
@@ -58,7 +57,6 @@ namespace TestRunner_
       TestCaseIdentity.FormatReportedName(singleType, methodInfo, parameters: null).ShouldBe(nameof(SingleSumFixture.Sum));
     }
 
-    [Proves(typeof(TestCaseIdentity), nameof(TestCaseIdentity.MethodUid))]
     public static async Task GenericOverloads_Should_UseParameterTypeNames()
     {
       Type type = typeof(GenericOverloadFixture);
@@ -72,7 +70,6 @@ namespace TestRunner_
       await Task.CompletedTask;
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task Arguments_Should_FormatInvariantlyUnderGermanCulture()
     {
       CultureInfo originalCultureInfo = CultureInfo.CurrentCulture;
@@ -117,7 +114,6 @@ namespace TestRunner_
       }
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task InputOrder_Should_FollowSourceOrder()
     {
       Type type = typeof(OrderFixture);

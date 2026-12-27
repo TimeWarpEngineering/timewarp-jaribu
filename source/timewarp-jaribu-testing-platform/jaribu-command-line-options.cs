@@ -2,8 +2,7 @@ namespace TimeWarp.Jaribu.TestingPlatform;
 
 #region Purpose
 // MTP command-line options for Jaribu selection filters and run policy:
-// --filter-tag, --exclude-tag, --filter-class, --filter-method, --strict-signatures, --allow-empty,
-// --per-test-coverage, --prove, --strict-tautology, --require-claims.
+// --filter-tag, --exclude-tag, --filter-class, --filter-method, --strict-signatures, --allow-empty.
 #endregion
 
 #region Design
@@ -33,14 +32,6 @@ internal sealed class JaribuCommandLineOptionsProvider : ICommandLineOptionsProv
   public const string StrictSignaturesOption = "strict-signatures";
 
   public const string AllowEmptyOption = "allow-empty";
-
-  public const string PerTestCoverageOption = "per-test-coverage";
-
-  public const string ProveOption = "prove";
-
-  public const string StrictTautologyOption = "strict-tautology";
-
-  public const string RequireClaimsOption = "require-claims";
 
   public string Uid => "TimeWarp.Jaribu.CommandLine";
   public string Version => ExtensionVersion.Current;
@@ -82,26 +73,6 @@ internal sealed class JaribuCommandLineOptionsProvider : ICommandLineOptionsProv
         AllowEmptyOption,
         "Allow a class with no discoverable tests to succeed.",
         ArgumentArity.Zero,
-        isHidden: false),
-      new CommandLineOption(
-        PerTestCoverageOption,
-        "Record which production methods each test enters. Zero production methods is a tautology warning.",
-        ArgumentArity.Zero,
-        isHidden: false),
-      new CommandLineOption(
-        ProveOption,
-        "Break each [Proves] claim, or the implied claim, and require the test to fail and then pass.",
-        ArgumentArity.Zero,
-        isHidden: false),
-      new CommandLineOption(
-        StrictTautologyOption,
-        "Fail the run when a test is unproven or covers no production method.",
-        ArgumentArity.Zero,
-        isHidden: false),
-      new CommandLineOption(
-        RequireClaimsOption,
-        "Require a [Proves] claim on every test.",
-        ArgumentArity.Zero,
         isHidden: false)
     ];
   }
@@ -112,11 +83,7 @@ internal sealed class JaribuCommandLineOptionsProvider : ICommandLineOptionsProv
     ArgumentNullException.ThrowIfNull(arguments);
 
     if (commandOption.Name is StrictSignaturesOption
-      or AllowEmptyOption
-      or PerTestCoverageOption
-      or ProveOption
-      or StrictTautologyOption
-      or RequireClaimsOption)
+      or AllowEmptyOption)
     {
       if (arguments.Length == 0)
       {

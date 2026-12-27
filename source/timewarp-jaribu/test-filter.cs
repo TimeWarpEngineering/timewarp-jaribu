@@ -6,8 +6,7 @@ namespace TimeWarp.Jaribu;
 
 #region Design
 // Include and exclude are resolved once per run. A null argument on a
-// side reads that side's environment only when the run depth is 0, the same
-// moment tautology options decide. Inside a run, null stays off and does not
+// side reads that side's environment only when the run depth is 0. Inside a run, null stays off and does not
 // inherit the outer filter. A non-null argument suppresses that side's
 // environment read. Each entry is one tag, even with a comma.
 // JARIBU_FILTER_TAG and JARIBU_EXCLUDE_TAG are comma

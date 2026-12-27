@@ -63,34 +63,11 @@ public class YourTestClassName
 
 why: task 108 review round 1 M2
 
-## Tautology
+## Tautology checks
 
-A test is tautological when it still passes after the production member it claims to test throws. Write the claim on the test:
+The package analyzer checks for empty tests, missing assertions, self-comparisons and assertions on local literals. See `documentation/tautology.md`.
 
-```csharp
-[Proves(typeof(Subject), nameof(Subject.Add))]
-public static async Task Add_Should_ReturnTheSum()
-{
-  Subject.Add(2, 3).ShouldBe(5);
-  await Task.CompletedTask;
-}
-```
-
-Normal runs ignore `[Proves]`. Prove mode (`--prove`, `JARIBU_PROVE=1`) is a CI or pre-PR gate. It needs `JaribuInstrument=true` on the production project. That project references the package so the targets are imported. On SDK 11.0.101, `ExcludeAssets="analyzers"` alone still lets the analyzer flag public static `Task` methods as tests. Remove the Jaribu analyzer before compilation in the production project:
-
-```xml
-<ItemGroup>
-  <PackageReference Include="TimeWarp.Jaribu" PrivateAssets="all" ExcludeAssets="analyzers" Condition="'$(JaribuInstrument)' == 'true'" />
-</ItemGroup>
-<Target Name="ExcludeJaribuTestAnalyzer" BeforeTargets="CoreCompile" Condition="'$(JaribuInstrument)' == 'true'">
-  <ItemGroup>
-    <Analyzer Remove="@(Analyzer)" Condition="'%(Analyzer.Filename)' == 'timewarp-jaribu-analyzers'" />
-  </ItemGroup>
-</Target>
-```
-why: task 116 keeps the test analyzer out of instrumented production projects
-
-`JaribuProbeAssembly` is the alternative when the reference is already satisfied another way. A test with no claim uses the most specific production method the test called directly: the direct call with the smallest set of callees, after `Dispose`/`DisposeAsync` and after a reset (`Reset`, `Clear…`, or a member called both before and after the other direct calls). A trailing getter is not that call when any other method was entered. The runner's wait for the test task, and the methods that wait calls, are not that call. `[KnownTautology("reason")]` is the escape hatch for a smoke, compile-only, or child-process test. Do not use it to hide a test that should assert a production result. The model is `documentation/tautology.md`.
+why: task 123 removed runtime proof checks after the repository trial
 
 ## Test Methods
 
@@ -283,8 +260,7 @@ public static async Task Should_handle_input(string input)
 | `[Skip("reason")]` | Skip test with reason |
 | `[Timeout(ms)]` | Positive budget. Method: that test. Class or `TestRunner.DefaultHookTimeout`: Setup, CleanUp, once-hooks, and session fixture creation. `DefaultHookTimeout` under 1ms is rejected |
 | `[Input("value")]` | Data-driven test input |
-| `[Proves(typeof(T), nameof(T.M))]` | Production member this test claims to prove. Ignored unless prove mode is on |
-| `[KnownTautology("reason")]` | Legitimate smoke or compile-only test. Still listed in the tautology report |
+| `[KnownTautology("reason")]` | Legitimate smoke or compile-only test. Exempt from the static tautology diagnostics |
 | `[ModuleInitializer]` | Register class for multi-mode |
 
 ## Shouldly Assertions
@@ -441,7 +417,6 @@ Tests exist to **expose bugs**. A failing test is doing its job.
 
 **DO:**
 - Use descriptive `Should_` names
-- Put `[Proves(typeof(Subject), nameof(Subject.Method))]` on a test that claims a production member
 - Follow Arrange-Act-Assert pattern
 - One behavior per test
 - Use Setup/CleanUp for per-test state

@@ -25,7 +25,6 @@ namespace TestRunner_
     [ModuleInitializer]
     internal static void Register() => RegisterTests<ExitAndHelpers_Given_>();
 
-    [Proves(typeof(TestHelpers), nameof(TestHelpers.FormatTestName))]
     public static async Task FormatTestName_Should_TouchTheMethodNameOnly()
     {
       TestHelpers.FormatTestName("CatchAllInOptionShouldFail")
@@ -44,7 +43,6 @@ namespace TestRunner_
       testTerminal.Output.ShouldNotContain("Adds Numbers( Foo");
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task NullSink_Should_DiscardEventsAndKeepStats()
     {
       NullSink.Instance.ShouldBeSameAs(NullSink.Instance);
@@ -70,7 +68,6 @@ namespace TestRunner_
       failedTestRunStats.FailedCount.ShouldBe(1);
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTests))]
     public static async Task RunTests_Should_MapOutcomesToExitCodes()
     {
       (await RunQuietAsync(() => TestRunner.RunTests<PassingExitFixture>())).ShouldBe(0);
@@ -87,7 +84,6 @@ namespace TestRunner_
       cancelled.ShouldBe(1);
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task InputNull_Should_RunOneRowWhoseArgumentIsNull()
     {
       NullInputFixture.Seen = "unset";

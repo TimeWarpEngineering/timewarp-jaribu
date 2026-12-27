@@ -109,11 +109,6 @@ internal sealed class MtpSink : ITestResultSink
       }
     }
 
-    if (testNodeInfo.Tautology is TautologyFinding tautologyFinding)
-    {
-      AddTautology(propertyBag, tautologyFinding);
-    }
-
     if (testNodeInfo.Parameters is { Count: > 0 } parameters)
     {
       for (int index = 0; index < parameters.Count; index++)
@@ -139,21 +134,6 @@ internal sealed class MtpSink : ITestResultSink
         }
       )
     ).ConfigureAwait(false);
-  }
-
-  private static void AddTautology(PropertyBag propertyBag, TautologyFinding tautologyFinding)
-  {
-    propertyBag.Add(new TestMetadataProperty("jaribu.tautology.covered", tautologyFinding.Covered.ToString(CultureInfo.InvariantCulture)));
-    propertyBag.Add(new TestMetadataProperty("jaribu.tautology.proven", tautologyFinding.Proven.ToString(CultureInfo.InvariantCulture)));
-    propertyBag.Add(new TestMetadataProperty(
-      "jaribu.tautology.seconds",
-      tautologyFinding.Seconds.ToString("F3", CultureInfo.InvariantCulture)));
-    propertyBag.Add(new TestMetadataProperty(
-      "jaribu.tautology.killsPerSecond",
-      tautologyFinding.KillsPerSecond.ToString("F2", CultureInfo.InvariantCulture)));
-    propertyBag.Add(new TestMetadataProperty("jaribu.tautology.rule", tautologyFinding.Rule));
-    propertyBag.Add(new TestMetadataProperty("jaribu.tautology.reason", tautologyFinding.Reason));
-    propertyBag.Add(new TestMetadataProperty("jaribu.tautology.location", tautologyFinding.Location));
   }
 
   private static TestNodeStateProperty MapStateToProperty(TestNodeInfo testNodeInfo)

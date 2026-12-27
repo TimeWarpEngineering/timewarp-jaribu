@@ -50,9 +50,9 @@ namespace TimeWarp.Jaribu;
 
 public static partial class TestRunner
 {
-  private static readonly AsyncLocal<int> TautologyDepthAsyncLocal = new();
+  private static readonly AsyncLocal<int> RunDepthAsyncLocal = new();
 
-  internal static int ActiveRunDepth => TautologyDepthAsyncLocal.Value;
+  internal static int ActiveRunDepth => RunDepthAsyncLocal.Value;
 
   private static async Task<TestRunStats> RunTestsAsyncCore(
     Type type,
@@ -66,7 +66,6 @@ public static partial class TestRunner
       return new TestRunStats(type.Name, DateTimeOffset.Now, TimeSpan.Zero, 0, 0, 0);
     }
 
-    TautologyOptions tautologyOptions = TautologyOptions.ForRun(testRunOptions.TautologyOptions, ActiveRunDepth);
     using CancellationScope cancellationScope = new(cancellationToken);
     bool classAttributeRejected = JaribuAttributeRead.TryRejectClass(
       type,
@@ -86,7 +85,7 @@ public static partial class TestRunner
     {
       JaribuDurations.EnterClass();
       enteredClass = true;
-      TautologyDepthAsyncLocal.Value++;
+      RunDepthAsyncLocal.Value++;
       countedDepth = true;
       DateTimeOffset startTime = DateTimeOffset.Now;
       Stopwatch overallStopwatch = Stopwatch.StartNew();
@@ -301,7 +300,6 @@ public static partial class TestRunner
               testRunOptions.CasePredicate,
               setupResolveHookResolveResult.MethodInfo,
               cleanUpResolveHookResolveResult.MethodInfo,
-              tautologyOptions,
               cancellationToken);
             results.AddRange(methodResults);
             if (cancellationToken.IsCancellationRequested ||
@@ -369,8 +367,7 @@ public static partial class TestRunner
         skippedCount
       )
       {
-        SignatureWarnings = [.. nearMisses.Select(nearMiss => nearMiss.Message)],
-        TautologyFindings = Findings(results)
+        SignatureWarnings = [.. nearMisses.Select(nearMiss => nearMiss.Message)]
       };
 
       await testResultSink.OnRunCompletedAsync(testRunStats, results);
@@ -381,7 +378,7 @@ public static partial class TestRunner
     {
       if (countedDepth)
       {
-        TautologyDepthAsyncLocal.Value--;
+        RunDepthAsyncLocal.Value--;
       }
 
       if (!sessionReleased)
@@ -399,19 +396,5 @@ public static partial class TestRunner
       activity?.Dispose();
       JaribuTelemetry.ExitRun();
     }
-  }
-
-  private static TautologyFinding[] Findings(List<TestNodeInfo> results)
-  {
-    List<TautologyFinding> findings = [];
-    foreach (TestNodeInfo testNodeInfo in results)
-    {
-      if (testNodeInfo.Tautology is TautologyFinding tautologyFinding)
-      {
-        findings.Add(tautologyFinding);
-      }
-    }
-
-    return [.. findings];
   }
 }

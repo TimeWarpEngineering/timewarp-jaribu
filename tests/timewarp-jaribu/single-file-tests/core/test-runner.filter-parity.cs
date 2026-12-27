@@ -29,7 +29,6 @@ public class FilterParity_Given_
   [ModuleInitializer]
   internal static void Register() => RegisterTests<FilterParity_Given_>();
 
-  [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
   public static async Task Combinations_Should_ListTheSameUidsAsTheRun()
   {
     string? previous = Environment.GetEnvironmentVariable("JARIBU_FILTER_TAG");
@@ -46,7 +45,6 @@ public class FilterParity_Given_
     }
   }
 
-  [Proves(typeof(TestRunner), nameof(TestRunner.DiscoverTestCases))]
   public static async Task ClassTagMiss_Should_SkipEveryMethodWithoutHooks()
   {
     ClassFilterParityFixture.Reset();
@@ -70,7 +68,6 @@ public class FilterParity_Given_
     discovered.ShouldBe(CompletedUids(filterParitySink));
   }
 
-  [Proves(typeof(TestRunner), nameof(TestRunner.DiscoverTestCases))]
   public static async Task MethodTagMiss_Should_SkipThatMethodAndRunTheRest()
   {
     MethodFilterParityFixture.Reset();
@@ -91,7 +88,6 @@ public class FilterParity_Given_
     discovered.ShouldBe(CompletedUids(filterParitySink));
   }
 
-  [Proves(typeof(TestRunner), nameof(TestRunner.DiscoverTestCases))]
   public static async Task EnvironmentTag_Should_StayOffInsideARunAndLoseToExplicit()
   {
     string? previous = Environment.GetEnvironmentVariable("JARIBU_FILTER_TAG");
@@ -134,7 +130,6 @@ public class FilterParity_Given_
     }
   }
 
-  [Proves(typeof(TestRunner), nameof(TestRunner.DiscoverTestCases))]
   public static async Task InheritedClassTag_Should_SkipWhenTheBaseTagMisses()
   {
     FilterParitySink matchedFilterParitySink = new();

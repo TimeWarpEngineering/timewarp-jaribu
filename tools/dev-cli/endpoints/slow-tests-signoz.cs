@@ -13,11 +13,6 @@
 
 namespace DevCli.Commands;
 
-using System.Globalization;
-using System.Text;
-using System.Text.Encodings.Web;
-using System.Text.Json;
-
 internal static class SignozSlowTests
 {
   internal const string UrlVariable = "SIGNOZ_URL";

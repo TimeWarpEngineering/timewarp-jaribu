@@ -47,7 +47,6 @@ namespace TestRunner_
     [ModuleInitializer]
     internal static void Register() => RegisterTests<Edges_Given_>();
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task MismatchedParamCount_Should_FailWithoutRunningBody()
     {
       EdgesMismatchFixture.BodyRuns = 0;
@@ -65,7 +64,6 @@ namespace TestRunner_
       testNodeInfo.Exception.ShouldBeOfType<TargetParameterCountException>();
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task MultiTagNoMatch_Should_SkipWhenUnmatched()
     {
       EdgesTagFixture.Runs = 0;
@@ -80,7 +78,6 @@ namespace TestRunner_
       edgesCollectingSink.Results.Single().Message.ShouldBe("No matching tag 'unrelated'");
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task MultiTag_Should_RunWhenAnyTagMatches()
     {
       EdgesTagFixture.Runs = 0;
@@ -93,7 +90,6 @@ namespace TestRunner_
       EdgesTagFixture.Runs.ShouldBe(1);
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task HangingTest_Should_Timeout()
     {
       EdgesCollectingSink edgesCollectingSink = new();
@@ -111,7 +107,6 @@ namespace TestRunner_
       testNodeInfo.Duration.Value.ShouldBeLessThan(TimeSpan.FromSeconds(1.5));
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task CancellationToken_Should_FailParameterCount()
     {
       EdgesCollectingSink edgesCollectingSink = new();
@@ -125,7 +120,6 @@ namespace TestRunner_
       testNodeInfo.Exception.ShouldBeOfType<TargetParameterCountException>();
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task AmbiguousSetup_Should_BeError()
     {
       EdgesAmbiguousSetupFixture.BodyRuns = 0;
@@ -142,7 +136,6 @@ namespace TestRunner_
       testNodeInfo.Exception.Message.ShouldContain(typeof(EdgesAmbiguousSetupFixture).FullName!);
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task ParameterisedSetup_Should_BeError()
     {
       EdgesSetupParameterFixture.BodyRuns = 0;
@@ -159,7 +152,6 @@ namespace TestRunner_
       testNodeInfo.Exception.Message.ShouldContain(typeof(EdgesSetupParameterFixture).FullName!);
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task SetupThrow_Should_StayFailed()
     {
       EdgesCollectingSink edgesCollectingSink = new();

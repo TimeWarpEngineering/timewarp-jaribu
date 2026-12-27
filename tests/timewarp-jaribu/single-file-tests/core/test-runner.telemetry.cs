@@ -35,7 +35,6 @@ namespace TestRunner_
     [ModuleInitializer]
     internal static void Register() => RegisterTests<Telemetry_Given_>();
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task Cases_Should_EmitClassMethodAndHookSpans()
     {
       using TelemetryCapture telemetryCapture = new();
@@ -89,7 +88,6 @@ namespace TestRunner_
       telemetryCapture.Children(skippedCapturedSpan.SpanId, JaribuTelemetry.HookSpanPrefix).ShouldBeEmpty();
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task FaultingSetupOnce_Should_MarkTheHookFailed()
     {
       using TelemetryCapture telemetryCapture = new();
@@ -105,7 +103,6 @@ namespace TestRunner_
       hookCapturedSpan.activityStatusCode.ShouldBe(ActivityStatusCode.Error);
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task TraceParent_Should_ParentTheClassSpan()
     {
       string? previousParent = Environment.GetEnvironmentVariable("TRACEPARENT");
@@ -136,7 +133,6 @@ namespace TestRunner_
       }
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task InvalidTraceParent_Should_StartARootSpan()
     {
       string? previousParent = Environment.GetEnvironmentVariable("TRACEPARENT");
@@ -159,7 +155,6 @@ namespace TestRunner_
       }
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task Cancellation_Should_MarkTheSpanCancelled()
     {
       TelemetryCancelFixture.Reset();
@@ -185,7 +180,6 @@ namespace TestRunner_
       capturedSpan.activityStatusCode.ShouldBe(ActivityStatusCode.Error);
     }
 
-    [Proves(typeof(JaribuTelemetry), nameof(JaribuTelemetry.SetSourceFile))]
     public static async Task SourceFile_Should_StickToTheCurrentJaribuSpan()
     {
       using TelemetryCapture telemetryCapture = new();

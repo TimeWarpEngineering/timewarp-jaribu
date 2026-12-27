@@ -10,9 +10,6 @@
 
 namespace TestRunner_;
 
-using System.Security.Cryptography;
-using System.Xml.Linq;
-
 public partial class RunfileCoverage_Given_
 {
   [Timeout(ProbeTimeoutMilliseconds)]
