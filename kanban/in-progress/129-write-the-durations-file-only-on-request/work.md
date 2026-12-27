@@ -5,6 +5,7 @@ Task 129, implementer walk, 2026-12-27.
 - Review oracle, round 1: general reviewer (claude, model claude-opus-5-6), effort 1, 2026-12-27
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session a4048907-b027-4bda-a096-18a0a921eb53, max-turns 80, artifacts verdict.json — 2026-12-27T09:32:18Z
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T09:35:01Z
+- Review oracle, round 2: general reviewer (claude, model claude-opus-5-6), effort 1, 2026-12-27
 
 ## Goal (implementer restatement)
 
@@ -24,7 +25,7 @@ Task 129, implementer walk, 2026-12-27.
 ## Review
 
 - Round 1: Blocked — open M1
-
+- Round 2: Done
 ## Notes
 
 The current writer test already uses SlowTestReport.Read and disposes each temporary workspace. FormatCaseArguments and OutcomeFor already contain their implementations. PlanClass drops filtered methods before recording. Both benchmark entry points already clear the OTLP endpoint. Removing the durations switch eliminates the duplicate on/off parser. The CI suite explicitly requests its output directory.
@@ -53,8 +54,8 @@ Jaribu now collects case timings for a durations file only when the outer run st
 
 ### Review
 
-- Round 1, effort 1, roster `general`, reviewed commit e29fbeba323b558573a6e873d45369afb2979c4e.
-- Counts: 0 bug, 1 suggestion open (M1), 0 nit.
-- M1: the `dev slow-tests` hint "Run tests, or pass --file." is stale, because a run without `JARIBU_DURATIONS_PATH` no longer writes a file.
-- Disposition: pending a fix pass for M1. The goal restatement matches the task, so no misread is recorded.
-- Files: `review/review-framework.md`, `review/round-1/`.
+- Two rounds, effort 1, roster `general`. Round 1 reviewed e29fbeba323b558573a6e873d45369afb2979c4e. Round 2 reviewed the fix delta at d04f4f73ce011dded5c16f08724e30a0f6b95097.
+- Final counts: 0 open, 1 suggestion fixed (M1), 0 wontfix.
+- M1: the `dev slow-tests` hint "Run tests, or pass --file." was stale, because a run without `JARIBU_DURATIONS_PATH` no longer writes a file. Commit 7a31272 fixed it with one shared message for both branches.
+- Disposition: clean. The goal restatement matches the task, so no misread is recorded.
+- Files: `review/review-framework.md`, `review/round-1/`, `review/round-2/`.
