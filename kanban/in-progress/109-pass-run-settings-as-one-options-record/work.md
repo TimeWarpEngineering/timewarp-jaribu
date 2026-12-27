@@ -2,6 +2,8 @@
 
 - Implementation by Codex on 2026-12-27 after task 108.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T04:51:21Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 71f45e5d-473b-44ac-834f-d3c61b3059f6, max-turns 120, artifacts verdict.json — 2026-12-27T04:53:21Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T05:00:35Z
 
 ## Goal (implementer restatement)
 
@@ -13,6 +15,10 @@
 - **Fix:** one `TestRunOptions` record with a single include list and a single exclude list. Resolve it once at the outermost entry point and pass the resolved `TagSelection` down. Breaking the named arguments is allowed. The callers found are ganda (`filterTag`, `allowEmpty`), nuru (`allowEmpty`), and this repository.
 - Check that each place still looks as described before changing it. The review read snapshot b64f65aa9.
 - Change only what this card names. Stop before a release.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3
 
 ## Notes
 
@@ -53,3 +59,20 @@ Discovery, sink runs and terminal runs now accept `TestRunOptions`. Each runner 
 - `tests/timewarp-jaribu/single-file-tests/core/test-runner.silent-no-ops.filters.cs` has no `#if !JARIBU_MULTI` guard. CI runs it through its host.
 - A shell expansion while recording results started a duplicate focused run. I stopped it and used the completed run above.
 - `ganda repo audit --fix` passed after condensing the README examples to fit the line cap. 50 passed, 0 failed. The written-paths warning covers three unmatched patterns in the existing .editorconfig (_Imports.cs, *.g.cs and **/bench-probe.g.cs).
+
+#### Round 1 fixes
+
+- M1 and M3. Both messages name TestRunOptions.AllowEmpty via nameof. The design notes now describe the options properties and the single tag selection shared by all classes and the grand total.
+- Smoke with the adapter and terminal runfiles below (M2). Expect the CLI tag filters to select the requested nodes, the empty class to suggest --allow-empty, and both empty-run messages to name TestRunOptions.AllowEmpty.
+- `./bin/dev build` passed after combining two assertions to stay within the TWA0038 file limit.
+- `./bin/dev test tests/timewarp-jaribu/single-file-tests/mtp/mtp-tag-filter.cs tests/timewarp-jaribu/single-file-tests/mtp/mtp-node-identity.cs tests/timewarp-jaribu/single-file-tests/output/test-runner.diagnostic-terminal.cs` passed all three files in sequence.
+- `tests/timewarp-jaribu/single-file-tests/mtp/mtp-tag-filter.cs` passed (52.5s)
+- `tests/timewarp-jaribu/single-file-tests/mtp/mtp-node-identity.cs` passed (214.6s)
+- `tests/timewarp-jaribu/single-file-tests/output/test-runner.diagnostic-terminal.cs` passed (10.0s)
+- `ganda repo audit --fix` passed 50 checks with no failures and the existing written-paths warning for three unmatched paths.
+
+### Review
+
+- Round 1 (effort 2, roster `general`) reviewed 28e24dc. Open: M1 bug, M2 suggestion, M3 nit. Disposition is pending the fix pass.
+- The goal restatement matches the task. No misread.
+- Files: `review/review-framework.md` and `review/round-1/`.
