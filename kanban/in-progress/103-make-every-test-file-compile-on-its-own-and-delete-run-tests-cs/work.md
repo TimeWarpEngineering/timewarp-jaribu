@@ -2,6 +2,7 @@
 
 - Implementation: Codex, task 103 (2026-12-27)
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T02:19:35Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session ceb04881-fbb6-4935-ac2f-8a8156d711e4, max-turns 80, artifacts verdict.json — 2026-12-27T02:22:08Z
 
 ## Goal (implementer restatement)
 
@@ -17,6 +18,10 @@ Make every test file compile on its own, and delete `run-tests.cs`
 
 - Check that each place still looks as described before changing it. The review read snapshot b64f65aa9.
 - Change only what this card names. Stop before a release.
+
+## Review
+
+- Round 1: Blocked — open M1
 
 ## Notes
 
@@ -37,3 +42,10 @@ Standalone tests now share the four MTP opt-outs so each runfile keeps its own e
 - `mtp-review-cleanups.cs` passed 10 of 10.
 - `test-runner.tautology.cs` passed 22 of 22.
 - `ganda repo audit --fix` passed 49 checks with 0 failures and 2 notices (live task 102 and three unmatched written paths).
+
+### Review
+
+- Round 1, effort 1, roster `general`, on commit 0e24930. Framework: `review/review-framework.md`. Round files: `review/round-1/`.
+- Open: 1 suggestion (M1, new CS2002 duplicate-source warning in the CI runner). Fixed: 0. Wontfix: 0.
+- Disposition: pending a fix pass for M1.
+- The goal restatement matches the task. No misread.
