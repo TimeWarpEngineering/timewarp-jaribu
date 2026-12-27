@@ -2,6 +2,7 @@
 
 - Implementation by Codex in the task 136 claim, 2026-12-27.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T10:48:27Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 7ee42ca9-308e-4faf-8de5-80bc0db99f8c, max-turns 80, artifacts verdict.json — 2026-12-27T10:50:25Z
 
 ## Goal (implementer restatement)
 
@@ -12,6 +13,10 @@
 - Report both shapes as near-misses, which `strictSignatures` already turns into errors.
 - Check that each place still looks as described before changing it.
 - Change only what this card names. Stop before a release.
+
+## Review
+
+- Round 1: Blocked — open M1, M2
 
 ## Notes
 
@@ -27,3 +32,7 @@ Jaribu now warns when a base class declares tests that do not run on the selecte
 - Smoke with `./bin/dev test tests/timewarp-jaribu/single-file-tests/core/test-runner.silent-no-ops.cs`. All 19 tests passed.
 - Expect one passing derived test and two warnings by default, two error nodes in strict mode, and no warning for a cleanup paired with inherited setup.
 - `ganda repo audit --fix` passed with 50 checks, zero failures and one advisory about three unmatched .editorconfig patterns.
+
+### Review
+
+- Round 1 (effort 1, roster: general) at 407bead: 0 bugs, 2 suggestions open (M1, M2), 1 nit wontfix (M3, constructed trigger). Runner behavior matches the task; the restatement is not a misread. Disposition pending a fix pass for the stale Design regions and docs. Files: `review/review-framework.md`, `review/round-1/`.
