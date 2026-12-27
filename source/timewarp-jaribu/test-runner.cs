@@ -37,16 +37,9 @@ namespace TimeWarp.Jaribu;
 //
 // Session-scoped fixtures (RegisterSessionFixture / SessionFixture.GetAsync):
 //   Explicit registration (ModuleInitializer). Lazy create on first GetAsync within an
-//   active session. Dispose starts in reverse creation order when host depth and
-//   run leases are both zero.
-//     MTP CreateTestSessionAsync → BeginTestSession; Close → EndTestSessionAsync(epoch)
-//     RunAllTests → begin/end wrap (inner RunTestsAsync does not take a lease)
-//     Lone RunTestsAsync → one run lease when no host session is active.
-//       Overlapping lone runs each take a lease; the last end disposes.
-//   EndTestSessionAsync() throws when no host session is active.
-//   EndTestSessionAsync(epoch) returns when Clear has moved past that epoch.
-//   ClearRegisteredSessionFixtures zeroes depth and drops registrations. It does
-//   not dispose, and it throws while an instance is live.
+//   active session. RunAllTests and MTP share one session across classes.
+//   Each run holds a reference. Independent standalone calls get separate
+//   sessions. The final release disposes in reverse creation order.
 //   Authors must NOT dispose session fixtures in CleanUpOnce.
 //
 // Outcomes:
@@ -68,7 +61,7 @@ namespace TimeWarp.Jaribu;
 // becomes Error, or Timeout when CleanUp itself times out. The message is prefixed
 // with CleanUp.
 //
-// ownsSession teardown catches EndSessionAsync. The dispose failure is a synthetic
+// TryEndOwnedSessionAsync catches failures from ReleaseAsync. The dispose failure is a synthetic
 // failed node from the same helper as class-hook failures, with the message
 // "Session fixture dispose failed: …". RunTests<T> maps Success to exit code 1.
 // When the class run already threw, the dispose exception is written to the

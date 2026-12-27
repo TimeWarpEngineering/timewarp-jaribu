@@ -33,20 +33,14 @@ public class JaribuRunnerBench
   [Benchmark]
   public async Task Fixtures()
   {
-    long epoch = TestRunner.BeginTestSession();
-    try
+    TestSession testSession = TestRunner.BeginTestSession();
+    await using System.Runtime.CompilerServices.ConfiguredAsyncDisposable configuredAsyncDisposable = testSession.ConfigureAwait(false);
+    Assembly assembly = typeof(StartupTests).Assembly;
+    for (int index = 0; index < 100; index++)
     {
-      Assembly assembly = typeof(StartupTests).Assembly;
-      for (int index = 0; index < 100; index++)
-      {
-        string name = "Jaribu.Benchmarks.FixtureClass" + index.ToString("000", CultureInfo.InvariantCulture);
-        Type? type = assembly.GetType(name, throwOnError: true);
-        await RunAsync(type!, 10).ConfigureAwait(false);
-      }
-    }
-    finally
-    {
-      await TestRunner.EndTestSessionAsync(epoch).ConfigureAwait(false);
+      string name = "Jaribu.Benchmarks.FixtureClass" + index.ToString("000", CultureInfo.InvariantCulture);
+      Type? type = assembly.GetType(name, throwOnError: true);
+      await RunAsync(type!, 10).ConfigureAwait(false);
     }
   }
 

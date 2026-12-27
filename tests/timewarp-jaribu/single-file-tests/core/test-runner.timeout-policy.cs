@@ -24,7 +24,12 @@ namespace TestRunner_
   public class TimeoutPolicy_Given_
   {
     [ModuleInitializer]
-    internal static void Register() => RegisterTests<TimeoutPolicy_Given_>();
+    internal static void Register()
+    {
+      RegisterTests<TimeoutPolicy_Given_>();
+      RegisterSessionFixture<RetryAfterTimeoutFixture>();
+      RegisterSessionFixture<CreateHangFixture>();
+    }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.DefaultHookTimeout))]
     public static async Task Attribute_Should_RejectNonPositiveMilliseconds()
@@ -277,12 +282,10 @@ namespace TestRunner_
     public static async Task CreateTimeout_Should_LetTheNextClassRetry()
     {
       RetryAfterTimeoutFixture.Reset();
-      TestRunner.ClearRegisteredSessionFixtures();
-      TestRunner.RegisterSessionFixture<RetryAfterTimeoutFixture>();
       using ClockScope clockScope = new();
       try
       {
-        TestRunner.BeginTestSession();
+        await using TestSession testSession = TestRunner.BeginTestSession();
         TimeoutPolicyCollectingSink timeoutPolicyCollectingSink = new();
         Task<TestRunStats> firstRun = TestRunner.RunTestsAsync<TimesOutCreateFixture>(timeoutPolicyCollectingSink);
         await WaitForTimerAsync(clockScope.RecordingTimeProvider);
@@ -299,15 +302,6 @@ namespace TestRunner_
       finally
       {
         RetryAfterTimeoutFixture.TaskCompletionSource.TrySetResult();
-        try
-        {
-          await TestRunner.EndTestSessionAsync();
-        }
-        catch (InvalidOperationException)
-        {
-        }
-
-        TestRunner.ClearRegisteredSessionFixtures();
       }
     }
 
@@ -315,8 +309,6 @@ namespace TestRunner_
     public static async Task CreateAsync_Should_TimeoutAndDisposeTheLateInstance()
     {
       CreateHangFixture.Reset();
-      TestRunner.ClearRegisteredSessionFixtures();
-      TestRunner.RegisterSessionFixture<CreateHangFixture>();
       using ClockScope clockScope = new();
       try
       {
@@ -338,15 +330,6 @@ namespace TestRunner_
       finally
       {
         CreateHangFixture.GateTaskCompletionSource.TrySetResult();
-        try
-        {
-          await TestRunner.EndTestSessionAsync();
-        }
-        catch (InvalidOperationException)
-        {
-        }
-
-        TestRunner.ClearRegisteredSessionFixtures();
       }
     }
 

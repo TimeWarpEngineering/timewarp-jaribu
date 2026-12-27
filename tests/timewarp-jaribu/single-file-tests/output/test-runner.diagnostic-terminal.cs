@@ -13,9 +13,7 @@
 // - Method = Given condition + Should + Result
 //
 // Each test swaps RegisteredTestClasses and restores it, matching the other
-// multi-class meta-tests. The dispose case uses ClearRegisteredSessionFixtures,
-// the meta-test escape hatch, so RunAllTests owns the outermost session and the
-// dispose line is written on the supplied terminal.
+// multi-class meta-tests. RunAllTests creates its own session.
 #endregion
 
 #if !JARIBU_MULTI
@@ -30,7 +28,11 @@ namespace TestRunner_
   public class DiagnosticTerminal_Given_
   {
     [ModuleInitializer]
-    internal static void Register() => RegisterTests<DiagnosticTerminal_Given_>();
+    internal static void Register()
+    {
+      RegisterTests<DiagnosticTerminal_Given_>();
+      RegisterSessionFixture<DiagnosticDisposeFixture>();
+    }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RunAllTests))]
     public static async Task TwoClasses_Should_WriteGrandTotalToSuppliedTerminal()
@@ -91,22 +93,13 @@ namespace TestRunner_
     {
       await RunnerTestHelper.WithIsolatedRegistryAsync(async () =>
       {
-        ClearRegisteredSessionFixtures();
-        RegisterSessionFixture<DiagnosticDisposeFixture>();
         RegisterTests<DiagnosticUsesDisposeFixture>();
-        try
-        {
-          using TestTerminal testTerminal = new();
-          int exitCode = await RunAllTests(new TestRunOptions { Terminal = testTerminal });
+        using TestTerminal testTerminal = new();
+        int exitCode = await RunAllTests(new TestRunOptions { Terminal = testTerminal });
 
-          exitCode.ShouldBe(1);
-          testTerminal.Output.ShouldContain("Session fixture dispose failed");
-          testTerminal.Output.ShouldContain("dispose boom");
-        }
-        finally
-        {
-          ClearRegisteredSessionFixtures();
-        }
+        exitCode.ShouldBe(1);
+        testTerminal.Output.ShouldContain("Session fixture dispose failed");
+        testTerminal.Output.ShouldContain("dispose boom");
       });
     }
 

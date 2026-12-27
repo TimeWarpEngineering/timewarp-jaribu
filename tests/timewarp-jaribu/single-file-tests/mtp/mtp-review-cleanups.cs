@@ -149,7 +149,7 @@ namespace Mtp_
     {
       RecordingBus recordingBus = new();
       CompletionNotifier completionNotifier = new();
-      JaribuTestFramework jaribuTestFramework = new(new JaribuExtension(), new UnusedServices());
+      await using JaribuTestFramework jaribuTestFramework = new(new JaribuExtension(), new UnusedServices());
 
       await jaribuTestFramework.ExecuteRequestAsync(UnsupportedContext(recordingBus, completionNotifier));
 
@@ -163,7 +163,7 @@ namespace Mtp_
     public static async Task UnsupportedRequest_Should_AggregateAFailedPublishWithTheOriginal()
     {
       CompletionNotifier completionNotifier = new();
-      JaribuTestFramework jaribuTestFramework = new(new JaribuExtension(), new UnusedServices());
+      await using JaribuTestFramework jaribuTestFramework = new(new JaribuExtension(), new UnusedServices());
       InvalidOperationException invalidOperationException = new("publish failed");
 
       AggregateException aggregateException = await Should.ThrowAsync<AggregateException>(

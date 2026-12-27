@@ -9,9 +9,8 @@ public partial class SessionFixture_Given_
   [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
   public static async Task SingleClass_Should_CreateOnceAndDispose()
   {
+    using IDisposable disposable = TestSession.Enter(null);
     CountingSessionFixture.Reset();
-    TestRunner.ClearRegisteredSessionFixtures();
-    TestRunner.RegisterSessionFixture<CountingSessionFixture>();
     try
     {
       SessionFixtureCollectingSink sessionFixtureCollectingSink = new();
@@ -25,7 +24,6 @@ public partial class SessionFixture_Given_
     }
     finally
     {
-      TestRunner.ClearRegisteredSessionFixtures();
       CountingSessionFixture.Reset();
     }
   }
@@ -34,14 +32,12 @@ public partial class SessionFixture_Given_
   public static async Task MultiClassSharedSession_Should_CreateOnce()
   {
     CountingSessionFixture.Reset();
-    TestRunner.ClearRegisteredSessionFixtures();
-    TestRunner.RegisterSessionFixture<CountingSessionFixture>();
     try
     {
       SessionFixtureCollectingSink sinkASessionFixtureCollectingSink = new();
       SessionFixtureCollectingSink sinkBSessionFixtureCollectingSink = new();
 
-      TestRunner.BeginTestSession();
+      await using TestSession testSession = TestRunner.BeginTestSession();
       try
       {
         TestRunStats statsATestRunStats = await TestRunner.RunTestsAsync<UsesSessionFixtureA>(sinkASessionFixtureCollectingSink);
@@ -53,7 +49,7 @@ public partial class SessionFixture_Given_
       }
       finally
       {
-        await TestRunner.EndTestSessionAsync();
+        await TestRunner.EndTestSessionAsync(testSession);
       }
 
       CountingSessionFixture.CreateCount.ShouldBe(1);
@@ -62,7 +58,6 @@ public partial class SessionFixture_Given_
     }
     finally
     {
-      TestRunner.ClearRegisteredSessionFixtures();
       CountingSessionFixture.Reset();
     }
   }
@@ -70,9 +65,8 @@ public partial class SessionFixture_Given_
   [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
   public static async Task SeparateRunTestsAsync_Should_CreatePerCall()
   {
+    using IDisposable disposable = TestSession.Enter(null);
     CountingSessionFixture.Reset();
-    TestRunner.ClearRegisteredSessionFixtures();
-    TestRunner.RegisterSessionFixture<CountingSessionFixture>();
     try
     {
       SessionFixtureCollectingSink sink1SessionFixtureCollectingSink = new();
@@ -88,7 +82,6 @@ public partial class SessionFixture_Given_
     }
     finally
     {
-      TestRunner.ClearRegisteredSessionFixtures();
       CountingSessionFixture.Reset();
     }
   }
@@ -96,9 +89,8 @@ public partial class SessionFixture_Given_
   [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
   public static async Task NeverGetAsync_Should_NotCreate()
   {
+    using IDisposable disposable = TestSession.Enter(null);
     CountingSessionFixture.Reset();
-    TestRunner.ClearRegisteredSessionFixtures();
-    TestRunner.RegisterSessionFixture<CountingSessionFixture>();
     try
     {
       SessionFixtureCollectingSink sessionFixtureCollectingSink = new();
@@ -111,7 +103,6 @@ public partial class SessionFixture_Given_
     }
     finally
     {
-      TestRunner.ClearRegisteredSessionFixtures();
       CountingSessionFixture.Reset();
     }
   }
@@ -119,10 +110,9 @@ public partial class SessionFixture_Given_
   [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
   public static async Task AllSkip_Should_NotCreate()
   {
+    using IDisposable disposable = TestSession.Enter(null);
     CountingSessionFixture.Reset();
     AllSkipSessionFixtureUser.SetupOnceCount = 0;
-    TestRunner.ClearRegisteredSessionFixtures();
-    TestRunner.RegisterSessionFixture<CountingSessionFixture>();
     try
     {
       SessionFixtureCollectingSink sessionFixtureCollectingSink = new();
@@ -136,7 +126,6 @@ public partial class SessionFixture_Given_
     }
     finally
     {
-      TestRunner.ClearRegisteredSessionFixtures();
       CountingSessionFixture.Reset();
       AllSkipSessionFixtureUser.SetupOnceCount = 0;
     }
@@ -145,11 +134,9 @@ public partial class SessionFixture_Given_
   [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
   public static async Task SecondType_Should_BeIndependent()
   {
+    using IDisposable disposable = TestSession.Enter(null);
     CountingSessionFixture.Reset();
     OtherSessionFixture.Reset();
-    TestRunner.ClearRegisteredSessionFixtures();
-    TestRunner.RegisterSessionFixture<CountingSessionFixture>();
-    TestRunner.RegisterSessionFixture<OtherSessionFixture>();
     try
     {
       SessionFixtureCollectingSink sessionFixtureCollectingSink = new();
@@ -163,7 +150,6 @@ public partial class SessionFixture_Given_
     }
     finally
     {
-      TestRunner.ClearRegisteredSessionFixtures();
       CountingSessionFixture.Reset();
       OtherSessionFixture.Reset();
     }

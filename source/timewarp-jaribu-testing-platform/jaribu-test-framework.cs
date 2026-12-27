@@ -21,11 +21,8 @@ namespace TimeWarp.Jaribu.TestingPlatform;
 // context.CancellationToken is passed into the class run and into session
 // close. A fired token stops the class loop. Cooperative cancellation is not
 // republished as an Error node.
-// CreateTestSessionAsync keeps the clear epoch BeginTestSession returns.
-// CloseTestSessionAsync ends that epoch. A clear since the begin makes the
-// close return without a session failure. A close with no stored epoch uses
-// the parameterless end, which throws when no host session is active.
-// The outermost close clears MethodSourceLocation caches after that attempt,
+// Each request enters the session created by this framework instance.
+// Each close clears MethodSourceLocation caches after releasing the session,
 // including when dispose fails, so a long-lived host drops PDB maps.
 // The adapter passes the raw --filter-tag argument, or null when that option
 // is unset, into DiscoverTestCases and RunTestsAsync as IncludeTags. --exclude-tag
@@ -71,12 +68,11 @@ namespace TimeWarp.Jaribu.TestingPlatform;
 // GetOutputDevice returns a proxy. The pipe host sits on OriginalOutputDevice.
 #endregion
 
-internal sealed class JaribuTestFramework : ITestFramework, IDataProducer, IOutputDeviceDataProducer
+internal sealed class JaribuTestFramework : ITestFramework, IDataProducer, IOutputDeviceDataProducer, IAsyncDisposable
 {
   private readonly IExtension Extension;
   private readonly IServiceProvider ServiceProvider;
-  private readonly Lock Lock = new();
-  private readonly Stack<long> SessionClearEpochs = new();
+  private TestSession? TestSession;
 
   public JaribuTestFramework
   (
@@ -98,6 +94,8 @@ internal sealed class JaribuTestFramework : ITestFramework, IDataProducer, IOutp
     typeof(TestNodeUpdateMessage)
   ];
 
+  public ValueTask DisposeAsync() => TestSession?.DisposeAsync() ?? ValueTask.CompletedTask;
+
   public Task<bool> IsEnabledAsync() => Extension.IsEnabledAsync();
 
   public Task<CreateTestSessionResult> CreateTestSessionAsync(CreateTestSessionContext context)
@@ -111,36 +109,18 @@ internal sealed class JaribuTestFramework : ITestFramework, IDataProducer, IOutp
       });
     }
 
-    long clearEpoch = TestRunner.BeginTestSession();
-    lock (Lock)
-    {
-      SessionClearEpochs.Push(clearEpoch);
-    }
+    TestSession = new TestSession();
 
     return Task.FromResult(new CreateTestSessionResult { IsSuccess = true });
   }
 
   public async Task<CloseTestSessionResult> CloseTestSessionAsync(CloseTestSessionContext context)
   {
-    bool clearLocations = false;
     try
     {
-      long? clearEpoch;
-      lock (Lock)
+      if (TestSession is not null)
       {
-        clearEpoch = SessionClearEpochs.Count == 0
-          ? null
-          : SessionClearEpochs.Pop();
-        clearLocations = SessionClearEpochs.Count == 0;
-      }
-
-      if (clearEpoch is long epoch)
-      {
-        await TestRunner.EndTestSessionAsync(epoch, context.CancellationToken).ConfigureAwait(false);
-      }
-      else
-      {
-        await TestRunner.EndTestSessionAsync(context.CancellationToken).ConfigureAwait(false);
+        await TestRunner.EndTestSessionAsync(TestSession, context.CancellationToken).ConfigureAwait(false);
       }
 
       if (context.CancellationToken.IsCancellationRequested)
@@ -174,10 +154,8 @@ internal sealed class JaribuTestFramework : ITestFramework, IDataProducer, IOutp
     }
     finally
     {
-      if (clearLocations)
-      {
-        MethodSourceLocation.Clear();
-      }
+      TestSession = null;
+      MethodSourceLocation.Clear();
     }
   }
 
@@ -186,6 +164,7 @@ internal sealed class JaribuTestFramework : ITestFramework, IDataProducer, IOutp
     IDisposable? disposable = null;
     try
     {
+      using IDisposable sessionDisposable = TestSession.Enter(TestSession);
       bool isDiscovery;
       ITestExecutionFilter testExecutionFilter;
       switch (context.Request)
