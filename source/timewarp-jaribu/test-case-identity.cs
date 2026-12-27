@@ -5,8 +5,8 @@ namespace TimeWarp.Jaribu;
 #endregion
 
 #region Design
-// The ordinal is the metadata-table order of [Input]. The C# compiler writes
-// that table in source order. A method with no [Input] keeps {Type.FullName}.{Method}.
+// Reflection currently returns [Input] rows in source order. InputOrder_Should_FollowSourceOrder
+// guards that assumption. A method with no [Input] keeps {Type.FullName}.{Method}.
 // Each row is {Type.FullName}.{Method}[ordinal]. When discovery finds another
 // test method of the same name, both uids append the parameter type list.
 // Overloaded names are computed once per type: MethodUid and the display name
@@ -90,7 +90,7 @@ public static class TestCaseIdentity
     ArgumentNullException.ThrowIfNull(testClass);
     ArgumentNullException.ThrowIfNull(method);
 
-    InputAttribute[] inputs = InputRowOrder.Ordered(method);
+    InputAttribute[] inputs = TestRunner.GetMethodMetadata(method).Inputs();
     if (inputs.Length == 0)
     {
       return [MethodCase(testClass, method)];

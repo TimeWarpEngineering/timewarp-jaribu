@@ -56,9 +56,6 @@
     "source/timewarp-jaribu-testing-platform/mtp-tree-filter.cs": {
       "TPEXP": 1
     },
-    "source/timewarp-jaribu/input-row-order.cs": {
-      "IL3000": 1
-    },
     "source/timewarp-jaribu/terminal-sink.cs": {
       "CA1849": 5
     },

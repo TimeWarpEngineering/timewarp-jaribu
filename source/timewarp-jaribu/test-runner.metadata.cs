@@ -10,7 +10,6 @@ namespace TimeWarp.Jaribu;
 // DefaultHookTimeout is applied when the timeout is read, not when it is cached,
 // because a host can change that default between runs.
 // Method attributes are keyed by MethodInfo. Inherited methods keep one entry.
-// Input row order stays in InputRowOrder, which already caches per method.
 // An exception that is not an attribute rejection is not cached.
 #endregion
 
@@ -63,19 +62,6 @@ public static partial class TestRunner
     {
       errorException = exception;
       return [];
-    }
-  }
-
-  private static Exception? ReadInputAttributes(MethodInfo methodInfo)
-  {
-    try
-    {
-      _ = InputRowOrder.Ordered(methodInfo);
-      return null;
-    }
-    catch (Exception exception) when (exception is ArgumentException or CustomAttributeFormatException)
-    {
-      return exception;
     }
   }
 
@@ -178,6 +164,7 @@ public static partial class TestRunner
       Exception? skipErrorException,
       string[] tags,
       Exception? tagErrorException,
+      InputAttribute[] inputs,
       Exception? inputErrorException,
       TimeoutAttribute? timeoutAttribute,
       Exception? timeoutErrorException,
@@ -190,6 +177,7 @@ public static partial class TestRunner
       SkipErrorException = skipErrorException;
       TagValues = tags;
       TagErrorException = tagErrorException;
+      InputValues = inputs;
       InputErrorException = inputErrorException;
       TimeoutValueTimeoutAttribute = timeoutAttribute;
       TimeoutErrorException = timeoutErrorException;
@@ -203,6 +191,7 @@ public static partial class TestRunner
     private Exception? SkipErrorException { get; }
     private string[] TagValues { get; }
     private Exception? TagErrorException { get; }
+    private InputAttribute[] InputValues { get; }
     private Exception? InputErrorException { get; }
     private TimeoutAttribute? TimeoutValueTimeoutAttribute { get; }
     private Exception? TimeoutErrorException { get; }
@@ -233,6 +222,12 @@ public static partial class TestRunner
     {
       Rethrow(TagErrorException);
       return TagValues;
+    }
+
+    public InputAttribute[] Inputs()
+    {
+      Rethrow(InputErrorException);
+      return InputValues;
     }
 
     public ProvesAttribute[] Proves()
@@ -299,7 +294,10 @@ public static partial class TestRunner
         out SkipAttribute? skipAttribute,
         out Exception? skipErrorException);
       string[] tags = ReadTags(methodInfo, out Exception? tagErrorException);
-      Exception? inputErrorException = ReadInputAttributes(methodInfo);
+      ReadAttribute(
+        () => methodInfo.GetCustomAttributes<InputAttribute>().ToArray(),
+        out InputAttribute[]? inputs,
+        out Exception? inputErrorException);
       ReadAttribute(
         () => methodInfo.GetCustomAttribute<TimeoutAttribute>(inherit: false),
         out TimeoutAttribute? timeoutAttribute,
@@ -314,6 +312,7 @@ public static partial class TestRunner
         skipErrorException,
         tags,
         tagErrorException,
+        inputs ?? [],
         inputErrorException,
         timeoutAttribute,
         timeoutErrorException,
