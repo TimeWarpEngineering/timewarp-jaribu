@@ -2,6 +2,7 @@
 
 - Implementation: 01a2b65c-f748-7b70-8e7e-005fd9fff2d8 (2026-12-27)
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T07:31:21Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 9d5f0723-e7e1-492f-a1fd-5da1cc97550f, max-turns 80, artifacts verdict.json — 2026-12-27T07:33:21Z
 
 ## Goal (implementer restatement)
 
@@ -15,6 +16,10 @@ Correct the documents that no open question affects.
 - Combine the releasing guide edits with open task 088.
 - Check that each place still looks as described before changing it. The review read snapshot b64f65aa9.
 - Change only what this card names. Stop before a release.
+
+## Review
+
+- Round 1: Blocked — open M1, M2
 
 ## Notes
 
