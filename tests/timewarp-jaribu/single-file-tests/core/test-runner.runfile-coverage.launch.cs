@@ -97,7 +97,6 @@ public partial class RunfileCoverage_Given_
 
         File.Exists(built).ShouldBeTrue(commandOutput.Combined);
         FakeToolPath = built;
-        FakeDotnetDirectory = LinkFakeDotnet(built);
         return built;
       }
       finally
