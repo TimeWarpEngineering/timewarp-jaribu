@@ -6,7 +6,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-runner-tests-08:** Add `RegisterTests(Type)` and one shared collecting sink.
+- [x] **RR-runner-tests-08:** Add `RegisterTests(Type)` and one shared collecting sink.
 
 ## What to do
 

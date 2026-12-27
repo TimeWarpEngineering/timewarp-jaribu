@@ -1,5 +1,6 @@
 #!/usr/bin/env -S dotnet --
 #:project $(SourceDirectory)timewarp-jaribu/timewarp-jaribu.csproj
+#:include ../test-runner.helpers.cs
 #:include test-runner.cancellation.fixtures.cs
 
 #region Purpose
@@ -30,8 +31,6 @@ return await RunAllTests();
 
 namespace TestRunner_
 {
-  using System.Reflection;
-
   [TestTag("Jaribu")]
   public class Cancellation_Given_
   {
@@ -41,12 +40,12 @@ namespace TestRunner_
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task MidRun_Should_CancelTheCurrentTestAndSkipTheRest()
     {
-      CancellationCollectingSink cancellationCollectingSink = new();
+      RunnerCollectingSink runnerCollectingSink = new();
       (CancellationTokenSource cancellationTokenSource, TaskCompletionSource taskCompletionSource) = Hold.Reset();
       try
       {
         Task<TestRunStats> run = TestRunner.RunTestsAsync<HoldPairFixture>(
-          cancellationCollectingSink,
+          runnerCollectingSink,
           cancellationToken: cancellationTokenSource.Token);
         TestRunStats testRunStats = await run.WaitAsync(TimeSpan.FromSeconds(5));
 
@@ -54,7 +53,7 @@ namespace TestRunner_
         testRunStats.FailedCount.ShouldBe(1);
         HoldPairFixture.Entered.ShouldBe(1);
         HoldPairFixture.Finished.ShouldBe(0);
-        TestNodeInfo testNodeInfo = cancellationCollectingSink.Results.Single();
+        TestNodeInfo testNodeInfo = runnerCollectingSink.Results.Single();
         testNodeInfo.State.ShouldBe(TestNodeState.Cancelled);
         testNodeInfo.Exception.ShouldBeOfType<OperationCanceledException>();
         testNodeInfo.Message.ShouldBe("Cancelled");
@@ -103,16 +102,16 @@ namespace TestRunner_
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task Timeout_Should_StayTimeoutWhenTheTokenIsNotCancelled()
     {
-      CancellationCollectingSink cancellationCollectingSink = new();
+      RunnerCollectingSink runnerCollectingSink = new();
       TaskCompletionSource taskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
       TimeoutHoldFixture.TaskCompletionSource = taskCompletionSource;
       try
       {
-        Task<TestRunStats> run = TestRunner.RunTestsAsync<TimeoutHoldFixture>(cancellationCollectingSink);
+        Task<TestRunStats> run = TestRunner.RunTestsAsync<TimeoutHoldFixture>(runnerCollectingSink);
         TestRunStats testRunStats = await run.WaitAsync(TimeSpan.FromSeconds(5));
 
         testRunStats.Success.ShouldBeFalse();
-        cancellationCollectingSink.Results.Single().State.ShouldBe(TestNodeState.Timeout);
+        runnerCollectingSink.Results.Single().State.ShouldBe(TestNodeState.Timeout);
       }
       finally
       {
@@ -123,7 +122,7 @@ namespace TestRunner_
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task Cancel_Should_WinOverTimeout()
     {
-      CancellationCollectingSink cancellationCollectingSink = new();
+      RunnerCollectingSink runnerCollectingSink = new();
       (CancellationTokenSource cancellationTokenSource, TaskCompletionSource taskCompletionSource) = Hold.Reset();
       CancelBeatsTimeoutFixture.CancellationTokenSource = cancellationTokenSource;
       CancelBeatsTimeoutFixture.TaskCompletionSource = taskCompletionSource;
@@ -131,12 +130,12 @@ namespace TestRunner_
       try
       {
         Task<TestRunStats> run = TestRunner.RunTestsAsync<CancelBeatsTimeoutFixture>(
-          cancellationCollectingSink,
+          runnerCollectingSink,
           cancellationToken: cancellationTokenSource.Token);
         TestRunStats testRunStats = await run.WaitAsync(TimeSpan.FromSeconds(5));
 
         testRunStats.Success.ShouldBeFalse();
-        cancellationCollectingSink.Results.Single().State.ShouldBe(TestNodeState.Cancelled);
+        runnerCollectingSink.Results.Single().State.ShouldBe(TestNodeState.Cancelled);
         CancelBeatsTimeoutFixture.Entered.ShouldBe(1);
       }
       finally
@@ -149,18 +148,18 @@ namespace TestRunner_
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task Setup_Should_StopBeforeTheBody()
     {
-      CancellationCollectingSink cancellationCollectingSink = new();
+      RunnerCollectingSink runnerCollectingSink = new();
       (CancellationTokenSource cancellationTokenSource, TaskCompletionSource taskCompletionSource) = Hold.Reset();
       SetupHoldFixture.Bind(cancellationTokenSource, taskCompletionSource);
       try
       {
         Task<TestRunStats> run = TestRunner.RunTestsAsync<SetupHoldFixture>(
-          cancellationCollectingSink,
+          runnerCollectingSink,
           cancellationToken: cancellationTokenSource.Token);
         TestRunStats testRunStats = await run.WaitAsync(TimeSpan.FromSeconds(5));
 
         testRunStats.Success.ShouldBeFalse();
-        cancellationCollectingSink.Results.Single().State.ShouldBe(TestNodeState.Cancelled);
+        runnerCollectingSink.Results.Single().State.ShouldBe(TestNodeState.Cancelled);
         SetupHoldFixture.Body.ShouldBe(0);
         SetupHoldFixture.SetupFinished.ShouldBe(0);
         SetupHoldFixture.CleanUpEntered.ShouldBe(0);
@@ -175,19 +174,19 @@ namespace TestRunner_
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task SetupOnce_Should_SkipBodiesAndStillCleanUpOnce()
     {
-      CancellationCollectingSink cancellationCollectingSink = new();
+      RunnerCollectingSink runnerCollectingSink = new();
       (CancellationTokenSource cancellationTokenSource, TaskCompletionSource taskCompletionSource) = Hold.Reset();
       SetupOnceHoldFixture.Bind(cancellationTokenSource, taskCompletionSource);
       try
       {
         Task<TestRunStats> run = TestRunner.RunTestsAsync<SetupOnceHoldFixture>(
-          cancellationCollectingSink,
+          runnerCollectingSink,
           cancellationToken: cancellationTokenSource.Token);
         TestRunStats testRunStats = await run.WaitAsync(TimeSpan.FromSeconds(5));
 
         testRunStats.Success.ShouldBeFalse();
         testRunStats.FailedCount.ShouldBe(1);
-        cancellationCollectingSink.Results.Single().State.ShouldBe(TestNodeState.Cancelled);
+        runnerCollectingSink.Results.Single().State.ShouldBe(TestNodeState.Cancelled);
         SetupOnceHoldFixture.Body.ShouldBe(0);
         SetupOnceHoldFixture.CleanUpOnceEntered.ShouldBe(1);
       }
@@ -203,18 +202,18 @@ namespace TestRunner_
     [Input(true)]
     public static async Task CleanUp_Should_CancelAPassingOrSkippedBody(bool skip)
     {
-      CancellationCollectingSink cancellationCollectingSink = new();
+      RunnerCollectingSink runnerCollectingSink = new();
       (CancellationTokenSource cancellationTokenSource, TaskCompletionSource taskCompletionSource) = Hold.Reset();
       CleanUpHoldFixture.Bind(cancellationTokenSource, taskCompletionSource, skip);
       try
       {
         Task<TestRunStats> run = TestRunner.RunTestsAsync<CleanUpHoldFixture>(
-          cancellationCollectingSink,
+          runnerCollectingSink,
           cancellationToken: cancellationTokenSource.Token);
         TestRunStats testRunStats = await run.WaitAsync(TimeSpan.FromSeconds(5));
 
         testRunStats.Success.ShouldBeFalse();
-        cancellationCollectingSink.Results.Single().State.ShouldBe(TestNodeState.Cancelled);
+        runnerCollectingSink.Results.Single().State.ShouldBe(TestNodeState.Cancelled);
         CleanUpHoldFixture.Body.ShouldBe(1);
         testRunStats.FailedCount.ShouldBe(1);
         testRunStats.SkippedCount.ShouldBe(0);
@@ -244,35 +243,30 @@ namespace TestRunner_
     [Proves(typeof(TestRunner), nameof(TestRunner.RunAllTests))]
     public static async Task RunAllTests_Should_NotStartTheNextClass()
     {
-      Type[] saved = [.. TestRunner.RegisteredTestClasses];
       (CancellationTokenSource cancellationTokenSource, TaskCompletionSource taskCompletionSource) = Hold.Reset();
       LaterClassFixture.Entered = 0;
-      try
+      await RunnerTestHelper.WithIsolatedRegistryAsync(async () =>
       {
-        TestRunner.ClearRegisteredTests();
-        TestRunner.RegisterTests<HoldPairFixture>();
-        TestRunner.RegisterTests<LaterClassFixture>();
-
-        Task<int> run = TestRunner.RunAllTests(cancellationToken: cancellationTokenSource.Token);
-        int exitCode = await run.WaitAsync(TimeSpan.FromSeconds(5));
-
-        exitCode.ShouldBe(1);
-        HoldPairFixture.Entered.ShouldBe(1);
-        HoldPairFixture.Finished.ShouldBe(0);
-        LaterClassFixture.Entered.ShouldBe(0);
-      }
-      finally
-      {
-        taskCompletionSource.TrySetResult();
-        await Hold.DrainAsync();
-        cancellationTokenSource.Dispose();
-        TestRunner.ClearRegisteredTests();
-        MethodInfo methodInfo = typeof(TestRunner).GetMethod(nameof(TestRunner.RegisterTests))!;
-        foreach (Type type in saved)
+        try
         {
-          methodInfo.MakeGenericMethod(type).Invoke(null, null);
+          TestRunner.RegisterTests<HoldPairFixture>();
+          TestRunner.RegisterTests<LaterClassFixture>();
+
+          Task<int> run = TestRunner.RunAllTests(cancellationToken: cancellationTokenSource.Token);
+          int exitCode = await run.WaitAsync(TimeSpan.FromSeconds(5));
+
+          exitCode.ShouldBe(1);
+          HoldPairFixture.Entered.ShouldBe(1);
+          HoldPairFixture.Finished.ShouldBe(0);
+          LaterClassFixture.Entered.ShouldBe(0);
         }
-      }
+        finally
+        {
+          taskCompletionSource.TrySetResult();
+          await Hold.DrainAsync();
+          cancellationTokenSource.Dispose();
+        }
+      });
     }
 
     [Proves(typeof(SessionFixture), nameof(SessionFixture.GetAsync))]
@@ -405,25 +399,6 @@ namespace TestRunner_
         TestRunner.ClearRegisteredSessionFixtures();
       }
     }
-  }
-
-  file sealed class CancellationCollectingSink : ITestResultSink
-  {
-    public List<TestNodeInfo> Results { get; } = [];
-
-    public Task OnTestDiscoveredAsync(TestNodeInfo node) => Task.CompletedTask;
-
-    public Task OnTestStartedAsync(TestNodeInfo node) => Task.CompletedTask;
-
-    public Task OnTestCompletedAsync(TestNodeInfo node)
-    {
-      Results.Add(node);
-      return Task.CompletedTask;
-    }
-
-    public Task OnRunStartedAsync(string className, string? filterTag = null) => Task.CompletedTask;
-
-    public Task OnRunCompletedAsync(TestRunStats stats, IReadOnlyList<TestNodeInfo> results) => Task.CompletedTask;
   }
 
   file static class Hold

@@ -3,6 +3,9 @@
   <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
 
   <PropertyGroup>
+    <!-- Suites register themselves in module initializers. Their fixtures exercise intentional no-ops. -->
+    <JaribuAnalyzeSelfRegisteringSuitesOnly>true</JaribuAnalyzeSelfRegisteringSuitesOnly>
+
     <!-- Disable package generation for test projects -->
     <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
     <IsPackable>false</IsPackable>
@@ -27,8 +30,13 @@
   </ItemGroup>
 
   <ItemGroup>
+    <CompilerVisibleProperty Include="JaribuAnalyzeSelfRegisteringSuitesOnly" />
     <!-- Common project references for all test projects -->
     <ProjectReference Include="$(MSBuildThisFileDirectory)../source/timewarp-jaribu/timewarp-jaribu.csproj" />
+    <ProjectReference
+      Include="$(MSBuildThisFileDirectory)../source/timewarp-jaribu-analyzers/timewarp-jaribu-analyzers.csproj"
+      ReferenceOutputAssembly="false"
+      OutputItemType="Analyzer" />
     <PackageReference Include="TimeWarp.Terminal" />
   </ItemGroup>
 </Project>

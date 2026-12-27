@@ -71,6 +71,19 @@ Discovery, sink runs and terminal runs now accept `TestRunOptions`. Each runner 
 - `tests/timewarp-jaribu/single-file-tests/output/test-runner.diagnostic-terminal.cs` passed (10.0s)
 - `ganda repo audit --fix` passed 50 checks with no failures and the existing written-paths warning for three unmatched paths.
 
+#### CI conflict resolution
+
+- Integrated origin/master (69c7385) to preserve task 111's shared sink, isolated registry and null registration test alongside task 109's options record.
+- Smoke with the focused command below. Expect registration state to be restored, strict signatures and filters to retain their behavior, and both tag sequences to be read once.
+- `./bin/dev build` passed.
+- `./bin/dev test tests/timewarp-jaribu/single-file-tests/api/test-runner.multi-class-registration.cs tests/timewarp-jaribu/single-file-tests/core/test-runner.runner-guards.cs tests/timewarp-jaribu/single-file-tests/core/test-runner.silent-no-ops.cs tests/timewarp-jaribu/single-file-tests/output/test-runner.diagnostic-terminal.cs` passed all four runfiles in sequence.
+- `tests/timewarp-jaribu/single-file-tests/api/test-runner.multi-class-registration.cs` passed.
+- `tests/timewarp-jaribu/single-file-tests/core/test-runner.runner-guards.cs` passed.
+- `tests/timewarp-jaribu/single-file-tests/core/test-runner.silent-no-ops.cs` passed.
+- `tests/timewarp-jaribu/single-file-tests/output/test-runner.diagnostic-terminal.cs` passed.
+- `tests/timewarp-jaribu/single-file-tests/core/test-runner.silent-no-ops.filters.cs` has no standalone guard. The silent-no-ops runfile included it and passed.
+- `ganda repo audit --fix` passed 50 checks with zero failures and one existing written-paths warning for three unmatched paths.
+
 ### Review
 
 - Round 1 (effort 2, roster `general`) reviewed 28e24dc. Open: M1 bug, M2 suggestion, M3 nit. All three were fixed in 7412677.
