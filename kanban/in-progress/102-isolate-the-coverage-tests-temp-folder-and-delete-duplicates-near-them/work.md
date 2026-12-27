@@ -14,15 +14,18 @@ Isolate the coverage tests' temp folder, and delete duplicates near them.
 
 ## Session
 
+- Fix pass for M1 and M2. Keep both standalone includes, compile shared helpers once and validate both multi-file runners.
 - Implementation: task 102, 2026-12-27. Confirmed the shared directory, duplicate JSON reader, uncollected files and both forwarding methods in the claimed tree.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T02:09:21Z
 - Verify fix pass on 2026-12-27 resolved the durations test conflict with origin/master (b1f0c6d39). Kept task 099’s runtime skip assertions using DurationRow and retained the disposable workspace.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T02:11:51Z
 - Conflict: verify found origin/master (b1f0c6d39) conflicting in tests/timewarp-jaribu/single-file-tests/core/test-runner.durations.cs; implement merges that commit and resolves (try 1 of 2) — 2026-12-27T02:09:28Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 508617ce-5e60-4acc-a0aa-3a837413f735, max-turns 80, artifacts verdict.json — 2026-12-27T02:16:32Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T03:01:08Z
 
 ## Results
 
-Each coverage manifest probe now puts its fake dotnet in its own disposable workspace so concurrent worktrees cannot replace each other's executable. The durations tests clean up their files on disposal and read them with the CLI's `SlowTestReport.Read`. Telemetry and durations now call the same formatting and outcome methods directly.
+Each coverage manifest probe now puts its fake dotnet in its own disposable workspace so concurrent worktrees cannot replace each other's executable. The durations tests clean up their files on disposal and read them with the CLI's `SlowTestReport.Read`. Telemetry and durations now call the same formatting and outcome methods directly. The multi-file runners deduplicate source paths before compilation so standalone tests can share the report reader without compiling it twice.
 
 ### How to validate
 
@@ -35,3 +38,19 @@ Each coverage manifest probe now puts its fake dotnet in its own disposable work
 - `test-runner.runfile-coverage.manifest.cs` ran through the coverage entry point. No standalone guard.
 - `ganda repo audit --fix` passed on both the initial and resolved trees with 50 checks, zero blocking failures and one advisory for three unmatched paths in the existing configuration.
 - After conflict resolution, `./bin/dev test tests/timewarp-jaribu/single-file-tests/core/test-runner.durations.cs` passed 5/5. Expect six multi-file records, including a runtime skip with a null duration.
+
+#### Round 1 fixes (M1 and M2)
+
+- Smoke with `./bin/dev build`. Passed. Expect the repository to build successfully.
+- `./bin/dev test tests/timewarp-jaribu/single-file-tests/core/{test-runner.durations,slow-tests.report,test-runner.runfile-coverage}.cs` passed sequentially.
+- `test-runner.durations.cs` passed 5/5 with the shared reader.
+- `slow-tests.report.cs` passed 4/4 with its own include.
+- `test-runner.runfile-coverage.cs` passed 16/16, including `test-runner.runfile-coverage.deterministic.cs` (no standalone guard).
+- For both runner commands, set `export JARIBU_DURATIONS_PATH="$PWD/artifacts/jaribu/"`. Expect no CS2002 or TW0007, all tests passing and separate Cobertura reports.
+- `dotnet run --file tests/timewarp-jaribu/multi-file-runners/ci-runner/run-ci-tests.cs -p:ExperimentalFileBasedProgramEnableTransitiveDirectives=true` passed 276/276 and wrote `artifacts/coverage/runfile/coverage.cobertura.xml`.
+- `dotnet run --project tests/timewarp-jaribu/multi-file-runners/mtp-runner/timewarp-jaribu-tests-mtp.csproj -c Release -- --results-directory "$PWD/artifacts/coverage" --coverage --coverage-output-format cobertura --coverage-output coverage.cobertura.xml` passed 276/276 and wrote `artifacts/coverage/coverage.cobertura.xml`. Neither runner logged CS2002 or TW0007.
+- `ganda repo audit --fix` passed 50 checks with zero failures and the existing written-paths warning for three unmatched paths.
+
+## Review
+
+- Round 1: Blocked — open M1, M2
