@@ -10,9 +10,9 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-runner-01:** `[Timeout]` does not count synchronous work before the first await.
-- [ ] **RR-runner-04:** Constructed: a test that returns no task is Passed.
-- [ ] **RR-runner-08:** One mapping from failure to node state instead of four.
+- [x] **RR-runner-01:** `[Timeout]` does not count synchronous work before the first await.
+- [x] **RR-runner-04:** Constructed: a test that returns no task is Passed.
+- [x] **RR-runner-08:** One mapping from failure to node state instead of four.
 
 ## What to do
 

@@ -283,8 +283,7 @@ public static partial class TestRunner
             exception,
             testResultSink,
             results,
-            testNodeState: TestNodeState.Error,
-            lookupMethod: false).ConfigureAwait(false);
+            testNodeState: TestNodeState.Error).ConfigureAwait(false);
         }
       }
       else if (!classAttributeRejected)
@@ -327,31 +326,26 @@ public static partial class TestRunner
         {
           if (classOnceState.SetupOnceInvoked && classOnceState.CleanUpOnceMethodInfo is not null)
           {
-            try
+            InvocationOutcome invocationOutcome = await InvokeHookAsync(
+              classOnceState.CleanUpOnceMethodInfo, cancellationToken).ConfigureAwait(false);
+            if (invocationOutcome.InvocationKind == InvocationKind.Cancelled)
             {
-              WaitKind waitKind = await InvokeOnceHookAsync(classOnceState.CleanUpOnceMethodInfo, cancellationToken)
-                .ConfigureAwait(false);
-              if (waitKind == WaitKind.TimedOut)
+              if (invocationOutcome.Exception is Exception cancelledException && cancelledException is not OperationCanceledException)
               {
-                int milliseconds = CurrentHookTimeoutMilliseconds ?? 0;
-                TimeoutException timeoutException = new(TimeoutAfter(milliseconds, "CleanUpOnce"));
-                await EmitSyntheticHookFailureAsync(
-                  type,
-                  "CleanUpOnce",
-                  timeoutException,
-                  testResultSink,
-                  results,
-                  timeoutException.Message,
-                  TestNodeState.Timeout).ConfigureAwait(false);
+                Trace.TraceError("CleanUpOnce failed during cancellation: {0}", cancelledException);
               }
             }
-            catch (Exception cleanUpException) when (!cancellationToken.IsCancellationRequested)
+            else if (invocationOutcome.Exception is Exception cleanupException)
             {
-              await EmitSyntheticHookFailureAsync(type, "CleanUpOnce", cleanUpException, testResultSink, results);
-            }
-            catch (Exception cleanUpException) when (cancellationToken.IsCancellationRequested)
-            {
-              Trace.TraceError("CleanUpOnce failed during cancellation: {0}", cleanUpException);
+              await EmitSyntheticHookFailureAsync(
+                type,
+                "CleanUpOnce",
+                cleanupException,
+                testResultSink,
+                results,
+                invocationOutcome.InvocationKind == InvocationKind.TimedOut ? cleanupException.Message : null,
+                invocationOutcome.TestNodeState,
+                classOnceState.CleanUpOnceMethodInfo).ConfigureAwait(false);
             }
           }
         }

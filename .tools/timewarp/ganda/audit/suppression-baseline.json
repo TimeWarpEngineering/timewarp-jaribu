@@ -66,7 +66,7 @@
       "CA1031": 1
     },
     "source/timewarp-jaribu/test-runner.hooks.cs": {
-      "CA1031": 3
+      "CA1031": 2
     },
     "source/timewarp-jaribu/test-runner.summary.cs": {
       "CA1031": 1,
