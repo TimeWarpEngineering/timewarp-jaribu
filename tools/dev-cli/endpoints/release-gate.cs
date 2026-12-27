@@ -1,5 +1,5 @@
 #region Purpose
-// Decisions the release workflow applies before it packs or pushes.
+// Checks packages after CI packs them and again before the release job pushes them.
 #endregion
 
 #region Design

@@ -9,7 +9,7 @@
 
 #region Design
 // MtpSink, MethodSourceLocation, JaribuTestFramework, and the two extensions are internal.
-// InternalsVisibleTo names run-ci-tests, timewarp-jaribu-tests-mtp, and this file.
+// The adapter project's conditional InternalsVisibleTo entries grant access to this runfile and the other test assemblies.
 // Timing is asserted from the timestamps on the node. A duration with no timestamps publishes none.
 // An unsupported request publishes one Error node and returns. A bus that throws makes
 // an AggregateException that keeps the original exception and the publish failure.

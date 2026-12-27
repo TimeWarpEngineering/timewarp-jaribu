@@ -10,9 +10,9 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-runner-14:** Documentation drift: five runner statements.
-- [ ] **RR-testing-platform-10:** Documentation drift: adapter statements.
-- [ ] **RR-build-release-10:** Documentation drift: build and release statements.
+- [x] **RR-runner-14:** Documentation drift: five runner statements.
+- [x] **RR-testing-platform-10:** Documentation drift: adapter statements.
+- [x] **RR-build-release-10:** Documentation drift: build and release statements.
 
 ## What to do
 

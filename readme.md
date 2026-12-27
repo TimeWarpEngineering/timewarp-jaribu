@@ -11,7 +11,6 @@ Jaribu (Swahili: test/trial) provides a convention-based TestRunner pattern that
 ## Features
 
 - **Convention over Configuration**: Discover public static async Task methods as tests via reflection.
-- **Assertion Helpers**: Simple, fluent assertions inspired by Shouldly.
 - **Attributes**: Support for [Skip], [TestTag], [Timeout], [Input], [Proves], and [KnownTautology]. Call `TestRunner.Skip(reason)` when a prerequisite is missing.
 - **Tautology checks**: Opt-in per-test coverage and `--prove`. A test is tautological when it still passes after the member it claims to test throws. See [documentation/tautology.md](documentation/tautology.md).
 - **Parameterized Tests**: Easy data-driven testing.
@@ -377,15 +376,14 @@ dotnet test --logger "console;verbosity=detailed"
 # List discovered tests
 dotnet run -- --list-tests
 
-# Filter by test name (MTP platform filter)
-dotnet run -- --filter "Name~Addition"
+# Run methods whose names contain Addition
+dotnet run -- --filter-method Addition
 
 # Jaribu selection / tag filters (M.T.P. adapter options)
 dotnet run -- --filter-tag Integration
 dotnet run -- --filter-tag ci --filter-tag smoke
 dotnet run -- --exclude-tag slow
 dotnet run -- --filter-class SpaSuite
-dotnet run -- --filter-method Login
 
 # Env fallback. A comma separates tags. CLI wins for each side it sets.
 JARIBU_FILTER_TAG=ci,smoke JARIBU_EXCLUDE_TAG=slow dotnet test
@@ -398,14 +396,7 @@ dotnet run
 
 Standalone programs can use the adapter’s Jaribu options with `return await TestRunner.RunAllTests(TestRunOptions.FromArgs(args));`. Pass tags as separate arguments (`--filter-tag ci smoke`). Only environment variables split tags on commas. Unknown options and invalid argument counts throw `ArgumentException`.
 
-| Option | Match | Semantics |
-|--------|-------|-----------|
-| `--filter-tag` | Any of these tags (case-insensitive). Repeat the option or pass several arguments. `JARIBU_FILTER_TAG` is a comma list; CLI wins when set. A blank variable is ignored | A class or method whose tags exist and none match is one **Skipped** node per method (`No matching tag 'ci'`). A rejected attribute on that method is an **Error** node, and the run fails. A standalone run whose tag filter executes no test exits 1 even with `TestRunOptions.AllowEmpty`. MTP reports Skipped and does not apply that rule. |
-| `--exclude-tag` | Any of these tags, after include. Same shapes as `--filter-tag`, including `JARIBU_EXCLUDE_TAG` | A class or method that carries one of them is one **Skipped** node (`excluded by tag "slow"`) |
-| `--filter-class` | Substring of class `FullName` (ordinal ignore-case) | Non-matching classes **omitted** (selection) |
-| `--filter-method` | Substring of method name (ordinal ignore-case) | Non-matching methods **omitted** (selection) |
-| `--strict-signatures` | Flag, no argument | Near-miss test signatures fail the run. The default prints a warning |
-| `--allow-empty` | Flag, no argument | A class with no discoverable tests succeeds. The default fails that class |
+See the [Jaribu adapter options](documentation/architecture.md#microsofttestingplatform-adapter) for filters, signature checks, coverage and proof settings.
 
 Tags are free-form. Jaribu does not define a vocabulary; each repository decides which tags it uses.
 
@@ -434,33 +425,10 @@ public enum TestNodeState
   Discovered, InProgress, Passed, Failed,
   Skipped, Timeout, Error, Cancelled
 }
-
-// Individual test result
-public record TestNodeInfo(
-  string Uid,                          // "Namespace.Class.Method" or "Namespace.Class.Method[0]" per [Input]
-  string DisplayName,                  // "MethodName" or "MethodName(param1, param2)"
-  TestNodeState State,
-  TimeSpan? Duration = null,
-  Exception? Exception = null,
-  string? Message = null,
-  IReadOnlyList<object?>? Parameters = null
-);
-
-// Aggregated stats for a test class run
-public record TestRunStats(
-  string ClassName,
-  DateTimeOffset StartTime,
-  TimeSpan Duration,
-  int PassedCount,
-  int FailedCount,
-  int SkippedCount
-)
-{
-  public int TotalTests => PassedCount + FailedCount + SkippedCount;
-  public bool Success => FailedCount == 0;
-}
-// FailedCount includes Failed, Error, Timeout, and Cancelled. Skipped does not fail the run.
 ```
+
+- [TestNodeInfo](source/timewarp-jaribu/test-node-info.cs) describes one test result, including timing and any tautology finding.
+- [TestRunStats](source/timewarp-jaribu/test-run-stats.cs) reports class totals, signature warnings and tautology findings. Failed, Error, Timeout and Cancelled count as failures. Skipped tests do not.
 
 ### Sink-Based Architecture
 
