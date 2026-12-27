@@ -1,8 +1,7 @@
 name: Benchmark
 
 # Off the pull-request path. Nightly and workflow_dispatch run a startup plumbing
-# smoke (a commit compared with itself). The cross-framework table is
-# `dev framework-compare`, which is not this job.
+# smoke (a commit compared with itself).
 on:
   workflow_dispatch:
   schedule:

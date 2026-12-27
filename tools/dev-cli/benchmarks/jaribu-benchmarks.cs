@@ -6,11 +6,6 @@
 // ReportedMetricBenchmark builds that project once per side and reads `ns=`,
 // nanoseconds per test. The workload id is the `--metric` argument.
 //
-// `dev framework-compare` still writes the cross-framework table. That table
-// ranks Jaribu against Fixie, TUnit, and xUnit, which is not a base-versus-head
-// cost, so those hosts are not names in this list. The command does not read
-// or write a stored number.
-//
 // `--base` must be the commit that added `--metric`, or a later commit. An
 // earlier tree builds only when generated sources are already present, then
 // fails the first sample because it prints no `ns=` line.

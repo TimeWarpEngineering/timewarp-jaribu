@@ -2,8 +2,6 @@
   "files": {
     ".editorconfig": {
       "CA1034": 1,
-      "CA1515": 2,
-      "CA1822": 1,
       "IDE0211": 1,
       "IDE0290": 1,
       "IDE1006": 1,
@@ -12,7 +10,6 @@
       "RCS0052": 1,
       "RCS1021": 1,
       "RCS1045": 1,
-      "RCS1046": 1,
       "RCS1123": 1,
       "RCS1124": 1,
       "RCS1139": 1,
@@ -25,7 +22,6 @@
       "RCS9001": 1,
       "RCS9002": 1,
       "RCS9003": 1,
-      "RS0030": 1,
       "TWA002": 1,
       "ca1308": 1
     },
@@ -43,9 +39,6 @@
       "IL2104": 1,
       "IL3050": 1,
       "IL3053": 1
-    },
-    "benchmarks/fixie/fixie-bench.csproj": {
-      "CA2007": 1
     },
     "source/timewarp-jaribu-testing-platform/jaribu-test-framework.cs": {
       "CA1031": 2

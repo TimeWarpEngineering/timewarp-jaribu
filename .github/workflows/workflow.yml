@@ -90,14 +90,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
-          # The in-process build generates the workloads consumed by the other hosts.
-          $generator = 'benchmarks/jaribu/in-process/jaribu-in-process.csproj'
-          dotnet build $generator -c Release
-          foreach ($project in git -c core.quotePath=false ls-files 'benchmarks/*.csproj') {
-            if ($project -cne $generator) {
-              dotnet build $project -c Release
-            }
-          }
+          dotnet build benchmarks/jaribu/in-process/jaribu-in-process.csproj -c Release
 
           $timer = [System.Diagnostics.Stopwatch]::StartNew()
           foreach ($file in git -c core.quotePath=false ls-files 'tests/*.cs') {
