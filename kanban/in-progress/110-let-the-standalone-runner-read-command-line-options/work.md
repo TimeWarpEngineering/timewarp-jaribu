@@ -9,11 +9,16 @@
 - Check that each place still looks as described before changing it.
 - Change only what this card names. Stop before a release.
 
+- M1. Fail RunAllTests when a class or method filter produces no test node. Keep the per-class result unchanged.
+- M2. Document FromArgs and the empty selection rule in the shipped skill and architecture guide.
+
 ## Session
 
 - 2026-12-27 implementer. Task 109 is present. RunAllTests takes TestRunOptions and has no argument parser. The 19 caller migrations belong to timewarp-ganda.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T05:30:40Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session a1451f49-31f1-4b2e-a7b9-ba264de00210, max-turns 120, artifacts verdict.json — 2026-12-27T05:33:52Z
+
+- 2026-12-27 fix pass 2. Addressed M1 and M2 from round 1.
 
 ## Review
 
@@ -26,17 +31,24 @@
 
 ## Results
 
-Standalone programs can now call `TestRunner.RunAllTests(TestRunOptions.FromArgs(args))` to use the Jaribu options exposed by the MTP adapter. Repeated and grouped tags work for both inclusion and exclusion. Each list overrides only its corresponding environment variable. The runner also accepts class and method filters, signature and empty-run policies, and the four coverage and tautology switches.
+Standalone programs can now call `TestRunner.RunAllTests(TestRunOptions.FromArgs(args))` to use the Jaribu options exposed by the MTP adapter. Repeated and grouped tags work for both inclusion and exclusion. Each list overrides only its corresponding environment variable. The runner also accepts class and method filters, signature and empty-run policies, and the four coverage and tautology switches. If class or method filters produce no test nodes across the run, RunAllTests names the filters and exits 1 even with --allow-empty. Skipped nodes count as matches. The shipped skill and architecture guide explain this behavior.
 
 ### How to validate
 
 - Smoke — run `JARIBU_FILTER_TAG=ci,smoke dotnet run --file tests/timewarp-jaribu/single-file-tests/core/fixtures/tag-filter-probe.cs`.
 - Expect — Keep (ci), Smoke, SmokeSlow and Untagged pass. Slow is skipped. Adding `-- --exclude-tag slow` also skips SmokeSlow.
-- `./bin/dev build` passed after correcting comment placement and test variable names.
-- `./bin/dev test tests/timewarp-jaribu/single-file-tests/core/test-runner.tag-filter.cs` passed all 11 tests.
+- Smoke — repeat the probe with `-- --filter-class MissingClass` and then `-- --filter-method MissingMethod --allow-empty`.
+- Expect — both exit 1 and name the unmatched filter. With no environment filters, `-- --filter-class tagfilterprobe` passes all five tests.
+- `./bin/dev build` passed on fix pass 2.
+- `./bin/dev test tests/timewarp-jaribu/single-file-tests/core/test-runner.tag-filter.cs tests/timewarp-jaribu/single-file-tests/core/test-runner.silent-no-ops.cs tests/timewarp-jaribu/single-file-tests/mtp/mtp-node-identity.cs` passed all three files in sequence.
+  - `test-runner.tag-filter.cs` passed 13 tests including both filter misses and a matching class.
+  - `test-runner.silent-no-ops.cs` passed 16 tests including per-class filter behavior.
+  - `mtp-node-identity.cs` passed 9 tests including class filtering.
 - `tests/timewarp-jaribu/single-file-tests/core/fixtures/tag-filter-probe.cs` has no JARIBU_MULTI guard. The parent test executed it as a child process and verified both environment tags and CLI overrides.
-- `ganda repo audit --fix` passed after condensing the README example to fit the line cap. 49 checks passed, 0 failed, 2 warnings. The report notes unmatched .editorconfig paths and the separate live task 112.
+- `ganda repo audit --fix` passed 50 checks with 0 failures and one written-paths warning for three unmatched paths.
 
-### Review
+#- 2026-12-27 fix pass 2. Addressed M1 and M2 from round 1.
 
-- Round 1, effort 2, roster `general`, commit 064472e: M1 (bug) and M2 (suggestion) are open. No disposition yet; a fix pass is needed.
+## Review
+
+- Round 1, effort 2, roster `general`, commit 064472e: M1 (bug) and M2 (suggestion) are open. Fix pass 2 addressed both findings with a run-wide check, child probes and standalone documentation.

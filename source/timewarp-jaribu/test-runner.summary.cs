@@ -15,6 +15,8 @@ namespace TimeWarp.Jaribu;
 // RunAllTests resolves tags once for all classes and the grand total.
 // A resolved tag filter that executes no test exits 1 after the grand total.
 // That includes a run with no registered classes. TestRunOptions.AllowEmpty does not waive it.
+// RunAllTests also fails when class or method filters produce no nodes across
+// all classes, even with AllowEmpty. Skipped nodes count for name filters.
 // A renamed CI tag cannot turn the leg into a pass.
 
 // Synthetic session so multi-class suites share session fixtures once.
@@ -208,6 +210,18 @@ public static partial class TestRunner
         terminal.WriteLine($"{"Skipped:".Yellow()} {totalSkipped.ToString(CultureInfo.InvariantCulture)}");
       }
 #pragma warning restore CA1849
+    }
+
+    string? classFilter = testRunOptions.ClassNameContains;
+    string? methodFilter = testRunOptions.MethodNameContains;
+    if ((classFilter is not null || methodFilter is not null) &&
+        totalPassed + totalFailed + totalSkipped == 0 &&
+        !cancellationToken.IsCancellationRequested)
+    {
+      string classOption = classFilter is null ? string.Empty : $" --filter-class '{classFilter}'";
+      string methodOption = methodFilter is null ? string.Empty : $" --filter-method '{methodFilter}'";
+      await terminal.WriteLineAsync($"No tests matched{classOption}{methodOption}.").ConfigureAwait(false);
+      return 1;
     }
 
     string? resolvedTag = tagSelection.IncludeLabel;
