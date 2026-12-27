@@ -14,9 +14,9 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-benchmarks-06:** Evidence gap: is the framework comparison still needed? If not, delete about 2,000 lines.
-- [ ] **RR-benchmarks-02:** `dev framework-compare` cannot finish on .NET 11 and discards its results.
-- [ ] **RR-benchmarks-10:** Small faults in the report and leftover code.
+- [x] **RR-benchmarks-06:** Evidence gap: is the framework comparison still needed? If not, delete about 2,000 lines.
+- [x] **RR-benchmarks-02:** `dev framework-compare` cannot finish on .NET 11 and discards its results.
+- [x] **RR-benchmarks-10:** Small faults in the report and leftover code.
 
 ## What to do
 
