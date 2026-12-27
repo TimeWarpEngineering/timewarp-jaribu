@@ -19,7 +19,7 @@
 
 - Round 1: Blocked — open M1
 - M1 fix — Added direct Shouldly references to both README examples. No test files changed or were named in M1.
-
+- Round 2: Done
 ## Notes
 
 The core reference remained at line 14. The dependency descriptions moved to README line 18 and architecture line 74. The core source has no Shouldly calls. Tests reference Shouldly directly in `tests/Directory.Build.props`.
@@ -42,3 +42,9 @@ Removed the unused Shouldly dependency from TimeWarp.Jaribu. The README and arch
 - `./bin/dev test tests/timewarp-jaribu/single-file-tests/core/test-runner.discovery.cs` passed all 3 tests.
 - `ganda repo audit --fix` passed with zero failures. Implementation had 50 passes and one advisory. The M1 pass had 49 passes and two advisories for three unmatched paths and the active task 134 worktree.
 - M1 — Python parsed the project XML and checked the runfile directive. Both match the central Shouldly version.
+
+### Review disposition
+
+- Outcome — clean, after 2 rounds at effort 1 with the `general` reviewer.
+- Final counts — 0 open, 1 fixed (M1, suggestion), 0 wontfix.
+- Record — `review/review-framework.md`, `review/round-1/merged.md`, and `review/round-2/merged.md`.
