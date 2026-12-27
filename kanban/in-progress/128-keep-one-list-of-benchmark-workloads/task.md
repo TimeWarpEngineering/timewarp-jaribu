@@ -14,7 +14,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-benchmarks-09:** The six workloads are described in many places; keep one list.
+- [x] **RR-benchmarks-09:** The six workloads are described in many places; keep one list.
 
 ## What to do
 
