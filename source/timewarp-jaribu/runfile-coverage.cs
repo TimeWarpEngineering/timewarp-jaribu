@@ -1,10 +1,11 @@
 namespace TimeWarp.Jaribu;
 
 #region Purpose
-// Relaunches a runfile under dotnet-coverage when RunAllTests is asked for Cobertura.
+// Relaunches a runfile under dotnet-coverage when a runner requests Cobertura.
 #endregion
 
 #region Design
+// RunAllTests and custom runners call TryRelaunchAsync first. Only null continues in process.
 // The parent does not run tests. It starts
 // `dotnet-coverage collect -f cobertura -o <results-dir>/coverage.cobertura.xml -- dotnet <runner> …`,
 // returns that process's exit code, and sets JARIBU_COVERAGE_ACTIVE=1 on the child.
@@ -24,7 +25,7 @@ namespace TimeWarp.Jaribu;
 // TRACEPARENT, so a coverage relaunch stays on the dev test trace.
 #endregion
 
-internal static partial class RunfileCoverage
+public static partial class RunfileCoverage
 {
   internal const string MissingToolMessage =
     "dotnet-coverage was not found. Install it with `dotnet tool install -g dotnet-coverage`, " +
@@ -37,10 +38,10 @@ internal static partial class RunfileCoverage
 
   private const string CoverageProfilerId = "324F817A-7420-4E6D-B3C1-143FBED6D855";
 
-  internal static async Task<int?> TryRelaunchAsync(
-    RunfileCoverageOptions? runfileCoverageOptions,
-    ITerminal? terminal,
-    CancellationToken cancellationToken)
+  public static async Task<int?> TryRelaunchAsync(
+    RunfileCoverageOptions? runfileCoverageOptions = null,
+    ITerminal? terminal = null,
+    CancellationToken cancellationToken = default)
   {
     if (!IsRequested(runfileCoverageOptions) || IsAlreadyInstrumented())
     {

@@ -7,7 +7,7 @@
 #:include test-runner.runfile-coverage.static.cs
 
 #region Purpose
-// Proves RunAllTests relaunches under dotnet-coverage and fails clearly when the tool is missing.
+// Proves the public call and RunAllTests relaunch under dotnet-coverage and fail clearly when the tool is missing.
 #endregion
 
 #region Design
@@ -54,6 +54,31 @@ namespace TestRunner_
 
     [ModuleInitializer]
     internal static void Register() => RegisterTests<RunfileCoverage_Given_>();
+
+    [Timeout(ProbeTimeoutMilliseconds)]
+    [KnownTautology("child-process test")]
+    [TestTag("Jaribu")]
+    public static async Task DirectCall_Should_ContinueWhenOffAndReturnTheActiveChildExitCode()
+    {
+      using ProbeRun probeRun = ProbeRun.Create();
+      string tool = await EnsureFakeToolAsync();
+      CommandOutput disabledCommandOutput = await RunProbeAsync(probeRun, "direct", tool, probeExit: null, coverageVariable: "0");
+
+      disabledCommandOutput.ExitCode.ShouldBe(7, disabledCommandOutput.Combined);
+      File.Exists(probeRun.LogPath).ShouldBeFalse();
+
+      CommandOutput enabledCommandOutput = await RunProbeAsync(
+        probeRun,
+        "direct",
+        tool,
+        probeExit: null,
+        coverageVariable: "1",
+        useResultsVariable: true);
+
+      enabledCommandOutput.ExitCode.ShouldBe(4, enabledCommandOutput.Combined);
+      AssertOneLaunch(probeRun);
+      AssertActiveChild(probeRun);
+    }
 
     [Timeout(ProbeTimeoutMilliseconds)]
     [KnownTautology("child-process test")]

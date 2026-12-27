@@ -16,7 +16,7 @@ namespace TimeWarp.Jaribu;
 // either spelling. Accept both or the product source is filtered out of the report.
 #endregion
 
-internal static partial class RunfileCoverage
+public static partial class RunfileCoverage
 {
   private const string DeterministicSourcePattern = "^/_/";
 

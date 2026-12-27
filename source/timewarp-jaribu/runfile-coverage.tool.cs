@@ -13,7 +13,7 @@ namespace TimeWarp.Jaribu;
 // so `dotnet tool run` can see a manifest outside the working directory.
 #endregion
 
-internal static partial class RunfileCoverage
+public static partial class RunfileCoverage
 {
   private const string CoverageToolPackageName = "dotnet-coverage";
 
