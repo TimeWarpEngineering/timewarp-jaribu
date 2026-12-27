@@ -2,12 +2,12 @@
 
 **Date:** 2026-12-27
 **Outcome:** accepted-exceptions
-**Rounds:** 1
+**Rounds:** 2
 **Final open count:** 0
 
 ## Summary
 
-The shared launcher, single build, tag clearing and duplicate removal match the task. One nit is accepted.
+The shared launcher, single build, tag clearing and duplicate removal match the task. Round 2 reviewed the second origin/master merge and found nothing new. One nit is accepted.
 
 ## Exception log
 
