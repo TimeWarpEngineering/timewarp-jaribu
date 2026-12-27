@@ -34,6 +34,7 @@ The test process exports its own spans. `dev` does not register `TimeWarp.Jaribu
 |----------|----------|---------|
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | to export | OTLP collector base URL. Unset or blank exports nothing. A traces endpoint alone does not export |
 | `OTEL_EXPORTER_OTLP_PROTOCOL` | no | `grpc` (the SDK default) or `http/protobuf` |
+| `OTEL_BSP_MAX_QUEUE_SIZE` | no | Maximum number of spans waiting for export. Jaribu defaults to 32,768 spans. The SDK default is 2,048. When the queue is full, the exporter drops new spans. |
 | `OTEL_SERVICE_NAME` | no | Overrides the default service name `TimeWarp.Jaribu` |
 | `TRACEPARENT` | no | W3C trace context. Used when the test process has no ambient activity |
 | `TRACESTATE` | no | Optional tracestate that accompanies `TRACEPARENT` |

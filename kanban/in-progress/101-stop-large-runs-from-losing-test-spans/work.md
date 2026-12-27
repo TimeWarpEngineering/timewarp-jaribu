@@ -31,14 +31,14 @@ Raise Jaribu's default OTLP queue from 2,048 to 32,768 spans to accommodate fast
 
 ### Review
 
-- Round 1, effort 1, roster `general`: 0 bugs, 1 suggestion open (M1, `documentation/telemetry.md` omits the new queue default and its override). Disposition pending a fix pass.
+- Round 1, effort 1, roster `general`: 0 bugs, 1 suggestion open (M1, `documentation/telemetry.md` omits the new queue default and its override). Fix pass 2 addressed M1 in the Environment table and exporter Design region. The table also explains when new spans are dropped.
 - The reviewer ran the burst probe against a listener with a 1 s first response. With `OTEL_BSP_MAX_QUEUE_SIZE=2048`, 1,024 of 4,096 test spans arrived. With the new default, all 4,096 arrived.
 - Files: `review/review-framework.md`, `review/round-1/`.
 
 ### How to validate
 
-- Smoke with `./bin/dev build`. Passed after correcting the exporter option name and comment placement.
-- Run `./bin/dev test tests/timewarp-jaribu/single-file-tests/core/test-runner.telemetry.cs`. All 8 passed after correcting the child probe's disposable name. Expect 4,096 test spans and successful flush even for the separate deliberately failing probe.
+- Smoke with `./bin/dev build`. Passed on implementation and fix pass 2.
+- Run `./bin/dev test tests/timewarp-jaribu/single-file-tests/core/test-runner.telemetry.cs`. All 8 passed on implementation and fix pass 2. Expect 4,096 test spans and successful flush even for the separate deliberately failing probe.
 - `core/test-runner.telemetry.fixtures.cs` has no standalone guard. The telemetry test includes the listener directly.
 - `core/fixtures/telemetry-export-probe.cs` has no standalone guard. The telemetry test launches it as a child process.
-- `ganda repo audit --fix` passed 50 checks with zero failures and one advisory for three unmatched written paths.
+- `ganda repo audit --fix` passed 50 checks with zero failures and one advisory for three unmatched written paths on both implementation and fix pass 2.
