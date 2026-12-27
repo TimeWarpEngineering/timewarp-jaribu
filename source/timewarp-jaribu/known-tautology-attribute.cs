@@ -1,7 +1,7 @@
 namespace TimeWarp.Jaribu;
 
 #region Purpose
-// Opts a smoke or compile-only test out of strict tautology failures.
+// Opts a smoke or compile-only test out of the tautology analyzer checks.
 #endregion
 
 [AttributeUsage(AttributeTargets.Method, AllowMultiple = false)]

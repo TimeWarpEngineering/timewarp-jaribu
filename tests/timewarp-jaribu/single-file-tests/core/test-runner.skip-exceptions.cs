@@ -15,7 +15,6 @@
 //
 // SkipExceptionsFixture is not registered. SkipExceptions_Given_ drives it with RunTestsAsync.
 // A synchronous Task method proves TargetInvocationException is unwrapped to the inner exception.
-// A runtime skip carries no tautology finding, whether thrown synchronously or after await.
 #endregion
 
 #if !JARIBU_MULTI
@@ -47,7 +46,6 @@ namespace TestRunner_
     [ModuleInitializer]
     internal static void Register() => RegisterTests<SkipExceptions_Given_>();
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task RuntimeSkip_Should_NotHideCleanupFailure()
     {
       SkipExceptionsCollectingSink skipExceptionsCollectingSink = new();
@@ -61,17 +59,11 @@ namespace TestRunner_
       testNodeInfo.Message.ShouldContain("cleanup failed");
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.Skip))]
-    [Input(false)]
-    [Input(true)]
-    public static async Task RuntimeSkip_Should_EndTheBodyAndReportTheReason(bool prove)
+    public static async Task RuntimeSkip_Should_EndTheBodyAndReportTheReason()
     {
       RuntimeSkipFixture.Cleanups = 0;
       SkipExceptionsCollectingSink skipExceptionsCollectingSink = new();
-      TestRunStats testRunStats = await TestRunner.RunTestsAsync<RuntimeSkipFixture>(
-        skipExceptionsCollectingSink, new TestRunOptions { TautologyOptions = new TautologyOptions(Prove: prove, Strict: prove) });
-
-      testRunStats.TautologyFindings.Count.ShouldBe(0);
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<RuntimeSkipFixture>(skipExceptionsCollectingSink);
 
       testRunStats.SkippedCount.ShouldBe(2);
       testRunStats.PassedCount.ShouldBe(0);
@@ -82,13 +74,11 @@ namespace TestRunner_
       foreach (TestNodeInfo testNodeInfo in skipExceptionsCollectingSink.Results)
       {
         testNodeInfo.State.ShouldBe(TestNodeState.Skipped);
-        testNodeInfo.Tautology.ShouldBeNull();
         testNodeInfo.Message.ShouldBe(testNodeInfo.DisplayName);
         testNodeInfo.Exception.ShouldBeNull();
       }
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task SkipAttribute_Should_ReportReason()
     {
       SkipExceptionsFixture.Reset();
@@ -108,7 +98,6 @@ namespace TestRunner_
       testNodeInfo.Exception.ShouldBeNull();
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task RuntimeException_Should_FailWithArgumentException()
     {
       SkipExceptionsCollectingSink skipExceptionsCollectingSink = new();
@@ -122,7 +111,6 @@ namespace TestRunner_
       testNodeInfo.Exception.Message.ShouldContain("Intentional runtime exception");
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task InvocationException_Should_UnwrapAndFail()
     {
       SkipExceptionsCollectingSink skipExceptionsCollectingSink = new();
@@ -136,7 +124,6 @@ namespace TestRunner_
       testNodeInfo.Exception.Message.ShouldContain("Inner exception for SKIP-03");
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task AsyncException_Should_FailAfterAwait()
     {
       SkipExceptionsCollectingSink skipExceptionsCollectingSink = new();
@@ -150,7 +137,6 @@ namespace TestRunner_
       testNodeInfo.Exception.Message.ShouldContain("Async exception after await");
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task PassingMethod_Should_NotBeAffectedBySkips()
     {
       SkipExceptionsFixture.Reset();

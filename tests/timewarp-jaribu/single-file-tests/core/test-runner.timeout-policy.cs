@@ -31,7 +31,6 @@ namespace TestRunner_
       RegisterSessionFixture<CreateHangFixture>();
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.DefaultHookTimeout))]
     public static async Task Attribute_Should_RejectNonPositiveMilliseconds()
     {
       Should.Throw<ArgumentOutOfRangeException>(() => new TimeoutAttribute(0));
@@ -46,7 +45,6 @@ namespace TestRunner_
       await Task.CompletedTask;
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task SynchronousBody_Should_TimeOutBeforeTheWait()
     {
       using ClockScope clockScope = new();
@@ -59,7 +57,6 @@ namespace TestRunner_
       clockScope.RecordingTimeProvider.TimerCount.ShouldBe(0);
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task Setup_Should_ArmOnlyTheRemainingBudget()
     {
       using ClockScope clockScope = new();
@@ -70,7 +67,6 @@ namespace TestRunner_
       clockScope.RecordingTimeProvider.LastDueTime.ShouldBe(TimeSpan.FromMilliseconds(6));
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task NullBodyTask_Should_ReportAnError()
     {
       TimeoutPolicyCollectingSink timeoutPolicyCollectingSink = new();
@@ -82,7 +78,6 @@ namespace TestRunner_
       testNodeInfo.Exception.Message.ShouldContain("did not return Task");
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task FastBody_Should_DisposeTheTimer()
     {
       using ClockScope clockScope = new();
@@ -94,7 +89,6 @@ namespace TestRunner_
       clockScope.RecordingTimeProvider.TimerAt(0).Disposed.ShouldBeTrue();
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task NoBudget_Should_NotCreateATimer()
     {
       using ClockScope clockScope = new();
@@ -105,7 +99,6 @@ namespace TestRunner_
       clockScope.RecordingTimeProvider.TimerCount.ShouldBe(0);
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task ThrownTimeoutException_Should_StayFailed()
     {
       TimeoutPolicyCollectingSink timeoutPolicyCollectingSink = new();
@@ -118,7 +111,6 @@ namespace TestRunner_
       testNodeInfo.Exception.Message.ShouldBe("body timeout");
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task LateFault_Should_BeTraced()
     {
       LateFaultFixture.Reset();
@@ -145,7 +137,6 @@ namespace TestRunner_
       }
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task Setup_Should_TimeoutBeforeTheBody()
     {
       SetupHangFixture.Reset();
@@ -174,7 +165,6 @@ namespace TestRunner_
       }
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task DefaultHookTimeout_Should_TimeOutCleanUp()
     {
       CleanUpHangFixture.Reset();
@@ -201,7 +191,6 @@ namespace TestRunner_
       }
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task SetupOnce_Should_TimeoutEveryCase()
     {
       SetupOnceHangFixture.Reset();
@@ -226,7 +215,6 @@ namespace TestRunner_
       }
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task CleanUpOnce_Should_EmitTimeoutNode()
     {
       CleanUpOnceHangFixture.Reset();
@@ -251,7 +239,6 @@ namespace TestRunner_
       }
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task AlreadyFaultedAtFire_Should_ReportTheStoredFault()
     {
       FaultAtFireFixture.Reset();
@@ -278,7 +265,6 @@ namespace TestRunner_
       }
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task CreateTimeout_Should_LetTheNextClassRetry()
     {
       RetryAfterTimeoutFixture.Reset();
@@ -305,7 +291,6 @@ namespace TestRunner_
       }
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task CreateAsync_Should_TimeoutAndDisposeTheLateInstance()
     {
       CreateHangFixture.Reset();

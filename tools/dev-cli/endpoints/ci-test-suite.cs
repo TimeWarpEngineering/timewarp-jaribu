@@ -73,7 +73,7 @@ internal static class CiTestSuite
       "ci-runner",
       "run-ci-tests.cs");
     DotNetRunBuilder dotNetRunBuilder = DotNet.Run()
-      .WithFile(ciTestRunner)
+      .WithTarget(RunTarget.File(ciTestRunner))
       .WithWorkingDirectory(repoRoot)
       .WithEnvironmentVariable("JARIBU_DURATIONS_PATH", durationsDirectory);
     foreach (KeyValuePair<string, string> environmentKeyValuePair in environment)

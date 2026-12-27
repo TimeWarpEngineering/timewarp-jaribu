@@ -113,7 +113,7 @@ internal static class ReleasePromotion
       terminal.WriteLine($"Downloading '{runArtifact.Name}' from run {ciRunSummary.DatabaseId} ({ciRunSummary.Event})...");
 
       int exitCode = await Gh.Run()
-        .Download(ciRunSummary.DatabaseId.ToString(System.Globalization.CultureInfo.InvariantCulture))
+        .Download(ciRunSummary.DatabaseId)
         .WithName(runArtifact.Name)
         .WithDirectory(artifactsDir)
         .WithWorkingDirectory(repoRoot)

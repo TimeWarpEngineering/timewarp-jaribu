@@ -6,7 +6,6 @@ namespace TestRunner_;
 
 public partial class SessionFixture_Given_
 {
-  [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
   public static async Task SingleClass_Should_CreateOnceAndDispose()
   {
     using IDisposable disposable = TestSession.Enter(null);
@@ -28,7 +27,6 @@ public partial class SessionFixture_Given_
     }
   }
 
-  [Proves(typeof(TestRunner), nameof(TestRunner.BeginTestSession))]
   public static async Task MultiClassSharedSession_Should_CreateOnce()
   {
     CountingSessionFixture.Reset();
@@ -62,7 +60,6 @@ public partial class SessionFixture_Given_
     }
   }
 
-  [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
   public static async Task SeparateRunTestsAsync_Should_CreatePerCall()
   {
     using IDisposable disposable = TestSession.Enter(null);
@@ -86,7 +83,6 @@ public partial class SessionFixture_Given_
     }
   }
 
-  [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
   public static async Task NeverGetAsync_Should_NotCreate()
   {
     using IDisposable disposable = TestSession.Enter(null);
@@ -107,7 +103,6 @@ public partial class SessionFixture_Given_
     }
   }
 
-  [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
   public static async Task AllSkip_Should_NotCreate()
   {
     using IDisposable disposable = TestSession.Enter(null);
@@ -131,7 +126,6 @@ public partial class SessionFixture_Given_
     }
   }
 
-  [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
   public static async Task SecondType_Should_BeIndependent()
   {
     using IDisposable disposable = TestSession.Enter(null);

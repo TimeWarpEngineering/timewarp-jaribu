@@ -17,7 +17,6 @@
     <Compile Include="../../../../tools/dev-cli/endpoints/slow-tests-signoz.cs" />
     <Compile Include="../../single-file-tests/mtp/mtp-validation-launcher.cs" />
     <Compile Include="../../single-file-tests/test-runner.helpers.cs" />
-    <Compile Include="../../single-file-tests/core/test-runner.tautology.fixtures.cs" />
     <Compile Include="../../single-file-tests/core/test-runner.cancellation.fixtures.cs" />
     <Compile Include="../../single-file-tests/core/test-runner.telemetry.fixtures.cs" />
     <Compile Include="../../single-file-tests/core/test-runner.tag-filter.fixtures.cs" />
@@ -38,7 +37,6 @@
 
   <ItemGroup>
     <ProjectReference Include="../../../../source/timewarp-jaribu-testing-platform/timewarp-jaribu-testing-platform.csproj" />
-    <ProjectReference Include="../../tautology-fixture/tautology-fixture.csproj" />
     <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" />
   </ItemGroup>
 

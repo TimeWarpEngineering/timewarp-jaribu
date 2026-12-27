@@ -15,8 +15,6 @@
 
 namespace TestRunner_;
 
-using System.Xml.Linq;
-
 public partial class RunfileCoverage_Given_
 {
     [Timeout(ProbeTimeoutMilliseconds)]

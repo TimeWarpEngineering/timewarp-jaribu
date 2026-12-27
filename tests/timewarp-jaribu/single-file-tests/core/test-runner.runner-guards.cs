@@ -30,7 +30,6 @@ namespace TestRunner_
     [ModuleInitializer]
     internal static void Register() => RegisterTests<RunnerGuards_Given_>();
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task Discovery_Should_OmitNonQualifyingMethods()
     {
       List<string> names =
@@ -60,7 +59,6 @@ namespace TestRunner_
         .ShouldBeFalse();
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunAllTests))]
     public static async Task RunAllTests_Should_IgnoreRegistrationEditsDuringRun()
     {
       RegistrationSnapshotSentinel.Runs = 0;
@@ -78,7 +76,6 @@ namespace TestRunner_
       });
     }
 
-    [Proves(typeof(TestRunStats), nameof(TestRunStats.IsFailingState))]
     public static async Task Cancelled_Should_CountAsFailure()
     {
       TestRunStats.IsFailingState(TestNodeState.Cancelled).ShouldBeTrue();
@@ -109,7 +106,6 @@ namespace TestRunner_
       await Task.CompletedTask;
     }
 
-    [Proves(typeof(TerminalSink), nameof(TerminalSink.OnRunCompletedAsync))]
     public static async Task NullArguments_Should_Throw()
     {
       Should.Throw<ArgumentNullException>(() => new SkipAttribute(null!));
@@ -138,7 +134,6 @@ namespace TestRunner_
       await Task.CompletedTask;
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task RejectedAttribute_Should_FailTheRun()
     {
       RejectedAttributeFixture.GoodRuns = 0;
@@ -191,7 +186,6 @@ namespace TestRunner_
       classErrorTestNodeInfo.Message.ShouldContain("the class");
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTests))]
     public static async Task RejectedAttribute_OnTagMiss_Should_FailTheRun()
     {
       ClassTagMissRejectionFixture.Runs = 0;

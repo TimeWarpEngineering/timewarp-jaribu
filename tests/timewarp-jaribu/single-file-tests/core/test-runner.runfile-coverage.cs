@@ -116,7 +116,6 @@ namespace TestRunner_
     }
 
     [Timeout(ProbeTimeoutMilliseconds)]
-    [Proves(typeof(RunfileCoverageOptions), nameof(RunfileCoverageOptions.DefaultModuleExcludes))]
     [TestTag("Jaribu")]
     public static async Task Relaunch_Should_CollectCoberturaOnceWithTheDefaultFilter()
     {

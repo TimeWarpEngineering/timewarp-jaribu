@@ -15,6 +15,5 @@ public record TestNodeInfo
   IReadOnlyList<object?>? Parameters = null,
   [global::TimeWarp.Jaribu.TypeStemIdentifier("Shipped name")] MethodInfo? Method = null,
   DateTimeOffset? StartTime = null,
-  DateTimeOffset? EndTime = null,
-  [global::TimeWarp.Jaribu.TypeStemIdentifier("Shipped name")] TautologyFinding? Tautology = null
+  DateTimeOffset? EndTime = null
 );

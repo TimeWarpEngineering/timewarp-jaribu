@@ -25,7 +25,6 @@ namespace TestRunner_
     [ModuleInitializer]
     internal static void Register() => RegisterTests<TagFiltering_Given_>();
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task MethodNameContains_Should_OmitNonMatches()
     {
       MethodFilterFixture.Reset();
@@ -43,7 +42,6 @@ namespace TestRunner_
       methodFilterCollectingSink.Results[0].DisplayName.ShouldBe(nameof(MethodFilterFixture.AlphaTest));
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task MethodNameContains_Should_MatchCaseInsensitiveSubstring()
     {
       MethodFilterFixture.Reset();
@@ -58,7 +56,6 @@ namespace TestRunner_
       MethodFilterFixture.BetaCount.ShouldBe(1);
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task MethodPredicate_Should_OmitNonMatchesWithoutSkippedNodes()
     {
       MethodFilterFixture.Reset();

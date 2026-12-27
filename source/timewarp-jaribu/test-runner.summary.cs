@@ -43,7 +43,6 @@ public static partial class TestRunner
       TestRunStats testRunStats = await RunTestsAsyncCore(
         typeof(T), terminalSink, testRunOptions, TestFilter.Resolve(testRunOptions, ActiveRunDepth), cancellationToken).ConfigureAwait(false);
       await WriteFilteredCountAsync(outputTerminal, testRunStats.FilteredCount).ConfigureAwait(false);
-      TautologyReport.Write(outputTerminal, testRunStats.TautologyFindings);
       return ExitCodeFor(testRunStats, cancellationToken);
     }
     finally
@@ -149,7 +148,6 @@ public static partial class TestRunner
     }
 
     List<TestRunStats> allStats = [];
-    List<TautologyFinding> findings = [];
 
     foreach (Type type in registeredClasses)
     {
@@ -166,7 +164,6 @@ public static partial class TestRunner
       TestRunStats testRunStats = await RunRegisteredClassAsync(
         type, testRunOptions, tagSelection, terminal, cancellationToken).ConfigureAwait(false);
       allStats.Add(testRunStats);
-      findings.AddRange(testRunStats.TautologyFindings);
     }
 
     int totalPassed = allStats.Sum(testRunStats => testRunStats.PassedCount);
@@ -260,7 +257,6 @@ public static partial class TestRunner
       return 1;
     }
 
-    TautologyReport.Write(terminal, findings);
     return allStats.Any(testRunStats => !testRunStats.Success) ? 1 : 0;
   }
 

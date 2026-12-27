@@ -29,7 +29,6 @@ namespace TestRunner_
     [ModuleInitializer]
     internal static void Register() => RegisterTests<TagFilter_Given_>();
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task IncludeAny_Should_RunAMethodThatCarriesOneTag()
     {
       TagFilterIncludeFixture.Reset();
@@ -48,7 +47,6 @@ namespace TestRunner_
       await Task.CompletedTask;
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task FilterTag_Should_KeepACommaInsideOneTag()
     {
       TagFilterIncludeFixture.Reset();
@@ -64,7 +62,6 @@ namespace TestRunner_
       await Task.CompletedTask;
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task ExcludeAny_Should_OmitAMethodThatCarriesOneTag()
     {
       TagFilterExcludeFixture.Reset();
@@ -83,7 +80,6 @@ namespace TestRunner_
       await Task.CompletedTask;
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task IncludeThenExclude_Should_OmitTheMethodThatCarriesBoth()
     {
       TagFilterBothFixture.Reset();
@@ -102,7 +98,6 @@ namespace TestRunner_
       await Task.CompletedTask;
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task ClassExclude_Should_OmitEveryMethodWithoutHooks()
     {
       TagFilterClassExcludeFixture.Reset();
@@ -118,7 +113,6 @@ namespace TestRunner_
       await Task.CompletedTask;
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task ClassInclude_Should_RunTheClassWhenAnyTagMatches()
     {
       TagFilterClassIncludeFixture.Reset();
@@ -134,7 +128,6 @@ namespace TestRunner_
       await Task.CompletedTask;
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.DiscoverTestCases))]
     public static async Task NestedRun_Should_IgnoreTagEnvironment()
     {
       string? previousInclude = Environment.GetEnvironmentVariable("JARIBU_FILTER_TAG");
@@ -166,19 +159,15 @@ namespace TestRunner_
       await Task.CompletedTask;
     }
 
-    [Proves(typeof(TestRunOptions), nameof(TestRunOptions.FromArgs))]
     public static async Task Arguments_Should_SelectClassesAndMethodsAndSetPolicy()
     {
       TestRunOptions testRunOptions = TestRunOptions.FromArgs([
         "--filter-class", "INCLUDEfixture", "--filter-method", "SMO",
-        "--strict-signatures", "--allow-empty", "--prove", "--strict-tautology", "--require-claims"
+        "--strict-signatures", "--allow-empty"
       ]);
       testRunOptions.StrictSignatures.ShouldBeTrue();
       testRunOptions.AllowEmpty.ShouldBeTrue();
-      testRunOptions.TautologyOptions.ShouldBe(new TautologyOptions(true, true, true, true));
-      TestRunOptions.FromArgs(["--per-test-coverage"]).TautologyOptions!.CollectCoverage.ShouldBeTrue();
       TestRunOptions.FromArgs(["--filter-tag", "ci,smoke"]).IncludeTags!.Single().ShouldBe("ci,smoke");
-      testRunOptions = testRunOptions with { TautologyOptions = TautologyOptions.Off };
       Discovered<TagFilterIncludeFixture>(testRunOptions).Count.ShouldBe(1);
       (TestRunStats selectedTestRunStats, _) = await RunAsync<TagFilterIncludeFixture>(testRunOptions);
       selectedTestRunStats.PassedCount.ShouldBe(1);
@@ -188,7 +177,6 @@ namespace TestRunner_
       omittedTestRunStats.TotalTests.ShouldBe(0);
     }
 
-    [Proves(typeof(TestRunOptions), nameof(TestRunOptions.FromArgs))]
     public static async Task Arguments_Should_RejectInvalidArityAndUnknownOptions()
     {
       Should.Throw<ArgumentException>(() => TestRunOptions.FromArgs(["--filter-tag", "--allow-empty"]));

@@ -167,11 +167,7 @@ public static partial class TestRunner
       InputAttribute[] inputs,
       Exception? inputErrorException,
       TimeoutAttribute? timeoutAttribute,
-      Exception? timeoutErrorException,
-      ProvesAttribute[] proves,
-      Exception? provesErrorException,
-      KnownTautologyAttribute? knownTautologyAttribute,
-      Exception? knownTautologyErrorException)
+      Exception? timeoutErrorException)
     {
       SkipValueSkipAttribute = skipAttribute;
       SkipErrorException = skipErrorException;
@@ -181,10 +177,6 @@ public static partial class TestRunner
       InputErrorException = inputErrorException;
       TimeoutValueTimeoutAttribute = timeoutAttribute;
       TimeoutErrorException = timeoutErrorException;
-      ProvesValues = proves;
-      ProvesErrorException = provesErrorException;
-      KnownTautologyValueKnownTautologyAttribute = knownTautologyAttribute;
-      KnownTautologyErrorException = knownTautologyErrorException;
     }
 
     private SkipAttribute? SkipValueSkipAttribute { get; }
@@ -195,10 +187,6 @@ public static partial class TestRunner
     private Exception? InputErrorException { get; }
     private TimeoutAttribute? TimeoutValueTimeoutAttribute { get; }
     private Exception? TimeoutErrorException { get; }
-    private ProvesAttribute[] ProvesValues { get; }
-    private Exception? ProvesErrorException { get; }
-    private KnownTautologyAttribute? KnownTautologyValueKnownTautologyAttribute { get; }
-    private Exception? KnownTautologyErrorException { get; }
 
     public SkipAttribute? CurrentSkipAttribute
     {
@@ -230,21 +218,6 @@ public static partial class TestRunner
       return InputValues;
     }
 
-    public ProvesAttribute[] Proves()
-    {
-      Rethrow(ProvesErrorException);
-      return ProvesValues;
-    }
-
-    public KnownTautologyAttribute? CurrentKnownTautologyAttribute
-    {
-      get
-      {
-        Rethrow(KnownTautologyErrorException);
-        return KnownTautologyValueKnownTautologyAttribute;
-      }
-    }
-
     public bool TryReject(out JaribuAttributeRead.Rejection rejection)
     {
       if (SkipErrorException is not null)
@@ -271,18 +244,6 @@ public static partial class TestRunner
         return true;
       }
 
-      if (ProvesErrorException is not null)
-      {
-        rejection = new(nameof(ProvesAttribute), "the method", ProvesErrorException);
-        return true;
-      }
-
-      if (KnownTautologyErrorException is not null)
-      {
-        rejection = new(nameof(KnownTautologyAttribute), "the method", KnownTautologyErrorException);
-        return true;
-      }
-
       rejection = default;
       return false;
     }
@@ -302,11 +263,6 @@ public static partial class TestRunner
         () => methodInfo.GetCustomAttribute<TimeoutAttribute>(inherit: false),
         out TimeoutAttribute? timeoutAttribute,
         out Exception? timeoutErrorException);
-      ProvesAttribute[] proves = ReadProves(methodInfo, out Exception? provesErrorException);
-      ReadAttribute(
-        () => methodInfo.GetCustomAttribute<KnownTautologyAttribute>(inherit: false),
-        out KnownTautologyAttribute? knownTautologyAttribute,
-        out Exception? knownErrorException);
       return new MethodMetadata(
         skipAttribute,
         skipErrorException,
@@ -315,26 +271,7 @@ public static partial class TestRunner
         inputs ?? [],
         inputErrorException,
         timeoutAttribute,
-        timeoutErrorException,
-        proves,
-        provesErrorException,
-        knownTautologyAttribute,
-        knownErrorException);
-    }
-  }
-
-  private static ProvesAttribute[] ReadProves(MethodInfo methodInfo, out Exception? errorException)
-  {
-    try
-    {
-      ProvesAttribute[] claims = [.. methodInfo.GetCustomAttributes<ProvesAttribute>(inherit: false)];
-      errorException = null;
-      return claims;
-    }
-    catch (Exception exception) when (exception is ArgumentException or CustomAttributeFormatException)
-    {
-      errorException = exception;
-      return [];
+        timeoutErrorException);
     }
   }
 }

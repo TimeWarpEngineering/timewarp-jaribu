@@ -12,10 +12,6 @@
 
 namespace DevCli.Commands;
 
-using System.IO.Compression;
-using System.Reflection.Metadata;
-using System.Reflection.PortableExecutable;
-
 internal static class ReleaseGate
 {
   public static readonly string[] ReleasePackageIds =

@@ -28,7 +28,6 @@ public static partial class TestRunner
     ITestResultSink testResultSink,
     ClassOnceState classOnceState,
     ClassMetadata classMetadata,
-    TautologyOptions tautologyOptions,
     CancellationToken cancellationToken)
   {
     if (classOnceState.SetupInvocationOutcome.InvocationKind == InvocationKind.Cancelled ||
@@ -62,7 +61,7 @@ public static partial class TestRunner
 
     await testResultSink.OnTestStartedAsync(inProgressNodeTestNodeInfo);
 
-    TestNodeInfo resultTestNodeInfo = await RunObservedTestAsync(
+    TestNodeInfo resultTestNodeInfo = await RunPreparedTestAsync(
       type,
       currentMethodInfo,
       reportedTestCase.ToParameterArray(),
@@ -70,7 +69,6 @@ public static partial class TestRunner
       classMetadata.SetupHookResolveResult.MethodInfo,
       classMetadata.CleanUpHookResolveResult.MethodInfo,
       startedAt,
-      tautologyOptions,
       cancellationToken);
     JaribuTelemetry.Complete(activity, resultTestNodeInfo.State, resultTestNodeInfo.Exception);
     JaribuDurations.Record(
@@ -102,33 +100,6 @@ public static partial class TestRunner
     await testResultSink.OnTestStartedAsync(testNodeInfo).ConfigureAwait(false);
     await testResultSink.OnTestCompletedAsync(testNodeInfo).ConfigureAwait(false);
     return testNodeInfo;
-  }
-
-  private static Task<TestNodeInfo> RunObservedTestAsync(
-    Type type,
-    MethodInfo currentMethodInfo,
-    object?[]? parameters,
-    int? inputOrdinal,
-    MethodInfo? setupMethodInfo,
-    MethodInfo? cleanUpMethodInfo,
-    DateTimeOffset startedAt,
-    TautologyOptions tautologyOptions,
-    CancellationToken cancellationToken)
-  {
-    Task<TestNodeInfo> RunOnce(CancellationToken attemptCancellationToken)
-    {
-      return RunPreparedTestAsync(
-        type,
-        currentMethodInfo,
-        parameters,
-        inputOrdinal,
-        setupMethodInfo,
-        cleanUpMethodInfo,
-        startedAt,
-        attemptCancellationToken);
-    }
-
-    return TautologyExecutor.RunAsync(RunOnce, currentMethodInfo, tautologyOptions, cancellationToken);
   }
 
   private static TestNodeInfo AttributeRejectionNode(

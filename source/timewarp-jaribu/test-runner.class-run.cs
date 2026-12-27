@@ -45,9 +45,9 @@ namespace TimeWarp.Jaribu;
 
 public static partial class TestRunner
 {
-  private static readonly AsyncLocal<int> TautologyDepthAsyncLocal = new();
+  private static readonly AsyncLocal<int> RunDepthAsyncLocal = new();
 
-  internal static int ActiveRunDepth => TautologyDepthAsyncLocal.Value;
+  internal static int ActiveRunDepth => RunDepthAsyncLocal.Value;
 
   private static async Task<TestRunStats> RunTestsAsyncCore(
     Type type,
@@ -61,7 +61,6 @@ public static partial class TestRunner
       return new TestRunStats(type.Name, DateTimeOffset.Now, TimeSpan.Zero, 0, 0, 0);
     }
 
-    TautologyOptions tautologyOptions = TautologyOptions.ForRun(testRunOptions.TautologyOptions, ActiveRunDepth);
     using CancellationScope cancellationScope = new(cancellationToken);
     ClassMetadata classMetadata = GetClassMetadata(type);
     bool classAttributeRejected = classMetadata.TryReject(out JaribuAttributeRead.Rejection classRejection);
@@ -81,7 +80,7 @@ public static partial class TestRunner
     {
       JaribuDurations.EnterClass();
       enteredClass = true;
-      TautologyDepthAsyncLocal.Value++;
+      RunDepthAsyncLocal.Value++;
       countedDepth = true;
       DateTimeOffset startTime = DateTimeOffset.Now;
       Stopwatch overallStopwatch = Stopwatch.StartNew();
@@ -163,7 +162,7 @@ public static partial class TestRunner
             SkipCase skipCase => await ReportCaseAsync(
               type, reportedTestCase, TestFilter.SkippedNode(reportedTestCase, skipCase.Reason), testResultSink),
             ExecuteCase => await ExecuteCaseAsync(
-              type, reportedTestCase, testResultSink, classOnceState, classMetadata, tautologyOptions, cancellationToken)
+              type, reportedTestCase, testResultSink, classOnceState, classMetadata, cancellationToken)
           };
           results.Add(testNodeInfo);
           if (testNodeInfo.State == TestNodeState.Cancelled)
@@ -235,8 +234,7 @@ public static partial class TestRunner
       )
       {
         FilteredCount = filteredCount,
-        SignatureWarnings = [.. nearMisses.Select(nearMiss => nearMiss.Message)],
-        TautologyFindings = Findings(results)
+        SignatureWarnings = [.. nearMisses.Select(nearMiss => nearMiss.Message)]
       };
 
       await testResultSink.OnRunCompletedAsync(testRunStats, results);
@@ -247,7 +245,7 @@ public static partial class TestRunner
     {
       if (countedDepth)
       {
-        TautologyDepthAsyncLocal.Value--;
+        RunDepthAsyncLocal.Value--;
       }
 
       if (!sessionReleased)
@@ -265,19 +263,5 @@ public static partial class TestRunner
       activity?.Dispose();
       JaribuTelemetry.ExitRun();
     }
-  }
-
-  private static TautologyFinding[] Findings(List<TestNodeInfo> results)
-  {
-    List<TautologyFinding> findings = [];
-    foreach (TestNodeInfo testNodeInfo in results)
-    {
-      if (testNodeInfo.Tautology is TautologyFinding tautologyFinding)
-      {
-        findings.Add(tautologyFinding);
-      }
-    }
-
-    return [.. findings];
   }
 }

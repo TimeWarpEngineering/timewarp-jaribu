@@ -11,8 +11,8 @@ Jaribu (Swahili: test/trial) provides a convention-based TestRunner pattern that
 ## Features
 
 - **Convention over Configuration**: Discover public static async Task methods as tests via reflection.
-- **Attributes**: Support for [Skip], [TestTag], [Timeout], [Input], [Proves], and [KnownTautology]. Call `TestRunner.Skip(reason)` when a prerequisite is missing.
-- **Tautology checks**: Opt-in per-test coverage and `--prove`. A test is tautological when it still passes after the member it claims to test throws. See [documentation/tautology.md](documentation/tautology.md).
+- **Attributes**: Support for [Skip], [TestTag], [Timeout], [Input], and [KnownTautology]. Call `TestRunner.Skip(reason)` when a prerequisite is missing.
+- **Tautology checks**: The package analyzer flags empty tests, missing assertions, self-comparisons and assertions on local literals. See [documentation/tautology.md](documentation/tautology.md).
 - **Parameterized Tests**: Easy data-driven testing.
 - **Tag Filtering**: Run specific test groups.
 - **Small dependency set**: Shouldly for assertions, TimeWarp.Terminal for console output, and TimeWarp.Amuru on the package graph for runfiles that shell out.
@@ -427,8 +427,8 @@ public enum TestNodeState
 }
 ```
 
-- [TestNodeInfo](https://github.com/TimeWarpEngineering/timewarp-jaribu/blob/master/source/timewarp-jaribu/test-node-info.cs) describes one test result, including timing and any tautology finding.
-- [TestRunStats](https://github.com/TimeWarpEngineering/timewarp-jaribu/blob/master/source/timewarp-jaribu/test-run-stats.cs) reports class totals, signature warnings and tautology findings. Failed, Error, Timeout and Cancelled count as failures. Skipped tests do not.
+- [TestNodeInfo](https://github.com/TimeWarpEngineering/timewarp-jaribu/blob/master/source/timewarp-jaribu/test-node-info.cs) describes one test result, including timing and failure details.
+- [TestRunStats](https://github.com/TimeWarpEngineering/timewarp-jaribu/blob/master/source/timewarp-jaribu/test-run-stats.cs) reports class totals and signature warnings. Failed, Error, Timeout and Cancelled count as failures. Skipped tests do not.
 
 ### Sink-Based Architecture
 

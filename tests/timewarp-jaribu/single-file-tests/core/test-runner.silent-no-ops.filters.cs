@@ -15,7 +15,6 @@ namespace TestRunner_;
 
 public partial class SilentNoOps_Given_
 {
-  [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
   public static async Task OverloadedNearMiss_Should_ReportEachError()
   {
     System.Reflection.MethodInfo taskOfIntMethodInfo = typeof(OverloadedNearMissFixture).GetMethod(
@@ -60,7 +59,6 @@ public partial class SilentNoOps_Given_
     await Task.CompletedTask;
   }
 
-  [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
   public static async Task SelectionFilter_Should_SkipEmptyRunNodes()
   {
     RunnerCollectingSink byNameRunnerCollectingSink = new();
@@ -102,7 +100,6 @@ public partial class SilentNoOps_Given_
     await Task.CompletedTask;
   }
 
-  [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
   public static async Task StrictPredicate_Should_SkipUnselectedNearMiss()
   {
     RunnerCollectingSink byCaseRunnerCollectingSink = new();
