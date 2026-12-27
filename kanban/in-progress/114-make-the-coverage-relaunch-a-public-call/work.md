@@ -11,17 +11,30 @@
 
 ## Session
 
-- Implementer in the claimed task 114 worktree. The relaunch guard remains internal and the file-based commands omit configuration. The transitive directives property is already absent from ci-test-suite.cs.
+- Implementer in the claimed task 114 worktree. At the start of implementation the relaunch guard was internal and the file-based commands omit configuration. The transitive directives property is already absent from ci-test-suite.cs.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T06:15:06Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 8beb1b3b-b5c5-41c7-9f24-78f7c7d892b4, max-turns 80, artifacts verdict.json — 2026-12-27T06:17:58Z
+- Fix pass 2 addresses round 1 findings M1, M2 and M3 within the original goal.
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T06:25:50Z
 
 ## Results
 
-Custom runners can call `RunfileCoverage.TryRelaunchAsync()` before setup and return the child exit code immediately. A null result lets the runner continue when coverage is off or the process is already instrumented. The README shows the call and documents the SDK default configuration for file-based relaunches. Use a compiled Release host to measure Release. The two Nuru callers belong to the separate consumer recommendation T23.
+Custom runners can call `RunfileCoverage.TryRelaunchAsync()` before setup and return the child exit code immediately. A null result lets the runner continue when coverage is off or the process is already instrumented. The README shows the call and explains the configuration limit. Jaribu relaunches a file-based runner from its `.cs` source with the SDK default configuration (normally Debug), even if you start its Release DLL or apphost. To measure Release, start a `.csproj` runner from its Release DLL or apphost. The two Nuru callers belong to the separate consumer recommendation T23.
+
+### Round 1 disposition
+
+- M1 fixed. The README and Results distinguish a built file-based runner from a compiled project host because the former still supplies a source entry point.
+- M2 fixed. The direct-call test uses `[KnownTautology("child-process test")]` because the probe runs outside the prove process. All assertions remain in place.
+- M3 fixed. The Purpose and Design comments on `RunfileCoverageOptions` name both callers.
 
 ### How to validate
 
-- Smoke — `./bin/dev build` passed after correcting two TWA0023 local names.
+- Smoke — `./bin/dev build` passed on the fix pass.
 - Expect — with coverage disabled the direct probe continues and returns 7 without invoking the tool. With coverage enabled the tool runs once and the parent returns the active child's 4.
 - `./bin/dev test tests/timewarp-jaribu/single-file-tests/core/test-runner.runfile-coverage.cs` passed all 17 tests.
 - `tests/timewarp-jaribu/single-file-tests/core/fixtures/runfile-coverage-probe.cs` has no `#if !JARIBU_MULTI` guard. The suite executed this child fixture directly in both modes.
-- `ganda repo audit --fix` passed after condensing the README example to meet the line cap. 50 passed, 0 failed, one written-paths warning for three existing .editorconfig patterns.
+- `ganda repo audit --fix` passed on the fix pass. 50 checks passed, 0 failed. The existing written-paths warning lists three unmatched paths.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3
