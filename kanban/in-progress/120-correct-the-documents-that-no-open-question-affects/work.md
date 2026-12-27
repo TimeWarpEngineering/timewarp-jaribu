@@ -1,0 +1,37 @@
+## Session
+
+- Implementation: 01a2b65c-f748-7b70-8e7e-005fd9fff2d8 (2026-12-27)
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T07:31:21Z
+
+## Goal (implementer restatement)
+
+Correct the documents that no open question affects.
+
+- RR-runner-14: Correct the Design line and the documents. Delete the attribute row. Replace the copied record declarations in the readme with a link to the source files.
+- RR-testing-platform-10: Correct the documents and comments. Keep the option table in one place and link to it.
+- Correct the misleading `dotnet run -- --filter "Name~Addition"` example because no such option exists.
+- Leave the loose comments for task 138.
+- RR-build-release-10: Correct each statement.
+- Combine the releasing guide edits with open task 088.
+- Check that each place still looks as described before changing it. The review read snapshot b64f65aa9.
+- Change only what this card names. Stop before a release.
+
+## Notes
+
+The adapter project now grants internals to five test assemblies. Refer to the conditional project entries so the comment stays accurate when that list changes. Task 088's beta.23 example has advanced to beta.28 in `source/Directory.Build.props`.
+
+## Results
+
+Use the supported method filter in the README and link to one adapter option table and the runner record definitions. Correct the runner and adapter comments, package description and CI guidance. The release guide incorporates task 088 and explains when the beta version advances, which build runs the tests and how the release job selects and publishes CI packages.
+
+### How to validate
+
+- Smoke — Follow the README and skill links to the adapter table and compare the option names with `JaribuCommandLineOptions`. Follow both README record links.
+- Expect — All ten option names match and both record links open the current definitions. The method example uses `--filter-method Addition`. Verified with a local Python check and inspection.
+- Smoke — Compare the release guide with `workflow.yml` and `workflow-command.cs`.
+- Expect — CI runs tests before Ubuntu rebuilds for packaging. The release job verifies and pushes the downloaded packages. Confirmed by inspection.
+- `./bin/dev build` passed.
+- `./bin/dev test tests/timewarp-jaribu/single-file-tests/mtp/mtp-node-identity.cs tests/timewarp-jaribu/single-file-tests/mtp/mtp-review-cleanups.cs` ran both files sequentially.
+  - `mtp-node-identity.cs` passed.
+  - `mtp-review-cleanups.cs` passed.
+- `ganda repo audit --fix` passed 50 checks with no failures. The written-paths advisory lists three unchanged patterns in `.editorconfig` on lines 11, 14 and 19.
