@@ -1,0 +1,30 @@
+## Goal (implementer restatement)
+
+- Use the released .NET 11 SDK in CI.
+- RR-build-release-01: CI builds and ships with a release candidate of the .NET 11 SDK.
+- Delete `dotnet-quality: 'preview'` at `.github/workflows/workflow.yml:75` and `:218`, and at `.github/workflows/benchmark.yml:34`.
+- Done when the CI log shows a released 11.0 SDK.
+- Check that each place still looks as described before changing it. The review read snapshot b64f65aa9.
+- Change only what this card names. Stop before a release.
+
+## Session
+
+- Implemented in the task 096 claim on branch `task/096-use-the-released-net-11-sdk-in-ci`.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T00:11:52Z
+
+## Notes
+
+All three locations still specified preview quality alongside `dotnet-version: '11.0.x'` under `actions/setup-dotnet@v6`.
+
+## Results
+
+Removed the preview quality override from both CI/CD SDK setup steps and the benchmark workflow. All three keep the 11.0.x selector so setup-dotnet can install a released .NET 11 SDK.
+
+### How to validate
+
+- `./bin/dev build` passed with local SDK 11.0.101.
+- No production code or test files changed. No targeted test files apply.
+- Parsed both workflows with Python and PyYAML. All three setup-dotnet steps select 11.0.x and omit dotnet-quality.
+- Smoke — Open the pull request CI log and inspect the setup-dotnet installation output.
+- Expect — The installed SDK is 11.0.x with a numeric patch and no preview or RC suffix. The host opens the PR after implementation, so hosted confirmation is pending.
+- `ganda repo audit --fix` passed with 50 checks passed, 0 failures and one nonblocking written-paths warning for three unmatched paths.

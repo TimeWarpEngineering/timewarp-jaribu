@@ -6,7 +6,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-build-release-01:** CI builds and ships with a release candidate of the .NET 11 SDK.
+- [x] **RR-build-release-01:** CI builds and ships with a release candidate of the .NET 11 SDK.
 
 ## What to do
 
