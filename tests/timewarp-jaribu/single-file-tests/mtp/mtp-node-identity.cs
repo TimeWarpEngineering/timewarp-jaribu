@@ -172,7 +172,7 @@ namespace Mtp_
         Message: "stopped"));
 
       recordingBus.Messages.Count.ShouldBe(1);
-#pragma warning disable MTP0001 // MTP 2.3.3 still exposes this property. The sink maps Cancelled to it.
+#pragma warning disable MTP0001 // MTP 2.5.3 still exposes this property. The sink maps Cancelled to it.
       CancelledTestNodeStateProperty cancelledTestNodeStateProperty = recordingBus.Messages[0].TestNode.Properties
         .Single<TestNodeStateProperty>()
         .ShouldBeOfType<CancelledTestNodeStateProperty>();

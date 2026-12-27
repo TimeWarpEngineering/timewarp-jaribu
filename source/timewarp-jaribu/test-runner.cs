@@ -15,7 +15,8 @@ namespace TimeWarp.Jaribu;
 //
 // Execution flow:
 //   RunTestsAsync(sink) -> sink.OnRunStartedAsync -> foreach test:
-//     sink.OnTestStartedAsync -> RunSingleTestAsync -> sink.OnTestCompletedAsync
+//     sink.OnTestStartedAsync -> RunObservedTestAsync -> sink.OnTestCompletedAsync
+//     Each attempt runs through TautologyExecutor.RunAsync and RunPreparedTestAsync.
 //   -> CleanUpOnce (if SetupOnce ran) -> sink.OnRunCompletedAsync -> return stats
 //
 // Class-scoped hooks (SetupOnce / CleanUpOnce):

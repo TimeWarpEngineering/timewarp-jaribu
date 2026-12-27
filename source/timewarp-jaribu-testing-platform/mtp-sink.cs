@@ -9,7 +9,7 @@ namespace TimeWarp.Jaribu.TestingPlatform;
 // A throwing CleanUp after a failing body keeps the body exception and puts the
 // cleanup text only in Message. The explanation argument is what dotnet test shows,
 // so dropping Message hides that cleanup failure.
-// Cancelled maps to CancelledTestNodeStateProperty. MTP 2.3.3 still has that
+// Cancelled maps to CancelledTestNodeStateProperty. MTP 2.5.3 still has that
 // type and counts it toward the failed-test exit code. The type is obsolete
 // (MTP0001): the platform text says to throw OperationCanceledException instead.
 // Publishing the node is the report. The adapter does not also throw, because
@@ -25,7 +25,7 @@ namespace TimeWarp.Jaribu.TestingPlatform;
 // Always publish InProgress on start so skip/fail short-circuits are not
 // double-counted as terminal states (start + complete both Skipped → #22).
 // MTP0001 marks this property obsolete and prefers a thrown OperationCanceledException.
-// The 2.3.3 host still reads the property for the summary and the exit code.
+// The 2.5.3 host still reads the property for the summary and the exit code.
 #endregion
 
 internal sealed class MtpSink : ITestResultSink

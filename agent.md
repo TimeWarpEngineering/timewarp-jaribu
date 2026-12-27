@@ -93,14 +93,13 @@ This project uses .NET 11 single-file C# app features. Scripts use the shebang `
 - `#:package PackageName@Version` for NuGet packages
 - `#:property PropertyName=Value` for MSBuild properties
 
-Scripts in [tests/](tests/) directories use TimeWarp.Amuru for shell commands and TimeWarp.Nuru for CLI routing.
+Scripts in [tests/](tests/) directories use TimeWarp.Amuru for shell commands.
 
 ## Repository Structure
 
-**Central Package Management**: Versions managed in [Directory.Packages.props](Directory.Packages.props)
+**Central Package Management**: `ManagePackageVersionsCentrally=true` and package versions are set in [Directory.Packages.props](Directory.Packages.props)
 
 **Build Configuration**: [Directory.Build.props](Directory.Build.props) sets:
-- ManagePackageVersionsCentrally=true
 - TreatWarningsAsErrors=true
 - Roslynator and Microsoft analyzers enabled
 
@@ -111,14 +110,17 @@ Scripts in [tests/](tests/) directories use TimeWarp.Amuru for shell commands an
 ## CI/CD
 
 [.github/workflows/workflow.yml](.github/workflows/workflow.yml) triggers on:
-- Push/PR to master branch
+- Pushes to `master` that match the workflow paths filter
+- Pull requests to `master` or `feature/**`
 - Release published
 - Manual workflow_dispatch
 
-Pipeline (`dev workflow`):
+Build and test pipeline (`dev workflow`):
 1. Build the solution in Release configuration
 2. CI-safe tests via [tests/timewarp-jaribu/multi-file-runners/ci-runner/run-ci-tests.cs](tests/timewarp-jaribu/multi-file-runners/ci-runner/run-ci-tests.cs), then `dotnet test` on the CI-safe MTP project
-3. On release: pack and push
+3. Ubuntu rebuilds and packs the projects after tests pass. On master, CI publishes the package artifact once all legs pass.
+
+On release, `dev workflow` downloads the packages from the successful run for the tagged commit, verifies them and pushes them to NuGet.org.
 
 The ubuntu leg runs that pipeline unfiltered. The macOS leg sets `JARIBU_FILTER_TAG=macos` and the Windows leg sets `JARIBU_FILTER_TAG=windows`, so those legs run only the tests tagged for that OS. A filtered leg that executes no test fails.
 

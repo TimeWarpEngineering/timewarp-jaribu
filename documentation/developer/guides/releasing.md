@@ -1,7 +1,9 @@
 # Releasing TimeWarp.Jaribu
 
 How this repository cuts and publishes a release. The release does not rebuild anything.
-It promotes the packages a green CI run at the tagged commit already built and tested.
+It publishes packages from a successful CI run at the tagged commit. The test suite
+runs against an earlier build of that commit. Ubuntu then rebuilds for packaging,
+checks the package contents and builds a consumer against the fresh packages.
 This guide covers this repository only. The org convention is in the `tw-release` skill
 and in timewarp-nuru's `documentation/developer/guides/releasing.md`.
 
@@ -16,9 +18,20 @@ and in timewarp-nuru's `documentation/developer/guides/releasing.md`.
 
 ## Flow
 
-### 1. Bump the version and merge to master
+### 1. Merge the first product change after a release
 
-Open a pull request that changes `<Version>`. Pull request CI runs `dev workflow` on
+The first product `ganda task work` after a release carries the next `-beta.N`
+increment. On the task branch, `ganda repo audit --fix` advances `<Version>` when
+the version on origin already has a local release tag. The walk commits the bump
+and attests it with the rest of the pull request. Do not add hand commits after
+attestation or open a separate bump task. A kanban-only walk leaves the version
+alone. Until the product change merges, `dev release` refuses the tagged version.
+
+For a stable release, a major or minor change, or another prerelease format,
+set `<Version>` on a task that explicitly calls for the change. See timewarp-ganda
+task 827 and its [released-version rule](https://github.com/TimeWarpEngineering/timewarp-ganda/blob/master/documentation/developer/standards/released-version.md).
+
+Pull request CI runs `dev workflow` on
 ubuntu, windows, and macos. The ubuntu leg passes `--pack`, so the pack step and its gates
 run on every pull request, but a pull request uploads no packages (org artifact quota).
 
@@ -42,8 +55,10 @@ The merge triggers a `push` run of `.github/workflows/workflow.yml`:
    `staged-packages`. It is the only job with `actions: write`.
 
 The push trigger has a `paths` filter. A merge that changes only paths outside it
-(kanban, documentation, skills) gets no run. The release must be cut at a commit that
-has a green run.
+(kanban, documentation, skills) gets no run. `dev release` walks back over commits
+that changed only `kanban/`. The resulting target needs a successful run with a
+live package artifact. For other skipped paths, dispatch the workflow on master
+in `merge` mode and wait for it to pass.
 
 ### 2. Cut the release with `dev release`
 

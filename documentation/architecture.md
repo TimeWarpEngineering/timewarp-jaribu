@@ -59,11 +59,11 @@ Options:
 
 | Option | Effect |
 |--------|--------|
-| `--filter-tag` | Any listed tag (repeat the option). A miss is one Skipped node per method, unless that method's attribute constructor throws. That rejection is an Error node and the run fails. `JARIBU_FILTER_TAG` is a comma list. A blank value is ignored. CLI wins when set. A standalone run whose tag filter executes no test exits 1 even with `TestRunOptions.AllowEmpty`. MTP reports Skipped and does not apply that rule. |
-| `--exclude-tag` | Any listed tag, after include. A hit is one Skipped node whose message names the tag. `JARIBU_EXCLUDE_TAG` is a comma list. CLI wins when set. |
-| `--filter-class` | Substring of the class full name. Non-matches are omitted. |
-| `--filter-method` | Substring of the method name. Non-matches are omitted. |
-| `--strict-signatures` | Near-miss signatures fail the run. |
+| `--filter-tag` | Any listed tag, ignoring case. Repeat the option or pass several arguments. A miss is one Skipped node per method, unless that method's attribute constructor throws. That rejection is an Error node and the run fails. `JARIBU_FILTER_TAG` is a comma list. A blank value is ignored. CLI wins when set. A standalone run whose tag filter executes no test exits 1 even with `TestRunOptions.AllowEmpty`. MTP reports Skipped and does not apply that rule. |
+| `--exclude-tag` | Any listed tag, ignoring case, after include. A hit is one Skipped node whose message names the tag. `JARIBU_EXCLUDE_TAG` is a comma list. CLI wins when set. |
+| `--filter-class` | Case-insensitive substring of the class full name. Non-matches are omitted. |
+| `--filter-method` | Case-insensitive substring of the method name. Non-matches are omitted. |
+| `--strict-signatures` | Near-miss signatures fail the run. The default warns. |
 | `--allow-empty` | A class with no discoverable tests succeeds. |
 | `--per-test-coverage` | Record production methods each test enters. |
 | `--prove` | Break each `[Proves]` claim, or the implied claim, and require a failure then a pass. |

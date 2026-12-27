@@ -286,7 +286,6 @@ public static async Task Should_handle_input(string input)
 | `[Proves(typeof(T), nameof(T.M))]` | Production member this test claims to prove. Ignored unless prove mode is on |
 | `[KnownTautology("reason")]` | Legitimate smoke or compile-only test. Still listed in the tautology report |
 | `[ModuleInitializer]` | Register class for multi-mode |
-| `[ClearRunfileCache]` | Clear cache (standalone only, removed) |
 
 ## Shouldly Assertions
 
@@ -373,14 +372,8 @@ dotnet run -- --filter-method Login
 
 Tags are free-form. The repository decides its vocabulary.
 
-| Option | Match | Semantics |
-|--------|-------|-----------|
-| `--filter-tag` | Any listed tag; repeat the option. `JARIBU_FILTER_TAG` is a comma list and CLI wins when set. A blank variable is ignored and each entry is trimmed | A class or method whose tags exist and none match is one **Skipped** node per method. Discovery lists it and the run reports Skipped. A rejected attribute on that method is an **Error** node, and the run fails. A standalone run whose tag filter executes no test exits 1 even with `TestRunOptions.AllowEmpty`. MTP reports Skipped and does not apply that rule. |
-| `--exclude-tag` | Any listed tag, after include. `JARIBU_EXCLUDE_TAG` is a comma list | A carrier is one **Skipped** node. The message names the tag (`excluded by tag "slow"`) |
-| `--filter-class` | Class FullName substring | Non-match → **omitted** |
-| `--filter-method` | Method name substring | Non-match → **omitted** |
-| `--strict-signatures` | Flag | Near-miss signatures fail the run. The default warns |
-| `--allow-empty` | Flag | A class with no discoverable tests succeeds |
+See the [Jaribu adapter options](https://github.com/TimeWarpEngineering/timewarp-jaribu/blob/master/documentation/architecture.md#microsofttestingplatform-adapter) for filters, signature checks, coverage and proof settings.
+<!-- why: task 120 and review M1, 2026-12-27, keep the shared table reachable from distributed skills and remove the obsolete cache attribute -->
 
 <!-- why: task 109 runner API migration, 2026-12-27 -->
 Pass `TestRunOptions` to discovery and execution. Method-name and predicate filters omit nonmatches. Each entry in `IncludeTags` or `ExcludeTags` is one literal tag. Any include matches, then exclusions apply. A tag miss or an exclude at class or method level emits one Skipped node per method. A null filter inside a run does not read the environment. A rejected attribute on that method is an Error node, and the run fails.

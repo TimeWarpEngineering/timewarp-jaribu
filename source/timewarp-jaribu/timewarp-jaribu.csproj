@@ -2,8 +2,8 @@
 
   <PropertyGroup>
     <PackageId>TimeWarp.Jaribu</PackageId>
-    <Description>Lightweight testing helpers for single-file C# programs and scripts. Jaribu (Swahili: test/trial) provides TestRunner pattern and assertion helpers for executable .cs files.</Description>
-    <PackageTags>testing;test-runner;single-file;csharp-scripts;test-helpers;assertions</PackageTags>
+    <Description>Lightweight testing helpers for single-file C# programs and scripts. Jaribu (Swahili: test/trial) discovers and runs tests for executable .cs files.</Description>
+    <PackageTags>testing;test-runner;single-file;csharp-scripts;test-helpers</PackageTags>
     <!-- Suppress analyzers that don't apply to test frameworks -->
     <NoWarn>$(NoWarn);RCS1046;CA1303;CA2007;CA1031;RCS1214;RCS1248;RCS1146;IDE0305</NoWarn>
   </PropertyGroup>
