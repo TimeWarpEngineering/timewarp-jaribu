@@ -117,7 +117,7 @@ public static partial class TestRunner
       ClassPlan classPlan = PlanClass(
         type, testRunOptions, tagSelection, classMetadata, classAttributeRejected ? classRejection : null);
       filteredCount = classPlan.FilteredCount;
-      List<NearMiss> nearMisses = classPlan.ClassMatches ? DescribeNearMissTests(type) : [];
+      List<NearMiss> nearMisses = classPlan.ClassMatches ? DescribeNearMissTests(type, classMetadata) : [];
       bool selectionFilterActive = !classPlan.ClassMatches ||
         testRunOptions.MethodNameContains is not null ||
         testRunOptions.MethodPredicate is not null ||

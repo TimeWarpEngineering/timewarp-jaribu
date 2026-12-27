@@ -10,10 +10,10 @@ Jaribu discovers public static `Task` methods and reports each one through an `I
 - Standalone programs can call `TestRunner.RunAllTests(TestRunOptions.FromArgs(args))`. If class or method filters select no tests across all classes, the runner exits 1 even with `--allow-empty`. Skipped tests count as matches.
 - `RunTestsAsync` takes the sink, the filters, and a `CancellationToken`.
 - `RegisterTests<T>` records a class. `RegisteredTestClasses` returns a snapshot.
-- Discovery keeps `public static Task` methods. `Task<T>`, `ValueTask`, `ValueTask<T>`, `async void`, and an open generic `Task` are near-misses: a warning by default, a failed run when strict signatures are on. Ordinary `void` methods are ignored.
+- Discovery runs public static non-generic `Task` tests declared on the selected class. Tests declared on a base class do not run on the derived class. `CleanUpOnce` never runs if the hierarchy has no `SetupOnce`. Both cases and near-miss test signatures warn by default and fail the run under strict signatures. Ordinary `void` methods are ignored.
 - A class with no discoverable tests fails unless `TestRunOptions.AllowEmpty` is set. A method or case filter that selects nothing skips that empty-class node.
 
-Lifecycle hooks are `Setup`, `CleanUp`, `SetupOnce`, and `CleanUpOnce`. Each must be `public static Task` with no parameters. A near-miss hook fails the class. `SetupOnce` runs before the first test that executes. `CleanUpOnce` runs afterward only when setup was attempted.
+Lifecycle hooks are `Setup`, `CleanUp`, `SetupOnce`, and `CleanUpOnce`. Each must be `public static Task` with no parameters. An invalid hook signature fails the class. `SetupOnce` runs before the first test that executes. `CleanUpOnce` runs afterward only when setup was attempted.
 
 `RegisterSessionFixture<T>` shares one `IAsyncDisposable` across classes in a session. The session creates it on the first `SessionFixture.GetAsync<T>` and disposes it when the session ends.
 
@@ -62,7 +62,7 @@ Options:
 | `--exclude-tag` | Any listed tag, ignoring case, after include. A hit omits the method from discovery and execution unless an attribute was rejected. `JARIBU_EXCLUDE_TAG` is a comma list. CLI wins when set. |
 | `--filter-class` | Case-insensitive substring of the class full name. Non-matches are omitted. |
 | `--filter-method` | Case-insensitive substring of the method name. Non-matches are omitted. |
-| `--strict-signatures` | Near-miss signatures fail the run. The default warns. |
+| `--strict-signatures` | Fail the run on test and hook near-misses that normally produce warnings. |
 | `--allow-empty` | A class with no discoverable tests succeeds. |
 
 Tree paths use `/Assembly/Namespace/Type/Method`.

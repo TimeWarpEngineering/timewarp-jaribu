@@ -1,13 +1,17 @@
 namespace TimeWarp.Jaribu;
 
 #region Purpose
-// Reports near-miss test signatures, empty runs, and the displayed class name.
+// Reports tests and hooks that will not run, empty runs, and the displayed class name.
 #endregion
 
 #region Design
 // A discoverable test is public static non-generic Task and is not a lifecycle hook.
 // Task<T>, ValueTask, ValueTask<T>, async void, and open generic Task are near-misses.
-// Ordinary void stays silent. Hook names are validated by ResolveHook, not here.
+// Ordinary void stays silent. Tests declared on a base class are near-misses
+// because selecting a derived class runs only its own tests.
+// ResolveHook validates hook signatures. We report a valid CleanUpOnce as a
+// near-miss when the hierarchy has no SetupOnce. An invalid SetupOnce keeps
+// its validation error and does not count as missing.
 // TestRunOptions.StrictSignatures turns each near-miss into an Error node. The node carries
 // that MethodInfo, and its uid always includes the near-miss index, so an
 // overload does not go through GetMethod. Otherwise the text is stored on
@@ -42,7 +46,7 @@ public static partial class TestRunner
     return name;
   }
 
-  private static List<NearMiss> DescribeNearMissTests(Type type)
+  private static List<NearMiss> DescribeNearMissTests(Type type, ClassMetadata classMetadata)
   {
     List<NearMiss> nearMisses = [];
     foreach (MethodInfo methodInfo in type.GetMethods(BindingFlags.Public | BindingFlags.Static))
@@ -58,6 +62,26 @@ public static partial class TestRunner
         methodInfo,
         $"Near-miss test '{declaringType}.{methodInfo.Name}' returns '{returned}'. " +
         "Tests must be public static non-generic Task."));
+    }
+
+    for (Type? baseType = type.BaseType; baseType is not null && baseType != typeof(object); baseType = baseType.BaseType)
+    {
+      foreach (MethodInfo methodInfo in DiscoverTests(baseType))
+      {
+        nearMisses.Add(new NearMiss(
+          methodInfo,
+          $"Near-miss test '{baseType.FullName}.{methodInfo.Name}' is declared on a base class. " +
+          $"Only tests declared on '{type.FullName}' run when that class is selected."));
+      }
+    }
+
+    if (classMetadata.SetupOnceHookResolveResult is { MethodInfo: null, ValidationErrorException: null } &&
+        classMetadata.CleanUpOnceHookResolveResult.MethodInfo is MethodInfo cleanUpOnceMethodInfo)
+    {
+      nearMisses.Add(new NearMiss(
+        cleanUpOnceMethodInfo,
+        $"Near-miss hook '{cleanUpOnceMethodInfo.DeclaringType?.FullName}.CleanUpOnce' never runs " +
+        $"because '{type.FullName}' has no SetupOnce."));
     }
 
     return nearMisses;

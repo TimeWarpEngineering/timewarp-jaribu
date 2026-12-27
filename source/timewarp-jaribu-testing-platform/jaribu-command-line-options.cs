@@ -66,7 +66,7 @@ internal sealed class JaribuCommandLineOptionsProvider : ICommandLineOptionsProv
         isHidden: false),
       new CommandLineOption(
         StrictSignaturesOption,
-        "Fail the run when a public static method has a near-miss test signature.",
+        "Fail instead of warning about near-miss test signatures, tests declared on base classes, or CleanUpOnce without SetupOnce.",
         ArgumentArity.Zero,
         isHidden: false),
       new CommandLineOption(
