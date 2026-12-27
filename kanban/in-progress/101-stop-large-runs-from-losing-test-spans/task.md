@@ -10,7 +10,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-run-artifacts-02:** A large, fast run loses about half of its test spans.
+- [x] **RR-run-artifacts-02:** A large, fast run loses about half of its test spans.
 
 ## What to do
 
