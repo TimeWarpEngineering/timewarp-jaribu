@@ -14,7 +14,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-runner-tests-10:** Evidence gap: a test body cannot see the run's cancellation token.
+- [x] **RR-runner-tests-10:** Evidence gap: a test body cannot see the run's cancellation token.
 
 ## What to do
 
