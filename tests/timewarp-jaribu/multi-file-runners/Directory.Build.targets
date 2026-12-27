@@ -1,0 +1,13 @@
+<Project>
+  <!-- Standalone tests can each #:include the same helper. Transitive directives
+       add it once per test, sometimes with different relative paths. -->
+  <Target Name="DeduplicateRunnerSources" BeforeTargets="CoreCompile">
+    <RemoveDuplicates Inputs="@(Compile->'%(FullPath)')">
+      <Output TaskParameter="Filtered" ItemName="_UniqueRunnerSources" />
+    </RemoveDuplicates>
+    <ItemGroup>
+      <Compile Remove="@(Compile)" />
+      <Compile Include="@(_UniqueRunnerSources)" />
+    </ItemGroup>
+  </Target>
+</Project>
