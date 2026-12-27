@@ -15,7 +15,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-runner-05:** One planned-case list instead of five copies of run, skip, or reject.
+- [x] **RR-runner-05:** One planned-case list instead of five copies of run, skip, or reject.
 
 ## What to do
 

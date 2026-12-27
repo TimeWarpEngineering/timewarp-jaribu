@@ -36,23 +36,13 @@ public static partial class TestRunner
       return [];
     }
 
-    return TestFilter.SelectReportedCases(
+    ClassMetadata classMetadata = GetClassMetadata(testClass);
+    ClassPlan classPlan = PlanClass(
       testClass,
+      testRunOptions,
       TestFilter.Resolve(testRunOptions, ActiveRunDepth),
-      testRunOptions.MethodNameContains,
-      testRunOptions.MethodPredicate,
-      testRunOptions.CasePredicate);
-  }
-
-  private static List<ReportedTestCase> SelectCases(
-    IReadOnlyList<ReportedTestCase> cases,
-    Func<ReportedTestCase, bool>? casePredicate)
-  {
-    if (casePredicate is null)
-    {
-      return [.. cases];
-    }
-
-    return [.. cases.Where(casePredicate)];
+      classMetadata,
+      classMetadata.TryReject(out JaribuAttributeRead.Rejection rejection) ? rejection : null);
+    return classPlan.Cases.Select(plannedCase => plannedCase.ReportedTestCase);
   }
 }

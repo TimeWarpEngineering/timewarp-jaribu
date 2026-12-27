@@ -149,6 +149,58 @@ public class FilterParity_Given_
     discovered.ShouldBe(CompletedUids(missedFilterParitySink));
   }
 
+  [Proves(typeof(TestRunner), nameof(TestRunner.DiscoverTestCases))]
+  public static async Task MixedCases_Should_SelectEachCaseOnceBeforeExecution()
+  {
+    MixedPlanFixture.BodyRuns = 0;
+    List<string> selected = [];
+    TestRunOptions testRunOptions = new()
+    {
+      ExcludeTags = ["Drop"],
+      CasePredicate = reportedTestCase =>
+      {
+        MixedPlanFixture.BodyRuns.ShouldBe(0);
+        selected.Add(reportedTestCase.Uid);
+        return reportedTestCase.InputOrdinal != 0;
+      }
+    };
+    List<string> discovered =
+    [
+      .. TestRunner.DiscoverTestCases(typeof(MixedPlanFixture), testRunOptions).Select(reportedTestCase => reportedTestCase.Uid)
+    ];
+    selected.Count.ShouldBe(4);
+    selected.Distinct().Count().ShouldBe(4);
+    string[] candidates = [.. selected];
+    selected.Clear();
+
+    FilterParitySink filterParitySink = new();
+    TestRunStats testRunStats = await TestRunner.RunTestsAsync<MixedPlanFixture>(filterParitySink, testRunOptions);
+    selected.ShouldBe(candidates);
+    CompletedUids(filterParitySink).ShouldBe(discovered);
+    testRunStats.FilteredCount.ShouldBe(1);
+    MixedPlanFixture.BodyRuns.ShouldBe(1);
+    filterParitySink.Results.Single(testNodeInfo => testNodeInfo.State == TestNodeState.Passed).Uid.ShouldEndWith("[1]");
+    filterParitySink.Results.Single(testNodeInfo => testNodeInfo.State == TestNodeState.Skipped).Message.ShouldBe("held");
+    filterParitySink.Results.Single(testNodeInfo => testNodeInfo.State == TestNodeState.Error).Message.ShouldNotBeNull().ShouldContain(nameof(TimeoutAttribute));
+  }
+
+  [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
+  public static async Task InvalidHook_Should_RejectListedRowsAndKeepAttributeErrors()
+  {
+    FilterParitySink filterParitySink = new();
+    List<string> discovered =
+    [
+      .. TestRunner.DiscoverTestCases(typeof(InvalidPlanHookFixture)).Select(reportedTestCase => reportedTestCase.Uid)
+    ];
+    TestRunStats testRunStats = await TestRunner.RunTestsAsync<InvalidPlanHookFixture>(filterParitySink);
+    CompletedUids(filterParitySink).ShouldBe(discovered);
+    testRunStats.FailedCount.ShouldBe(4);
+    filterParitySink.Results.ShouldAllBe(testNodeInfo => testNodeInfo.State == TestNodeState.Error);
+    filterParitySink.Results.Count(testNodeInfo => testNodeInfo.Message?.Contains("Setup", StringComparison.Ordinal) == true).ShouldBe(3);
+    filterParitySink.Results.Single(testNodeInfo => testNodeInfo.DisplayName == nameof(InvalidPlanHookFixture.Bad))
+      .Message.ShouldNotBeNull().ShouldContain(nameof(TimeoutAttribute));
+  }
+
   private static async Task AssertMatrixAsync(Type type, string?[] uids, string nameFragment)
   {
     string?[] tags = [null, "Suite", "suite", "missing", "  ", " Suite ", "Keep", "Drop"];
@@ -267,6 +319,55 @@ public class FilterParity_Given_
 
     public Task OnRunCompletedAsync(TestRunStats stats, IReadOnlyList<TestNodeInfo> results) => Task.CompletedTask;
   }
+}
+
+public class MixedPlanFixture
+{
+  public static int BodyRuns;
+
+  [Input(1)]
+  [Input(2)]
+  public static Task Rows(int value)
+  {
+    _ = value;
+    BodyRuns++;
+    return Task.CompletedTask;
+  }
+
+  [Skip("held")]
+  [Input(1)]
+  [Input(2)]
+  public static Task Held(int value) => Rows(value);
+
+  [TestTag("Drop")]
+  [Timeout(0)]
+  public static Task Bad() => Rows(0);
+
+  [TestTag("Drop")]
+  [Input(1)]
+  [Input(2)]
+  public static Task Removed(int value) => Rows(value);
+}
+
+public class InvalidPlanHookFixture
+{
+  public static void Setup() { }
+
+  [Input(1)]
+  [Input(2)]
+  public static Task Rows(int value)
+  {
+    _ = value;
+    return Task.CompletedTask;
+  }
+
+  [Skip("held")]
+  [Input(1)]
+  [Input(2)]
+  public static Task Held(int value) => Rows(value);
+
+  [Timeout(0)]
+  public static Task Bad() => Task.CompletedTask;
 }
 
 [TestTag("Suite")]
