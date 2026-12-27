@@ -12,7 +12,6 @@ namespace TestRunner_;
 
 public partial class SessionFixture_Given_
 {
-  [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
   public static async Task CreateFailure_Should_SurfaceAsTestFailure()
   {
     using IDisposable disposable = TestSession.Enter(null);
@@ -35,7 +34,6 @@ public partial class SessionFixture_Given_
     }
   }
 
-  [Proves(typeof(TestRunner), nameof(TestRunner.BeginTestSession))]
   public static async Task CreateFailure_Should_BeStickyAcrossClassesInSession()
   {
     FailingCreateSessionFixture.Reset();
@@ -63,7 +61,6 @@ public partial class SessionFixture_Given_
     }
   }
 
-  [Proves(typeof(TestRunner), nameof(TestRunner.EndTestSessionAsync))]
   public static async Task DisposeFailure_Should_FailEndSession()
   {
     FailingDisposeSessionFixture.Reset();
@@ -102,7 +99,6 @@ public partial class SessionFixture_Given_
     }
   }
 
-  [Proves(typeof(TestRunner), nameof(TestRunner.EndTestSessionAsync))]
   public static async Task SessionEndDuringCreate_Should_DisposeOrphanAndThrow()
   {
     BlockedCreateSessionFixture.Reset();
@@ -125,7 +121,6 @@ public partial class SessionFixture_Given_
     }
   }
 
-  [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
   public static async Task SessionEndDuringCreate_Should_KeepTheRunAlive()
   {
     BlockedCreateSessionFixture.Reset();
@@ -149,7 +144,6 @@ public partial class SessionFixture_Given_
     }
   }
 
-  [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
   public static async Task SessionOfOneDisposeFailure_Should_FailRunWithoutThrowing()
   {
     using IDisposable disposable = TestSession.Enter(null);
@@ -178,7 +172,6 @@ public partial class SessionFixture_Given_
     }
   }
 
-  [Proves(typeof(TestRunner), nameof(TestRunner.RunTests))]
   public static async Task SessionOfOneDisposeFailure_Should_ReturnExitCodeOne()
   {
     using IDisposable disposable = TestSession.Enter(null);
@@ -195,7 +188,6 @@ public partial class SessionFixture_Given_
     }
   }
 
-  [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
   public static async Task SessionOfOneDisposeFailure_Should_KeepBodyException()
   {
     using IDisposable disposable = TestSession.Enter(null);
@@ -219,7 +211,6 @@ public partial class SessionFixture_Given_
     }
   }
 
-  [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
   public static async Task SessionOfOneDisposeFailure_Should_NotMaskInFlightException()
   {
     using IDisposable disposable = TestSession.Enter(null);
@@ -237,7 +228,6 @@ public partial class SessionFixture_Given_
     }
   }
 
-  [Proves(typeof(SessionFixture), nameof(SessionFixture.GetAsync))]
   public static async Task ConcurrentGet_Should_ShareOneInstance()
   {
     CountingSessionFixture.Reset();
@@ -264,7 +254,6 @@ public partial class SessionFixture_Given_
     }
   }
 
-  [Proves(typeof(TestRunner), nameof(TestRunner.EndTestSessionAsync))]
   public static async Task ConcurrentEndDuringCreate_Should_DisposeAndLeaveNoLiveInstance()
   {
     BlockedCreateSessionFixture.Reset();
@@ -296,7 +285,6 @@ public partial class SessionFixture_Given_
     }
   }
 
-  [Proves(typeof(TestRunner), nameof(TestRunner.EndTestSessionAsync))]
   public static async Task ConcurrentBeginEnd_Should_ReturnNestingToZero()
   {
     CountingSessionFixture.Reset();

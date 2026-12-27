@@ -11,9 +11,8 @@ namespace TimeWarp.Jaribu;
 // Sources match the git root or the deterministic /_/ prefix CI writes into
 // the PDB. A dependency that uses the same prefix stays out because its
 // assembly is not one of those projects. A report with no classes is a miss.
-
-// macOS temp roots sit behind symlinks (/var -> /private/var), so a compiler can record
-// either spelling. Accept both or the product source is filtered out of the report.
+// SourceRootPatterns includes both spellings of a symlinked root. On macOS
+// the compiler can record either /var or /private/var in the PDB.
 #endregion
 
 public static partial class RunfileCoverage

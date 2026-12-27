@@ -22,7 +22,6 @@ public sealed record TestRunOptions
   public Func<ReportedTestCase, bool>? CasePredicate { get; init; }
   public bool StrictSignatures { get; init; }
   public bool AllowEmpty { get; init; }
-  public TautologyOptions? TautologyOptions { get; init; }
   public ITerminal? Terminal { get; init; }
   public RunfileCoverageOptions? RunfileCoverageOptions { get; init; }
 
@@ -38,7 +37,6 @@ public sealed record TestRunOptions
     string? methodName = null;
     bool strictSignatures = false;
     bool allowEmpty = false;
-    TautologyOptions? tautologyOptions = null;
 
     int index = 0;
     while (index < args.Length)
@@ -64,18 +62,6 @@ public sealed record TestRunOptions
         case "--allow-empty":
           allowEmpty = true;
           break;
-        case "--per-test-coverage":
-          tautologyOptions = CurrentPolicy() with { CollectCoverage = true };
-          break;
-        case "--prove":
-          tautologyOptions = CurrentPolicy() with { Prove = true };
-          break;
-        case "--strict-tautology":
-          tautologyOptions = CurrentPolicy() with { Strict = true };
-          break;
-        case "--require-claims":
-          tautologyOptions = CurrentPolicy() with { RequireClaims = true };
-          break;
         default:
           throw new ArgumentException($"Unexpected Jaribu argument '{option}'.", nameof(args));
       }
@@ -88,11 +74,8 @@ public sealed record TestRunOptions
       ClassNameContains = className,
       MethodNameContains = methodName,
       StrictSignatures = strictSignatures,
-      AllowEmpty = allowEmpty,
-      TautologyOptions = tautologyOptions?.Normalize()
+      AllowEmpty = allowEmpty
     };
-
-    TautologyOptions CurrentPolicy() => tautologyOptions ?? TautologyOptions.ForRun(null, TestRunner.ActiveRunDepth);
 
     bool HasValue() => index < args.Length && !args[index].StartsWith("--", StringComparison.Ordinal);
 

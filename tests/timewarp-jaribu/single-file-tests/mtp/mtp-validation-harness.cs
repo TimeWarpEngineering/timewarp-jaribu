@@ -16,9 +16,8 @@
 // Both tag variables are cleared on the child so a developer shell cannot change the table.
 // Each child has a four-minute deadline and is killed when it expires.
 // Each method has a longer [Timeout] so the runner stops waiting if that capture does not return.
-
-// --output Detailed is the MTP console option, not dotnet test's --output path,
-// so it goes through WithArguments and not WithOutput.
+// ValidationLauncher.RunValidationAsync forwards --output Detailed through
+// WithArguments. WithOutput would set a build path instead of MTP verbosity.
 #endregion
 
 #if !JARIBU_MULTI

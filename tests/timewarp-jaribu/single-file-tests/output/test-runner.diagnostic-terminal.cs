@@ -34,7 +34,6 @@ namespace TestRunner_
       RegisterSessionFixture<DiagnosticDisposeFixture>();
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunAllTests))]
     public static async Task TwoClasses_Should_WriteGrandTotalToSuppliedTerminal()
     {
       await RunnerTestHelper.WithIsolatedRegistryAsync(async () =>
@@ -73,7 +72,6 @@ namespace TestRunner_
       });
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunAllTests))]
     public static async Task EmptyRegistry_Should_WriteWarningAndReturnOne()
     {
       await RunnerTestHelper.WithIsolatedRegistryAsync(async () =>
@@ -88,7 +86,6 @@ namespace TestRunner_
       });
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunAllTests))]
     public static async Task OutermostDisposeFailure_Should_WriteToSuppliedTerminal()
     {
       await RunnerTestHelper.WithIsolatedRegistryAsync(async () =>
@@ -103,7 +100,6 @@ namespace TestRunner_
       });
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunSingleTestAsync))]
     public static async Task PassingNode_Should_CarryStartAndEnd()
     {
       RunnerCollectingSink runnerCollectingSink = new();

@@ -18,10 +18,8 @@ namespace TimeWarp.Jaribu.TestingPlatform;
 // The move-next map key includes the module MVID, so a rebuilt assembly does not
 // reuse a map read from an older PDB at the same path. Clear drops both caches.
 // The MTP adapter calls it when the outermost test session closes.
-
-// Async and iterator sequence points live on the generated MoveNext.
-// FromPortablePdbStream owns the stream after it returns. A throw before that
-// still owns the stream here, so the finally disposes only that failure path.
+// OpenPdb transfers stream ownership to the provider only when FromPortablePdbStream
+// returns. Until then, OpenPdb must close the stream if opening the PDB fails.
 #endregion
 
 internal static class MethodSourceLocation

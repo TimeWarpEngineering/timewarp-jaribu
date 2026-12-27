@@ -14,8 +14,9 @@
 // An unsupported request publishes one Error node and returns. A bus that throws makes
 // an AggregateException that keeps the original exception and the publish failure.
 // On a host that cannot emit a DynamicMethod, the PDB case is a smoke check of an ordinary method.
-
-// IL3000: a single-file host reports an empty Location. This reads the library the process loaded.
+// PackedTestingPlatform_Should_StillGrantTestInternalsUntilTheReleasePack
+// inspects the loaded JaribuExtension assembly for friend grants. It needs
+// a file-backed library because bundled assemblies have an empty Location (IL3000).
 #endregion
 
 #if !JARIBU_MULTI
@@ -55,7 +56,6 @@ namespace Mtp_
       await Task.CompletedTask;
     }
 
-    [Proves(typeof(TestNodeInfo), nameof(TestNodeInfo.DisplayName))]
     public static async Task MissingException_Should_SayTheCoreSuppliedNone()
     {
       await AssertMissingAsync(TestNodeState.Failed);
@@ -63,7 +63,6 @@ namespace Mtp_
       await AssertMissingAsync(TestNodeState.Error);
     }
 
-    [Proves(typeof(TestNodeInfo), nameof(TestNodeInfo.DisplayName))]
     public static async Task Timing_Should_UseNodeTimestamps()
     {
       DateTimeOffset start = new(2026, 1, 2, 3, 4, 5, TimeSpan.Zero);
@@ -85,7 +84,6 @@ namespace Mtp_
       timingInfo.Duration.ShouldBe(TimeSpan.FromMilliseconds(12));
     }
 
-    [Proves(typeof(TestNodeInfo), nameof(TestNodeInfo.DisplayName))]
     public static async Task DurationWithoutTimestamps_Should_PublishNoTiming()
     {
       RecordingBus recordingBus = new();

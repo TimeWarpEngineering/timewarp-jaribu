@@ -19,22 +19,67 @@ namespace TimeWarp.Jaribu;
 // fault. A fault that arrives later is traced. A success that loses to the
 // timeout token is Timeout.
 //
+// Parameterless tests read TestRunner.AmbientCancellationToken. A timed body
+// gets a linked token in its own async scope. Signal it when the existing wait
+// decides Timeout, so cooperative cancellation cannot change the node outcome.
+// Signal on caller cancellation too. The wait can resume before the linked
+// token registration runs. Outside a run the property returns CancellationToken.None.
+// Cancellation callbacks may outlive the wait. CleanUp sees the run token.
 // The ambient token lets SessionFixture.GetAsync observe the active run without
 // a new argument at every call site. An explicit token on GetAsync wins.
 // Late create and dispose tasks are observed so cancellation does not surface
 // as an unobserved exception, and a create that finishes late is disposed.
 // Body and hook tasks abandoned by the wait are observed the same way, without
 // disposing their result. CleanUp may overlap that still-running body.
-
-// Resume after the timer callback returns. A fault stored in that callback
-// is then visible to MarkTimedOut, instead of racing the callback's stack.
 #endregion
 
 public static partial class TestRunner
 {
   private static readonly AsyncLocal<CancellationToken> AmbientCancellationAsyncLocal = new();
 
-  internal static CancellationToken AmbientCancellationToken => AmbientCancellationAsyncLocal.Value;
+  public static CancellationToken AmbientCancellationToken => AmbientCancellationAsyncLocal.Value;
+
+  private sealed class TimedBodyScope : IDisposable
+  {
+    private readonly CancellationTokenSource CancellationTokenSource;
+    private readonly CancellationScope CancellationScope;
+    private bool Disposed;
+
+    public TimedBodyScope(CancellationToken cancellationToken)
+    {
+      CancellationTokenSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+      CancellationScope = new(CancellationTokenSource.Token);
+    }
+
+    public bool CancelBody { get; set; }
+
+    public void Dispose()
+    {
+      if (Disposed)
+      {
+        return;
+      }
+
+      Disposed = true;
+      CancellationScope.Dispose();
+      if (CancelBody)
+      {
+        ObserveAbandoned(CancelAndDisposeAsync());
+      }
+      else
+      {
+        CancellationTokenSource.Dispose();
+      }
+    }
+
+    private async Task CancelAndDisposeAsync()
+    {
+      using (CancellationTokenSource)
+      {
+        await CancellationTokenSource.CancelAsync().ConfigureAwait(false);
+      }
+    }
+  }
 
   private enum WaitKind
   {

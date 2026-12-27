@@ -10,10 +10,10 @@ Jaribu discovers public static `Task` methods and reports each one through an `I
 - Standalone programs can call `TestRunner.RunAllTests(TestRunOptions.FromArgs(args))`. If class or method filters select no tests across all classes, the runner exits 1 even with `--allow-empty`. Skipped tests count as matches.
 - `RunTestsAsync` takes the sink, the filters, and a `CancellationToken`.
 - `RegisterTests<T>` records a class. `RegisteredTestClasses` returns a snapshot.
-- Discovery keeps `public static Task` methods. `Task<T>`, `ValueTask`, `ValueTask<T>`, `async void`, and an open generic `Task` are near-misses: a warning by default, a failed run when strict signatures are on. Ordinary `void` methods are ignored.
+- Discovery runs public static non-generic `Task` tests declared on the selected class. Tests declared on a base class do not run on the derived class. `CleanUpOnce` never runs if the hierarchy has no `SetupOnce`. Both cases and near-miss test signatures warn by default and fail the run under strict signatures. Ordinary `void` methods are ignored.
 - A class with no discoverable tests fails unless `TestRunOptions.AllowEmpty` is set. A method or case filter that selects nothing skips that empty-class node.
 
-Lifecycle hooks are `Setup`, `CleanUp`, `SetupOnce`, and `CleanUpOnce`. Each must be `public static Task` with no parameters. A near-miss hook fails the class. `SetupOnce` runs before the first test that executes. `CleanUpOnce` runs afterward only when setup was attempted.
+Lifecycle hooks are `Setup`, `CleanUp`, `SetupOnce`, and `CleanUpOnce`. Each must be `public static Task` with no parameters. An invalid hook signature fails the class. `SetupOnce` runs before the first test that executes. `CleanUpOnce` runs afterward only when setup was attempted.
 
 `RegisterSessionFixture<T>` shares one `IAsyncDisposable` across classes in a session. The session creates it on the first `SessionFixture.GetAsync<T>` and disposes it when the session ends.
 
@@ -42,8 +42,7 @@ In a test body, `TestRunner.Skip(reason)` ends execution and records a Skipped n
 | `[Skip("reason")]` | Skips the method. Null is rejected. Empty and whitespace are kept. |
 | `[Input(...)]` | One invocation per attribute. `[Input(null)]` is one null argument. |
 | `[Timeout(ms)]` | Positive milliseconds. On a method it limits that body. On a class it limits hooks and session-fixture creation. Zero and negative are rejected. |
-| `[Proves(type, name)]` | Claim proved only under `--prove`. A normal run ignores it. Overloads of `name` share one claim. |
-| `[KnownTautology("reason")]` | Smoke or compile-only test. Listed in the tautology report. Strict mode does not fail the run for it. |
+| `[KnownTautology("reason")]` | Smoke or compile-only test. Exempt from the static tautology diagnostics. |
 
 A constructor rejection (`ArgumentException` or `CustomAttributeFormatException`) on a discovered method, or on the class, is one Error node for that method. The message names the attribute. The run fails. The process stays up, and a sibling method still runs. A class tag miss and a method tag miss do not replace that Error. Discovery and execution omit healthy siblings when the class tag misses. The healthy sibling of a method tag miss still runs.
 
@@ -63,12 +62,8 @@ Options:
 | `--exclude-tag` | Any listed tag, ignoring case, after include. A hit omits the method from discovery and execution unless an attribute was rejected. `JARIBU_EXCLUDE_TAG` is a comma list. CLI wins when set. |
 | `--filter-class` | Case-insensitive substring of the class full name. Non-matches are omitted. |
 | `--filter-method` | Case-insensitive substring of the method name. Non-matches are omitted. |
-| `--strict-signatures` | Near-miss signatures fail the run. The default warns. |
+| `--strict-signatures` | Fail the run on test and hook near-misses that normally produce warnings. |
 | `--allow-empty` | A class with no discoverable tests succeeds. |
-| `--per-test-coverage` | Record production methods each test enters. |
-| `--prove` | Break each `[Proves]` claim, or the implied claim, and require a failure then a pass. |
-| `--strict-tautology` | Unproven and zero-coverage tests fail the run. |
-| `--require-claims` | A test with no `[Proves]` is a tautology warning, or a failure when strict. |
 
 Tree paths use `/Assembly/Namespace/Type/Method`.
 
@@ -76,4 +71,4 @@ Tree paths use `/Assembly/Namespace/Type/Method`.
 
 `<Version>` lives in `source/Directory.Build.props`. The root `Directory.Build.props` sets `TargetFramework` to `net11.0` and turns analyzers on. It does not set the package version.
 
-The library package references Shouldly, TimeWarp.Terminal, TimeWarp.Amuru, and OpenTelemetry. `TerminalSink` and `TestHelpers` write through TimeWarp.Terminal. Test authors call Shouldly. TimeWarp.Amuru is on the package graph for runfiles that shell out. OpenTelemetry exports test spans only when the OTLP endpoint is set.
+The library package references TimeWarp.Terminal, TimeWarp.Amuru, and OpenTelemetry. `TerminalSink` and `TestHelpers` write through TimeWarp.Terminal. Tests that use Shouldly reference it directly. TimeWarp.Amuru is on the package graph for runfiles that shell out. OpenTelemetry exports test spans only when the OTLP endpoint is set.

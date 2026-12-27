@@ -14,8 +14,8 @@ namespace TimeWarp.Jaribu;
 // class before any body runs.
 // Each resolved hook opens a jaribu.hook span. Synthetic diagnostics use
 // the resolved MethodInfo when one exists.
-// Walk from the registered test class toward object; first type that declares
-// the name wins (most-derived preference). Overloads on that type are errors.
+// ResolveHook uses the most-derived type that declares the hook name.
+// Overloads there are ambiguous even if a base type has a valid hook.
 #endregion
 
 public static partial class TestRunner

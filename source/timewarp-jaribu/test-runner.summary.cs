@@ -19,13 +19,11 @@ namespace TimeWarp.Jaribu;
 // all classes, even with AllowEmpty. [Skip] nodes count as name matches.
 // If tags removed every name match, report the tags that emptied the run.
 // A renamed CI tag cannot turn the leg into a pass.
-
-// Synthetic session so multi-class suites share session fixtures once.
-// Cancellation already fails the run. Dispose may finish in the background.
-// On a body exception this logs instead of masking it; on the normal
-// path it folds into a failing exit code.
-// Snapshot so RegisterTests / ClearRegisteredTests during a class cannot tear the list.
-// Print grand total summary when multiple classes were run
+// RunAllTests shares one fixture session across classes. A disposal failure
+// sets the exit code on normal completion and leaves an escaping exception intact.
+// Cancellation already fails the run even if disposal finishes later.
+// RunAllTestsCore snapshots RegisteredTestClasses so a class can change
+// registrations without invalidating the current iteration.
 #endregion
 
 public static partial class TestRunner
@@ -43,7 +41,6 @@ public static partial class TestRunner
       TestRunStats testRunStats = await RunTestsAsyncCore(
         typeof(T), terminalSink, testRunOptions, TestFilter.Resolve(testRunOptions, ActiveRunDepth), cancellationToken).ConfigureAwait(false);
       await WriteFilteredCountAsync(outputTerminal, testRunStats.FilteredCount).ConfigureAwait(false);
-      TautologyReport.Write(outputTerminal, testRunStats.TautologyFindings);
       return ExitCodeFor(testRunStats, cancellationToken);
     }
     finally
@@ -149,7 +146,6 @@ public static partial class TestRunner
     }
 
     List<TestRunStats> allStats = [];
-    List<TautologyFinding> findings = [];
 
     foreach (Type type in registeredClasses)
     {
@@ -166,7 +162,6 @@ public static partial class TestRunner
       TestRunStats testRunStats = await RunRegisteredClassAsync(
         type, testRunOptions, tagSelection, terminal, cancellationToken).ConfigureAwait(false);
       allStats.Add(testRunStats);
-      findings.AddRange(testRunStats.TautologyFindings);
     }
 
     int totalPassed = allStats.Sum(testRunStats => testRunStats.PassedCount);
@@ -260,7 +255,6 @@ public static partial class TestRunner
       return 1;
     }
 
-    TautologyReport.Write(terminal, findings);
     return allStats.Any(testRunStats => !testRunStats.Success) ? 1 : 0;
   }
 

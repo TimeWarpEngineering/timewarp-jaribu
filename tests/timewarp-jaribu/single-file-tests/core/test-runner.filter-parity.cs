@@ -11,8 +11,6 @@
 // A class tag miss leaves no nodes and runs no hooks.
 // JARIBU_FILTER_TAG is saved and restored. Inside this run a null filter does not read it.
 // A whitespace JARIBU_FILTER_TAG at depth 0 is covered by mtp-node-identity.cs.
-
-// mtp-node-identity.cs covers a whitespace JARIBU_FILTER_TAG at depth 0.
 #endregion
 
 #if !JARIBU_MULTI
@@ -29,7 +27,6 @@ public class FilterParity_Given_
   [ModuleInitializer]
   internal static void Register() => RegisterTests<FilterParity_Given_>();
 
-  [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
   public static async Task Combinations_Should_ListTheSameUidsAsTheRun()
   {
     string? previous = Environment.GetEnvironmentVariable("JARIBU_FILTER_TAG");
@@ -46,7 +43,6 @@ public class FilterParity_Given_
     }
   }
 
-  [Proves(typeof(TestRunner), nameof(TestRunner.DiscoverTestCases))]
   public static async Task ClassTagMiss_Should_OmitEveryMethodWithoutHooks()
   {
     ClassFilterParityFixture.Reset();
@@ -67,7 +63,6 @@ public class FilterParity_Given_
     discovered.ShouldBe(CompletedUids(filterParitySink));
   }
 
-  [Proves(typeof(TestRunner), nameof(TestRunner.DiscoverTestCases))]
   public static async Task MethodTagMiss_Should_OmitThatMethodAndRunTheRest()
   {
     MethodFilterParityFixture.Reset();
@@ -86,7 +81,6 @@ public class FilterParity_Given_
     discovered.ShouldBe(CompletedUids(filterParitySink));
   }
 
-  [Proves(typeof(TestRunner), nameof(TestRunner.DiscoverTestCases))]
   public static async Task EnvironmentTag_Should_StayOffInsideARunAndLoseToExplicit()
   {
     string? previous = Environment.GetEnvironmentVariable("JARIBU_FILTER_TAG");
@@ -128,7 +122,6 @@ public class FilterParity_Given_
     }
   }
 
-  [Proves(typeof(TestRunner), nameof(TestRunner.DiscoverTestCases))]
   public static async Task InheritedClassTag_Should_OmitWhenTheBaseTagMisses()
   {
     FilterParitySink matchedFilterParitySink = new();
@@ -149,7 +142,6 @@ public class FilterParity_Given_
     discovered.ShouldBe(CompletedUids(missedFilterParitySink));
   }
 
-  [Proves(typeof(TestRunner), nameof(TestRunner.DiscoverTestCases))]
   public static async Task MixedCases_Should_SelectEachCaseOnceBeforeExecution()
   {
     MixedPlanFixture.BodyRuns = 0;
@@ -184,7 +176,6 @@ public class FilterParity_Given_
     filterParitySink.Results.Single(testNodeInfo => testNodeInfo.State == TestNodeState.Error).Message.ShouldNotBeNull().ShouldContain(nameof(TimeoutAttribute));
   }
 
-  [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
   public static async Task InvalidHook_Should_RejectListedRowsAndKeepAttributeErrors()
   {
     FilterParitySink filterParitySink = new();

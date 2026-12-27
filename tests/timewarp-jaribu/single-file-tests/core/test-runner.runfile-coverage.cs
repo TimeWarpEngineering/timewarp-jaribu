@@ -21,9 +21,9 @@
 // Probes set JARIBU_FILTER_TAG to blank. A filtered CI leg must not filter the probe.
 // A blank value is not a filter.
 // why: task 075
-
-// Class tags open the OS-leg gate. A method runs on a leg only when it also
-// carries that OS tag. A method tagged only Jaribu stays on the unfiltered leg.
+// RunfileCoverage_Given_ admits the macos and windows CI legs at class level.
+// Only methods tagged for that leg run there. Tests tagged only Jaribu,
+// such as MissingTool_Should_NameTheInstallCommand, run on the unfiltered leg.
 #endregion
 
 #if !JARIBU_MULTI
@@ -116,7 +116,6 @@ namespace TestRunner_
     }
 
     [Timeout(ProbeTimeoutMilliseconds)]
-    [Proves(typeof(RunfileCoverageOptions), nameof(RunfileCoverageOptions.DefaultModuleExcludes))]
     [TestTag("Jaribu")]
     public static async Task Relaunch_Should_CollectCoberturaOnceWithTheDefaultFilter()
     {

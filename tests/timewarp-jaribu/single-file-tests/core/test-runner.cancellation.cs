@@ -14,9 +14,8 @@
 // Scenario fixtures live in a sibling file so each file stays within the line cap.
 // A single-file run includes that sibling. One fixture throws from CleanUpOnce
 // before it returns a task, after the body has cancelled the run.
-
-// The abandoned bodies finish after release. Wait for them so a late increment
-// cannot land after the next test resets the shared counters.
+// Hold.DrainAsync waits for abandoned bodies after release so a late increment
+// cannot change the counters after the next test resets them.
 #endregion
 
 #if !JARIBU_MULTI
@@ -41,7 +40,6 @@ namespace TestRunner_
       RegisterSessionFixture<SecondCancelledDisposeFixture>();
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task MidRun_Should_CancelTheCurrentTestAndSkipTheRest()
     {
       RunnerCollectingSink runnerCollectingSink = new();
@@ -70,7 +68,6 @@ namespace TestRunner_
       }
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTests))]
     public static async Task MidRun_Should_ExitNonZero()
     {
       (CancellationTokenSource cancellationTokenSource, TaskCompletionSource taskCompletionSource) = Hold.Reset();
@@ -90,7 +87,6 @@ namespace TestRunner_
       }
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTests))]
     public static async Task AlreadyCancelled_Should_StartNothingAndExitNonZero()
     {
       using CancellationTokenSource cancellationTokenSource = new();
@@ -103,7 +99,6 @@ namespace TestRunner_
       QuickFixture.Entered.ShouldBe(0);
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task Timeout_Should_StayTimeoutWhenTheTokenIsNotCancelled()
     {
       RunnerCollectingSink runnerCollectingSink = new();
@@ -123,7 +118,6 @@ namespace TestRunner_
       }
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task Cancel_Should_WinOverTimeout()
     {
       RunnerCollectingSink runnerCollectingSink = new();
@@ -149,7 +143,6 @@ namespace TestRunner_
       }
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task Setup_Should_StopBeforeTheBody()
     {
       RunnerCollectingSink runnerCollectingSink = new();
@@ -175,7 +168,6 @@ namespace TestRunner_
       }
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task SetupOnce_Should_CancelBothRowsOfFirstMethodAndCleanUpOnce()
     {
       RunnerCollectingSink runnerCollectingSink = new();
@@ -204,7 +196,6 @@ namespace TestRunner_
       }
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     [Input(false)]
     [Input(true)]
     public static async Task CleanUp_Should_CancelAPassingOrSkippedBody(bool skip)
@@ -233,7 +224,6 @@ namespace TestRunner_
       }
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTests))]
     public static async Task CleanUpOnce_Should_ReturnOneWhenItThrowsBeforeATaskAfterCancel()
     {
       using CancellationTokenSource cancellationTokenSource = new();
@@ -247,7 +237,6 @@ namespace TestRunner_
       SyncThrowCleanUpOnceFixture.CleanUpOnceEntered.ShouldBe(1);
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunAllTests))]
     public static async Task RunAllTests_Should_NotStartTheNextClass()
     {
       (CancellationTokenSource cancellationTokenSource, TaskCompletionSource taskCompletionSource) = Hold.Reset();
@@ -276,7 +265,6 @@ namespace TestRunner_
       });
     }
 
-    [Proves(typeof(SessionFixture), nameof(SessionFixture.GetAsync))]
     public static async Task CreateAsync_Should_StopWhenTheTokenFires()
     {
       using CancellationTokenSource cancellationTokenSource = new();
@@ -300,7 +288,6 @@ namespace TestRunner_
       }
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.EndTestSessionAsync))]
     public static async Task DisposeAsync_Should_TraceEarlierFailureAndStopWhenTheTokenFires()
     {
       using CancellationTokenSource cancellationTokenSource = new();
@@ -330,7 +317,6 @@ namespace TestRunner_
       }
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.EndTestSessionAsync))]
     [Input(true)]
     [Input(false)]
     public static async Task EndSession_Should_StartDisposeOnEveryFixtureWhenCancelled(bool alreadyCancelled)

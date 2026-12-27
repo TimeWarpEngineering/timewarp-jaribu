@@ -23,10 +23,6 @@ namespace TimeWarp.Jaribu;
 // CleanUp may overlap a body that is still running after the wait was cancelled.
 // That abandoned body task is observed.
 // The caller opens the jaribu.test span. Setup and CleanUp open child hook spans.
-
-// A nested runner shares this scope. Restoring the previous flag keeps the outer body recording.
-// Attribute reads are runner bookkeeping. They must not become the implied claim.
-// This await is the runner, not the test. Ignore that one frame.
 #endregion
 
 public static partial class TestRunner

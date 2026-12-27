@@ -82,7 +82,6 @@ namespace TestRunner_
       RegisterSessionFixture<ThirdOrderFixture>();
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RegisterSessionFixture))]
     public static async Task DoubleRegister_Should_Throw()
     {
       InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>(
@@ -92,7 +91,6 @@ namespace TestRunner_
       await Task.CompletedTask;
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RegisterSessionFixture))]
     public static async Task MissingCreateAsync_Should_FailRegistration()
     {
       InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>(
@@ -102,7 +100,6 @@ namespace TestRunner_
       await Task.CompletedTask;
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RegisterSessionFixture))]
     public static async Task BadCreateAsyncSignature_Should_FailRegistration()
     {
       InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>(
@@ -112,7 +109,6 @@ namespace TestRunner_
       await Task.CompletedTask;
     }
 
-    [Proves(typeof(SessionFixture), nameof(SessionFixture.GetAsync))]
     public static async Task UnregisteredGetAsync_Should_ThrowTeachingError()
     {
       await using TestSession testSession = TestRunner.BeginTestSession();
@@ -129,7 +125,6 @@ namespace TestRunner_
       }
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.BeginTestSession))]
     public static async Task NestedSession_Should_RestoreTheOuterFixture()
     {
       CountingSessionFixture.Reset();

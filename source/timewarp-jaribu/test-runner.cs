@@ -15,8 +15,7 @@ namespace TimeWarp.Jaribu;
 //
 // Execution flow:
 //   RunTestsAsync(sink) -> sink.OnRunStartedAsync -> foreach test:
-//     sink.OnTestStartedAsync -> RunObservedTestAsync -> sink.OnTestCompletedAsync
-//     Each attempt runs through TautologyExecutor.RunAsync and RunPreparedTestAsync.
+//     sink.OnTestStartedAsync -> RunPreparedTestAsync -> sink.OnTestCompletedAsync
 //   -> CleanUpOnce (if SetupOnce ran) -> sink.OnRunCompletedAsync -> return stats
 //
 // Class-scoped hooks (SetupOnce / CleanUpOnce):
@@ -71,9 +70,8 @@ namespace TimeWarp.Jaribu;
 // RunTests and RunAllTests use TestRunOptions.Terminal when set. One terminal covers every
 // class, the empty-registration line, the session-dispose line, and the grand total.
 //
-// DiscoverTests skips open generic method definitions. Those methods, and
-// public static methods that return Task<T>, ValueTask, ValueTask<T>, or
-// async void, are near-miss tests: a warning by default, an Error when
+// The Design region in test-runner.diagnostics.cs lists the test and hook
+// near-misses. Each produces a warning by default or an Error when
 // TestRunOptions.StrictSignatures is set. Each strict near-miss node keeps the method that
 // was found, and its id includes the near-miss index. A method predicate or
 // case predicate that selects no nodes omits those Error nodes. A method-name

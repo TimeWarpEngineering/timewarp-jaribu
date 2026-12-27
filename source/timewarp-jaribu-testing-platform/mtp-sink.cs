@@ -21,11 +21,8 @@ namespace TimeWarp.Jaribu.TestingPlatform;
 // Failed, Timeout, and Error with a null exception use one message that says
 // the core supplied no exception. That message is the exception text.
 // A resolved PDB path is also written onto the current Jaribu span.
-
-// Always publish InProgress on start so skip/fail short-circuits are not
-// double-counted as terminal states (start + complete both Skipped → #22).
-// MTP0001 marks this property obsolete and prefers a thrown OperationCanceledException.
-// The 2.5.3 host still reads the property for the summary and the exit code.
+// OnTestStartedAsync always publishes InProgress. Publishing Skipped at both
+// start and completion would make the host count the same test twice (#22).
 #endregion
 
 internal sealed class MtpSink : ITestResultSink
@@ -109,11 +106,6 @@ internal sealed class MtpSink : ITestResultSink
       }
     }
 
-    if (testNodeInfo.Tautology is TautologyFinding tautologyFinding)
-    {
-      AddTautology(propertyBag, tautologyFinding);
-    }
-
     if (testNodeInfo.Parameters is { Count: > 0 } parameters)
     {
       for (int index = 0; index < parameters.Count; index++)
@@ -139,21 +131,6 @@ internal sealed class MtpSink : ITestResultSink
         }
       )
     ).ConfigureAwait(false);
-  }
-
-  private static void AddTautology(PropertyBag propertyBag, TautologyFinding tautologyFinding)
-  {
-    propertyBag.Add(new TestMetadataProperty("jaribu.tautology.covered", tautologyFinding.Covered.ToString(CultureInfo.InvariantCulture)));
-    propertyBag.Add(new TestMetadataProperty("jaribu.tautology.proven", tautologyFinding.Proven.ToString(CultureInfo.InvariantCulture)));
-    propertyBag.Add(new TestMetadataProperty(
-      "jaribu.tautology.seconds",
-      tautologyFinding.Seconds.ToString("F3", CultureInfo.InvariantCulture)));
-    propertyBag.Add(new TestMetadataProperty(
-      "jaribu.tautology.killsPerSecond",
-      tautologyFinding.KillsPerSecond.ToString("F2", CultureInfo.InvariantCulture)));
-    propertyBag.Add(new TestMetadataProperty("jaribu.tautology.rule", tautologyFinding.Rule));
-    propertyBag.Add(new TestMetadataProperty("jaribu.tautology.reason", tautologyFinding.Reason));
-    propertyBag.Add(new TestMetadataProperty("jaribu.tautology.location", tautologyFinding.Location));
   }
 
   private static TestNodeStateProperty MapStateToProperty(TestNodeInfo testNodeInfo)

@@ -8,10 +8,9 @@
 // The generated probe lives in a temp repo. PATH contains only the fake dotnet,
 // and JARIBU_COVERAGE_USER_TOOLS points at an empty directory, so the global
 // tool cannot hide the manifest branch.
-
-// macOS reports a temp child's working directory as /private/var/..., the
-// resolved form of the /var/... symlink Path.GetTempPath returns.
-// The assertion already ran. A leftover temp directory is not a test failure.
+// CanonicalPath accounts for macOS reporting the child's working directory
+// under /private/var even when GetTempPath returned /var.
+// ManifestWorkspace.Dispose ignores cleanup I/O failures to preserve the test result.
 #endregion
 
 namespace TestRunner_;

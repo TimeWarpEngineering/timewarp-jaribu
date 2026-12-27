@@ -6,11 +6,8 @@
 // Windows copies the fake and aliases coverage-tool-fake.* to dotnet.*, because an
 // apphost loads its dll from beside the executable. Other systems use a symlink.
 // why: task 075, split out of launch.cs to stay under the 500-line limit
-
-// A `dotnet` name next to the fake would steal the relaunch's `dotnet` lookup.
-// An apphost finds its dll beside the link, not beside the target, so copy.
-// Some apphosts load <exe-name>.* from beside the executable. The built
-// names are coverage-tool-fake.*; the relaunch executable is dotnet.exe.
+// LinkFakeDotnet isolates the alias in fake-dotnet so it cannot intercept
+// the relaunch's lookup of dotnet beside the original tool.
 #endregion
 
 namespace TestRunner_;

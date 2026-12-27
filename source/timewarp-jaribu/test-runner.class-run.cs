@@ -32,22 +32,15 @@ namespace TimeWarp.Jaribu;
 // The class span stays open for the whole run, including the tag-miss path
 // and session dispose, so method and hook spans parent to it.
 // This class run is one durations depth. Only the outermost class depth is recorded.
-
-// Notify sink that run is starting
-// Selection filters: omit methods (no Skipped nodes) before execution.
-// Bad hook signature: fail the nodes discovery lists, without invoking hooks.
-// A filter that selects nothing stays empty. An empty class still
-// reports the bad hook, because there is no test node to carry it.
-// The node does not look up a user method named HookSignature.
-// Calculate stats
-// Notify sink that run is completed
+// RunTestsAsyncCore uses HookSignature as a synthetic label when an unfiltered
+// empty class has a bad hook. No test node exists to carry that error.
 #endregion
 
 public static partial class TestRunner
 {
-  private static readonly AsyncLocal<int> TautologyDepthAsyncLocal = new();
+  private static readonly AsyncLocal<int> RunDepthAsyncLocal = new();
 
-  internal static int ActiveRunDepth => TautologyDepthAsyncLocal.Value;
+  internal static int ActiveRunDepth => RunDepthAsyncLocal.Value;
 
   private static async Task<TestRunStats> RunTestsAsyncCore(
     Type type,
@@ -61,7 +54,6 @@ public static partial class TestRunner
       return new TestRunStats(type.Name, DateTimeOffset.Now, TimeSpan.Zero, 0, 0, 0);
     }
 
-    TautologyOptions tautologyOptions = TautologyOptions.ForRun(testRunOptions.TautologyOptions, ActiveRunDepth);
     using CancellationScope cancellationScope = new(cancellationToken);
     ClassMetadata classMetadata = GetClassMetadata(type);
     bool classAttributeRejected = classMetadata.TryReject(out JaribuAttributeRead.Rejection classRejection);
@@ -81,7 +73,7 @@ public static partial class TestRunner
     {
       JaribuDurations.EnterClass();
       enteredClass = true;
-      TautologyDepthAsyncLocal.Value++;
+      RunDepthAsyncLocal.Value++;
       countedDepth = true;
       DateTimeOffset startTime = DateTimeOffset.Now;
       Stopwatch overallStopwatch = Stopwatch.StartNew();
@@ -118,7 +110,7 @@ public static partial class TestRunner
       ClassPlan classPlan = PlanClass(
         type, testRunOptions, tagSelection, classMetadata, classAttributeRejected ? classRejection : null);
       filteredCount = classPlan.FilteredCount;
-      List<NearMiss> nearMisses = classPlan.ClassMatches ? DescribeNearMissTests(type) : [];
+      List<NearMiss> nearMisses = classPlan.ClassMatches ? DescribeNearMissTests(type, classMetadata) : [];
       bool selectionFilterActive = !classPlan.ClassMatches ||
         testRunOptions.MethodNameContains is not null ||
         testRunOptions.MethodPredicate is not null ||
@@ -163,7 +155,7 @@ public static partial class TestRunner
             SkipCase skipCase => await ReportCaseAsync(
               type, reportedTestCase, TestFilter.SkippedNode(reportedTestCase, skipCase.Reason), testResultSink),
             ExecuteCase => await ExecuteCaseAsync(
-              type, reportedTestCase, testResultSink, classOnceState, classMetadata, tautologyOptions, cancellationToken)
+              type, reportedTestCase, testResultSink, classOnceState, classMetadata, cancellationToken)
           };
           results.Add(testNodeInfo);
           if (testNodeInfo.State == TestNodeState.Cancelled)
@@ -235,8 +227,7 @@ public static partial class TestRunner
       )
       {
         FilteredCount = filteredCount,
-        SignatureWarnings = [.. nearMisses.Select(nearMiss => nearMiss.Message)],
-        TautologyFindings = Findings(results)
+        SignatureWarnings = [.. nearMisses.Select(nearMiss => nearMiss.Message)]
       };
 
       await testResultSink.OnRunCompletedAsync(testRunStats, results);
@@ -247,7 +238,7 @@ public static partial class TestRunner
     {
       if (countedDepth)
       {
-        TautologyDepthAsyncLocal.Value--;
+        RunDepthAsyncLocal.Value--;
       }
 
       if (!sessionReleased)
@@ -265,19 +256,5 @@ public static partial class TestRunner
       activity?.Dispose();
       JaribuTelemetry.ExitRun();
     }
-  }
-
-  private static TautologyFinding[] Findings(List<TestNodeInfo> results)
-  {
-    List<TautologyFinding> findings = [];
-    foreach (TestNodeInfo testNodeInfo in results)
-    {
-      if (testNodeInfo.Tautology is TautologyFinding tautologyFinding)
-      {
-        findings.Add(tautologyFinding);
-      }
-    }
-
-    return [.. findings];
   }
 }

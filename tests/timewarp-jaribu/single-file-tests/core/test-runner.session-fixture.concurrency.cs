@@ -6,7 +6,6 @@ namespace TestRunner_;
 
 public partial class SessionFixture_Given_
 {
-  [Proves(typeof(TestRunner), nameof(TestRunner.EndTestSessionAsync))]
   public static async Task CreatedOrder_Should_DisposeNewestFirst()
   {
     DisposeOrderLog.Reset();
@@ -27,7 +26,6 @@ public partial class SessionFixture_Given_
     }
   }
 
-  [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
   public static async Task ConcurrentRuns_Should_KeepTheFixtureUntilEveryRunEnds()
   {
     TestSession sharedTestSession = TestRunner.BeginTestSession();
@@ -64,7 +62,6 @@ public partial class SessionFixture_Given_
     }
   }
 
-  [Proves(typeof(TestRunner), nameof(TestRunner.EndTestSessionAsync))]
   public static async Task ConcurrentBeginEnd_Should_DisposeEachCreatedInstance()
   {
     HostStressFixture.Reset();
@@ -92,7 +89,6 @@ public partial class SessionFixture_Given_
     }
   }
 
-  [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
   public static async Task ConcurrentLoneRuns_Should_NotDisposeUnderALiveRun()
   {
     using IDisposable disposable = TestSession.Enter(null);

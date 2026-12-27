@@ -44,14 +44,9 @@ namespace TimeWarp.Jaribu.TestingPlatform;
 // An exception that escapes the request publishes one Error node and then returns.
 // That node's uid is Jaribu.Error.{ExceptionType.FullName}. One request publishes
 // at most one such node, so the exception type is enough to keep the uid stable.
-
-// Snapshot so RegisterTests / ClearRegisteredTests during a class cannot tear the list.
-// Same helper and the same arguments as the run below, so the listed
-// nodes are the nodes the run will produce.
-// Selection filters omit methods (no Skipped nodes). Tag filters also omit non-matches.
-// MTP uid/tree filters select reported cases, including individual [Input] rows.
-// NopFilter stays null so a full run still fails an empty class.
-// The in-flight node is already Cancelled. Do not publish a synthetic Error.
+// ExecuteRequestAsync uses the same CasePredicate for discovery and execution
+// so a uid can select one [Input] row. NopFilter leaves CasePredicate null
+// so a full run still reports empty classes.
 #endregion
 
 internal sealed class JaribuTestFramework : ITestFramework, IDataProducer, IOutputDeviceDataProducer, IAsyncDisposable
@@ -177,20 +172,6 @@ internal sealed class JaribuTestFramework : ITestFramework, IDataProducer, IOutp
       string? filterMethod = GetOptionArgument(commandLineOptions, JaribuCommandLineOptionsProvider.FilterMethodOption);
       bool strictSignatures = commandLineOptions.IsOptionSet(JaribuCommandLineOptionsProvider.StrictSignaturesOption);
       bool allowEmpty = commandLineOptions.IsOptionSet(JaribuCommandLineOptionsProvider.AllowEmptyOption);
-      TautologyOptions resolvedTautologyOptions = TautologyOptions.Resolve();
-      TautologyOptions currentTautologyOptions = resolvedTautologyOptions with
-      {
-        CollectCoverage = resolvedTautologyOptions.CollectCoverage ||
-          commandLineOptions.IsOptionSet(JaribuCommandLineOptionsProvider.PerTestCoverageOption),
-        Prove = resolvedTautologyOptions.Prove ||
-          commandLineOptions.IsOptionSet(JaribuCommandLineOptionsProvider.ProveOption),
-        Strict = resolvedTautologyOptions.Strict ||
-          commandLineOptions.IsOptionSet(JaribuCommandLineOptionsProvider.StrictTautologyOption),
-        RequireClaims = resolvedTautologyOptions.RequireClaims ||
-          commandLineOptions.IsOptionSet(JaribuCommandLineOptionsProvider.RequireClaimsOption)
-      };
-      currentTautologyOptions = currentTautologyOptions.Normalize();
-      List<TautologyFinding> tautologyFindings = [];
       IOutputDevice outputDevice = ServiceProvider.GetOutputDevice();
 
       Type[] registeredClasses = [.. TestRunner.RegisteredTestClasses];
@@ -223,8 +204,7 @@ internal sealed class JaribuTestFramework : ITestFramework, IDataProducer, IOutp
             ? null
             : reportedTestCase => MtpTreeFilter.Matches(type, reportedTestCase, testExecutionFilter),
           StrictSignatures = strictSignatures,
-          AllowEmpty = allowEmpty,
-          TautologyOptions = currentTautologyOptions
+          AllowEmpty = allowEmpty
         };
         if (isDiscovery)
         {
@@ -252,7 +232,6 @@ internal sealed class JaribuTestFramework : ITestFramework, IDataProducer, IOutp
           TestRunStats testRunStats = await TestRunner.RunTestsAsync(
             type, mtpSink, testRunOptions, cancellationToken).ConfigureAwait(false);
           filteredCount += testRunStats.FilteredCount;
-          tautologyFindings.AddRange(testRunStats.TautologyFindings);
           if (testRunStats.SignatureWarnings.Count > 0 && (!selectionFilter || testRunStats.TotalTests > 0))
           {
             foreach (string warning in testRunStats.SignatureWarnings)
@@ -272,18 +251,6 @@ internal sealed class JaribuTestFramework : ITestFramework, IDataProducer, IOutp
           this,
           new SessionMessageOutputDeviceData($"Filtered out by tag: {filteredCount}"),
           cancellationToken).ConfigureAwait(false);
-      }
-
-      if (!isDiscovery && tautologyFindings.Count > 0)
-      {
-        foreach (TautologyFinding tautologyFinding in TautologyReport.Rank(tautologyFindings))
-        {
-          string line = TautologyReport.Format(tautologyFinding);
-          IOutputDeviceData outputDeviceData = tautologyFinding.Violation
-            ? new WarningMessageOutputDeviceData(line)
-            : new TextOutputDeviceData(line);
-          await outputDevice.DisplayAsync(this, outputDeviceData, cancellationToken).ConfigureAwait(false);
-        }
       }
     }
     catch (OperationCanceledException) when (context.CancellationToken.IsCancellationRequested)

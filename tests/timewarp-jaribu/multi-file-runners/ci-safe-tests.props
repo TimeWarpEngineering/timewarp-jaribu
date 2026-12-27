@@ -2,7 +2,8 @@
   <!--
     CI-safe single-file tests. Only the meta-test class in each file is ModuleInitializer-registered.
     Intentional failures live in nested fixtures driven by RunTestsAsync, so the suite exits 0.
-    Paths use MSBuildThisFileDirectory so every runner that imports this file compiles the same set.
+    Both runners resolve shared paths relative to MSBuildThisFileDirectory.
+    Only ci-runner/Directory.Build.props adds the six child-process suites.
   -->
   <ItemGroup>
     <Compile Include="$(MSBuildThisFileDirectory)../single-file-tests/core/test-runner.tag-filtering.cs" />
@@ -19,12 +20,9 @@
     <Compile Include="$(MSBuildThisFileDirectory)../single-file-tests/core/test-runner.case-display.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)../single-file-tests/core/test-runner.cleanup-outcome.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)../single-file-tests/core/test-runner.runner-guards.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)../single-file-tests/mtp/mtp-node-identity.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)../single-file-tests/mtp/mtp-tag-filter.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)../single-file-tests/mtp/testing-platform-props.transitive-consumer.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)../single-file-tests/core/release-gate.decisions.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)../single-file-tests/core/test-runner.discovery.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)../single-file-tests/core/test-runner.tautology.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)../single-file-tests/core/test-runner.skip-exceptions.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)../single-file-tests/core/test-runner.parameterized.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)../single-file-tests/core/test-runner.edges.cs" />
@@ -32,11 +30,8 @@
     <Compile Include="$(MSBuildThisFileDirectory)../single-file-tests/core/test-runner.cancellation.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)../single-file-tests/core/test-runner.timeout-policy.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)../single-file-tests/core/test-runner.telemetry.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)../single-file-tests/core/test-runner.durations.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)../single-file-tests/core/slow-tests.report.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)../single-file-tests/core/test-runner.exit-and-helpers.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)../single-file-tests/core/test-runner.runfile-coverage.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)../single-file-tests/mtp/mtp-validation-harness.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)../single-file-tests/output/test-runner.reporting-cleanup.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)../single-file-tests/output/test-runner.diagnostic-terminal.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)../single-file-tests/mtp/mtp-review-cleanups.cs" />

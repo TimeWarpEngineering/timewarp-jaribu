@@ -9,7 +9,7 @@
 // multi registers Alpha and Beta and calls RunAllTests. single runs only Alpha.
 // nested runs outer classes whose bodies call the runner again, one after another
 // and several at once. The file should contain only the outer rows.
-// The parent sets JARIBU_DURATIONS and JARIBU_DURATIONS_PATH.
+// The parent sets JARIBU_DURATIONS_PATH.
 #endregion
 
 using TimeWarp.Jaribu;

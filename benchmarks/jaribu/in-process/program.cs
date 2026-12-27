@@ -3,7 +3,6 @@
 #endregion
 
 Environment.SetEnvironmentVariable("OTEL_EXPORTER_OTLP_ENDPOINT", null);
-Environment.SetEnvironmentVariable("JARIBU_DURATIONS", "0");
 
 if (args is not ["--metric", string name] || string.IsNullOrWhiteSpace(name) || name.StartsWith('-', StringComparison.Ordinal))
 {

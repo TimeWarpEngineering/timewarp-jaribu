@@ -15,10 +15,6 @@
 // Uses CollectingSink to capture individual test results and validates
 // both aggregated stats and individual test node details.
 // Helper classes (CollectingSink, MixedResultsTests, etc.) are test fixtures.
-
-// Test class with mixed results (used by meta-tests above)
-// Test class with parameterized tests (used by meta-tests above)
-// Test class with all passing tests (used by meta-tests above)
 #endregion
 
 #if !JARIBU_MULTI
@@ -50,7 +46,6 @@ namespace TestRunner_
     [ModuleInitializer]
     internal static void Register() => RegisterTests<StructuredResults_Given_>();
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task MixedPassFailSkip_Should_ReturnCorrectStats()
     {
       CollectingSink collectingSink = new();
@@ -66,7 +61,6 @@ namespace TestRunner_
       testRunStats.Duration.ShouldBeGreaterThan(TimeSpan.Zero);
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task MixedPassFailSkip_Should_ReturnIndividualDetails()
     {
       CollectingSink collectingSink = new();
@@ -91,7 +85,6 @@ namespace TestRunner_
       skippedResultTestNodeInfo.Message.ShouldNotBeNullOrEmpty();
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task ParameterizedTests_Should_ReturnParameterDetails()
     {
       CollectingSink collectingSink = new();
@@ -106,7 +99,6 @@ namespace TestRunner_
       }
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task AllPassing_Should_SetSuccessTrue()
     {
       CollectingSink collectingSink = new();
@@ -116,7 +108,6 @@ namespace TestRunner_
       testRunStats.FailedCount.ShouldBe(0);
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task AllPassing_Should_RecordValidStartTime()
     {
       DateTimeOffset beforeTest = DateTimeOffset.Now;

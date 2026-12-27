@@ -14,18 +14,6 @@
 //
 // Uses TestTerminal (in-memory terminal) and mock TestNodeInfo/TestRunStats
 // to verify TerminalSink.OnRunCompletedAsync output formatting directly.
-
-// Verify table borders (rounded style)
-// Verify column headers
-// Verify test names are formatted (PascalCase to spaces)
-// Verify status text
-// Verify summary totals
-// Should contain truncation indicator
-// Should NOT contain the full message
-// Check for ANSI color codes (32=green, 31=red, 33=yellow)
-// Should contain formatted durations with 's' suffix
-// Should still render table structure
-// Should show Total: 0
 #endregion
 
 #if !JARIBU_MULTI
@@ -40,7 +28,6 @@ namespace TerminalSink_
     [ModuleInitializer]
     internal static void Register() => RegisterTests<TabularOutput_Given_>();
 
-    [Proves(typeof(TerminalSink), nameof(TerminalSink.OnRunCompletedAsync))]
     public static async Task MixedResults_Should_RenderTableStructure()
     {
       using TimeWarp.Terminal.TestTerminal testTerminal = new();
@@ -88,7 +75,6 @@ namespace TerminalSink_
       output.ShouldContain("Skipped:");
     }
 
-    [Proves(typeof(TerminalSink), nameof(TerminalSink.OnRunCompletedAsync))]
     public static async Task LongMessage_Should_Truncate()
     {
       using TimeWarp.Terminal.TestTerminal testTerminal = new();
@@ -119,7 +105,6 @@ namespace TerminalSink_
       output.ShouldNotContain("maximum width limit");
     }
 
-    [Proves(typeof(TerminalSink), nameof(TerminalSink.OnRunCompletedAsync))]
     public static async Task MixedResults_Should_ContainAnsiColorCodes()
     {
       using TimeWarp.Terminal.TestTerminal testTerminal = new();
@@ -150,7 +135,6 @@ namespace TerminalSink_
       output.ShouldContain("\u001b[33m");
     }
 
-    [Proves(typeof(TerminalSink), nameof(TerminalSink.OnRunCompletedAsync))]
     public static async Task VariousDurations_Should_FormatCorrectly()
     {
       using TimeWarp.Terminal.TestTerminal testTerminal = new();
@@ -179,7 +163,6 @@ namespace TerminalSink_
       output.ShouldContain("2.50s");
     }
 
-    [Proves(typeof(TerminalSink), nameof(TerminalSink.OnRunCompletedAsync))]
     public static async Task EmptyResults_Should_RenderTableStructure()
     {
       using TimeWarp.Terminal.TestTerminal testTerminal = new();
@@ -205,7 +188,6 @@ namespace TerminalSink_
       output.ShouldContain("0");
     }
 
-    [Proves(typeof(TerminalSink), nameof(TerminalSink.OnRunCompletedAsync))]
     public static async Task NarrowWidth_Should_ClampInsteadOfThrowing()
     {
       using TimeWarp.Terminal.TestTerminal currentTestTerminal = new();
@@ -236,7 +218,6 @@ namespace TerminalSink_
       zeroTerminalTestTerminal.Output.ShouldContain("...");
     }
 
-    [Proves(typeof(TerminalSink), nameof(TerminalSink.OnRunStartedAsync))]
     public static async Task InjectedTerminal_Should_RemainUsableAfterDispose()
     {
       using TimeWarp.Terminal.TestTerminal testTerminal = new();

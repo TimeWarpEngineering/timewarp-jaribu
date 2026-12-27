@@ -8,8 +8,7 @@
 // Missing SIGNOZ_URL or SIGNOZ_API_KEY prints one line and exits 2.
 // An empty durations file prints one line and exits 0.
 // The newest durations file is the latest write under the repo's artifacts/jaribu.
-// The writer's default path is relative to the test process working directory.
-// dev test points JARIBU_DURATIONS_PATH at that repo directory. --file covers
+// The full dev test suite sets JARIBU_DURATIONS_PATH to that directory. --file covers
 // a run that wrote somewhere else. --outcome limits SigNoz duration groups.
 // The failure-rate column is blank when it is set, because that count is no
 // longer every run.
@@ -142,7 +141,7 @@ internal sealed class SlowTestsCommand : ICommand<Unit>
       if (!Directory.Exists(directory))
       {
         path = string.Empty;
-        message = "No durations file in " + directory + ". Run tests, or pass --file.";
+        message = MissingDurationsMessage(directory);
         return false;
       }
 
@@ -162,7 +161,7 @@ internal sealed class SlowTestsCommand : ICommand<Unit>
       if (newestFileInfo is null)
       {
         path = string.Empty;
-        message = "No durations file in " + directory + ". Run tests, or pass --file.";
+        message = MissingDurationsMessage(directory);
         return false;
       }
 
@@ -170,6 +169,9 @@ internal sealed class SlowTestsCommand : ICommand<Unit>
       message = null;
       return true;
     }
+
+    private static string MissingDurationsMessage(string directory) =>
+      $"No durations file in {directory}. Run the full dev test suite, set JARIBU_DURATIONS_PATH before running tests, or pass --file.";
 
     private async Task QuerySignozAsync(
       string? since,

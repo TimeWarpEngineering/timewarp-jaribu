@@ -10,8 +10,8 @@
 // so a failing row is an expected result, not a suite failure.
 // A bad once-hook is an Error on the same nodes discovery lists, including one node
 // for a skipped method with [Input] rows. Tag misses contribute no nodes.
-
-// Awaited async exceptions are Failed. FailedCount includes them.
+// FailThenPass throws on its first row so SeveralShapes_Should_MatchDiscoveryToRun
+// can check that an async failure counts once and the next row still runs.
 #endregion
 
 #if !JARIBU_MULTI
@@ -26,7 +26,6 @@ namespace TestRunner_
     [ModuleInitializer]
     internal static void Register() => RegisterTests<InputIdentity_Given_>();
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task SeveralShapes_Should_MatchDiscoveryToRun()
     {
       List<string> discovered = [.. TestRunner.DiscoverTestCases(typeof(ShapeFixture)).Select(reportedTestCase => reportedTestCase.Uid)];
@@ -60,7 +59,6 @@ namespace TestRunner_
       firstTestNodeInfo.Uid.ShouldNotBe(secondTestNodeInfo.Uid);
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task SelectedOrdinal_Should_RunOnlyThatRow()
     {
       CollectingSink collectingSink = new();
@@ -76,7 +74,6 @@ namespace TestRunner_
       collectingSink.Results.Single().State.ShouldBe(TestNodeState.Failed);
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task BadSetupOnce_Should_FailEachInputRow()
     {
       CollectingSink collectingSink = new();
@@ -92,7 +89,6 @@ namespace TestRunner_
       collectingSink.Results[0].Uid.ShouldNotBe(collectingSink.Results[1].Uid);
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task BadHook_Should_MatchDiscoveryForSkippedAndTaggedInputs()
     {
       const string filterTag = "Wanted";

@@ -11,13 +11,13 @@ Jaribu (Swahili: test/trial) provides a convention-based TestRunner pattern that
 ## Features
 
 - **Convention over Configuration**: Discover public static async Task methods as tests via reflection.
-- **Attributes**: Support for [Skip], [TestTag], [Timeout], [Input], [Proves], and [KnownTautology]. Call `TestRunner.Skip(reason)` when a prerequisite is missing.
-- **Tautology checks**: Opt-in per-test coverage and `--prove`. A test is tautological when it still passes after the member it claims to test throws. See [documentation/tautology.md](documentation/tautology.md).
+- **Attributes**: Support for [Skip], [TestTag], [Timeout], [Input], and [KnownTautology]. Call `TestRunner.Skip(reason)` when a prerequisite is missing.
+- **Tautology checks**: The package analyzer flags empty tests, missing assertions, self-comparisons and assertions on local literals. See [documentation/tautology.md](documentation/tautology.md).
 - **Parameterized Tests**: Easy data-driven testing.
 - **Tag Filtering**: Run specific test groups.
-- **Small dependency set**: Shouldly for assertions, TimeWarp.Terminal for console output, and TimeWarp.Amuru on the package graph for runfiles that shell out.
+- **Small dependency set**: Jaribu uses TimeWarp.Terminal for console output, TimeWarp.Amuru for runfiles that shell out, and OpenTelemetry for tracing. If you use Shouldly assertions, reference Shouldly directly in your test project or runfile.
 - **Per-test traces**: One span per class and per test case, exported when `OTEL_EXPORTER_OTLP_ENDPOINT` is set. See [documentation/telemetry.md](documentation/telemetry.md).
-- **Slow-test report**: Every run writes `artifacts/jaribu/durations-<utc>.json` relative to the process working directory. `dev slow-tests` ranks the newest file under the repository root. The report is the input to deciding a PR-gate tag. Hand-tagging a test `slow` without this report is not the convention.
+- **Slow-test report**: Set `JARIBU_DURATIONS_PATH=artifacts/jaribu/` from the repository root to record case timings. `dev slow-tests` ranks the newest file under the repository root. The report is the input to deciding a PR-gate tag. Hand-tagging a test `slow` without this report is not the convention.
 - **Visual Studio Test Explorer integration** (M.T.P. Mode)
 - **VS Code Test Explorer integration** (M.T.P. Mode)
 - **`dotnet test` support** (M.T.P. Mode)
@@ -80,6 +80,7 @@ Create a single-file test script (e.g., `my-tests.cs`):
 ```csharp
 #!/usr/bin/env -S dotnet --
 #:package TimeWarp.Jaribu@1.0.0-beta.17
+#:package Shouldly@4.3.0
 
 using Shouldly;
 using TimeWarp.Jaribu;
@@ -243,7 +244,9 @@ Jaribu uses this pattern for its own test suite:
 
 - `tests/timewarp-jaribu/single-file-tests/` — test files following the dual-mode pattern
 - `tests/timewarp-jaribu/multi-file-runners/ci-runner/` — CI-safe runfile. `./bin/dev test` runs this and the MTP project below
-- `tests/timewarp-jaribu/multi-file-runners/mtp-runner/` — the same CI-safe compile set under `dotnet test`
+- `tests/timewarp-jaribu/multi-file-runners/mtp-runner/` — runs the shared tests under `dotnet test`
+
+Both runners compile `ci-safe-tests.props`. Only `ci-runner/Directory.Build.props` adds the six child-process suites.
 
 ### Code coverage
 
@@ -325,6 +328,7 @@ Create a test project with the TestingPlatform package:
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="TimeWarp.Jaribu.TestingPlatform" Version="1.0.0-beta.17" />
+    <PackageReference Include="Shouldly" Version="4.3.0" />
   </ItemGroup>
 </Project>
 ```
@@ -427,8 +431,8 @@ public enum TestNodeState
 }
 ```
 
-- [TestNodeInfo](https://github.com/TimeWarpEngineering/timewarp-jaribu/blob/master/source/timewarp-jaribu/test-node-info.cs) describes one test result, including timing and any tautology finding.
-- [TestRunStats](https://github.com/TimeWarpEngineering/timewarp-jaribu/blob/master/source/timewarp-jaribu/test-run-stats.cs) reports class totals, signature warnings and tautology findings. Failed, Error, Timeout and Cancelled count as failures. Skipped tests do not.
+- [TestNodeInfo](https://github.com/TimeWarpEngineering/timewarp-jaribu/blob/master/source/timewarp-jaribu/test-node-info.cs) describes one test result, including timing and failure details.
+- [TestRunStats](https://github.com/TimeWarpEngineering/timewarp-jaribu/blob/master/source/timewarp-jaribu/test-run-stats.cs) reports class totals and signature warnings. Failed, Error, Timeout and Cancelled count as failures. Skipped tests do not.
 
 ### Sink-Based Architecture
 
@@ -538,10 +542,10 @@ public class MyTests
 - **`SetupOnce` failure:** remaining discovered tests are reported Failed with the hook exception; test bodies do not run. A session-fixture creation failure raised from that hook is Error, and a timeout is Timeout. `CleanUpOnce` still runs if setup was attempted.
 - **`CleanUpOnce` failure:** tests keep their real results; a synthetic failed node `{ClassFullName}.CleanUpOnce` is emitted so the run fails (exit code 1). When the caller token has fired, that throw is traced and the run still returns 1. It is not republished as an error.
 - **Signature:** `Setup`, `CleanUp`, `SetupOnce`, and `CleanUpOnce` must be `public static Task` with no parameters. The runner resolves each name once per class. A method with one of those names and any other signature fails the class as Error. The message names the type that declares the method.
-- **Near-miss tests:** a public static method that returns `Task<T>`, `ValueTask`, `ValueTask<T>`, `async void`, or an open generic `Task` is not executed. The run records a warning on `TestRunStats.SignatureWarnings`. Pass `new TestRunOptions { StrictSignatures = true }` to `RunTests`, `RunAllTests`, or `RunTestsAsync`, or pass `--strict-signatures` under `dotnet test`, to fail the run. `dotnet test` prints each warning. Ordinary `void` methods stay silent. Two near-miss methods may share a name. Strict mode reports each one. A method predicate or case predicate that selects no nodes omits those Error nodes, and `dotnet test` hides the warning for that unselected class. A method-name filter still reports the Error nodes.
+- **Near-misses:** Jaribu skips public static methods that return `Task<T>`, `ValueTask`, or `ValueTask<T>`, as well as `async void` methods and open generic methods returning `Task`. Tests declared on a base class do not run on the derived class. `CleanUpOnce` never runs if the hierarchy has no `SetupOnce`. Each near-miss records a warning on `TestRunStats.SignatureWarnings`. Pass `new TestRunOptions { StrictSignatures = true }` to `RunTests`, `RunAllTests`, or `RunTestsAsync`, or pass `--strict-signatures` under `dotnet test`, to fail the run. `dotnet test` prints each warning. Ordinary `void` methods stay silent. Two near-miss methods may share a name. Strict mode reports each one. A method predicate or case predicate that selects no nodes omits those Error nodes, and `dotnet test` hides the warning for that unselected class. A method-name filter still reports the Error nodes.
 - **Empty runs:** a class with no discoverable tests, and `RunAllTests` with no registered classes, fails unless `TestRunOptions.AllowEmpty` is true or `--allow-empty` is set under `dotnet test`. A tag or method filter that selects nothing is not an empty class. A method predicate or case predicate also skips the empty-class node, so a uid or tree filter does not fail an empty class that was not selected. The reported class name drops one trailing `Tests` suffix when the name is longer than that suffix. `RegisteredTestClasses` returns a snapshot. The runner does not clear the .NET runfile cache.
 - **`RunSingleTestAsync` bypass:** class hooks apply only through the class-loop entry points (`RunTests` / `RunAllTests` / `RunTestsAsync`). Direct `RunSingleTestAsync` calls run per-test `Setup`/`CleanUp` only; callers own fixture lifetime.
-- **Timeout:** A method `[Timeout]` limits that test body. A class `[Timeout]`, or `TestRunner.DefaultHookTimeout` when the class has none, limits Setup, CleanUp, SetupOnce, CleanUpOnce, and session fixture creation. Zero, negative, and sub-millisecond `DefaultHookTimeout` values throw. The wait uses `CancellationTokenSource` and `TimeProvider`, and disposes the timer when the wait finishes. The abandoned task is observed. A fault already stored when the timeout fires is the node outcome, and a later fault is traced. That task can still touch a fixture after dispose. A session-fixture create timeout is not remembered for later classes; any other create failure stays for the session.
+- **Timeout:** A method `[Timeout]` limits that test body. For cooperative cancellation, pass `TestRunner.AmbientCancellationToken` to the operations you await in the test body. The token signals when the method’s `[Timeout]` expires or the run is cancelled. Jaribu does not inject a `CancellationToken` parameter. A class `[Timeout]`, or `TestRunner.DefaultHookTimeout` when the class has none, limits Setup, CleanUp, SetupOnce, CleanUpOnce, and session fixture creation. Zero, negative, and sub-millisecond `DefaultHookTimeout` values throw. The wait uses `CancellationTokenSource` and `TimeProvider`, and disposes the timer when the wait finishes. The abandoned task is observed. A fault already stored when the timeout fires is the node outcome, and a later fault is traced. That task can still touch a fixture after dispose. A session-fixture create timeout is not remembered for later classes; any other create failure stays for the session.
 
 ### Session fixtures (cross-class)
 
@@ -610,7 +614,9 @@ public static async Task CleanUpOnce()
 
 ## Slow-test report
 
-A run writes one JSON file, `artifacts/jaribu/durations-<utc-timestamp>.json`, with one record per executed case: class, method, case index, the argument text stored on the span, outcome, duration in milliseconds, and `[TestTag]` tags. A skipped case is `skipped` and has no duration. `JARIBU_DURATIONS=0` writes nothing. The default path is relative to the process working directory. `JARIBU_DURATIONS_PATH` replaces the file. When that value is an existing directory, or ends with a directory separator, the timestamped file is written inside it. This repository's `dev test` sets it to `artifacts/jaribu/` under the repository root, so the CI runfile and the MTP `dotnet test` both write `<repo>/artifacts/jaribu/durations-<utc>.json`. `dev slow-tests` reads the newest file in that directory. Pass `--file` when a run used another working directory and did not set the variable. Single-file and multi-file runs both write the file. A runner call from inside a test, including calls that run at the same time, stays out of that file.
+Set `JARIBU_DURATIONS_PATH` to a JSON file to collect durations. An unset or blank value disables collection. An existing directory or a path ending in a directory separator receives `durations-<utc-timestamp>.json`. Each record contains the class, method, case index, span argument text, outcome, duration in milliseconds, and `[TestTag]` tags. Skipped cases have a null duration. Filtered cases have no record.
+
+This repository's `dev test` sets it to `artifacts/jaribu/` under the repository root, so the CI runfile and the MTP `dotnet test` both write `<repo>/artifacts/jaribu/durations-<utc>.json`. `dev slow-tests` reads the newest file in that directory. Pass `--file` to read a specific file. Single-file and multi-file runs both write the file. A runner call from inside a test, including calls that run at the same time, stays out of that file.
 
 ```bash
 dev slow-tests
@@ -634,7 +640,11 @@ See the [architecture overview](documentation/architecture.md) for how the runne
 2. Run `dotnet build`.
 3. Run tests with `./bin/dev test`. That is the CI set: the CI-safe runfile at `tests/timewarp-jaribu/multi-file-runners/ci-runner/`, then `dotnet test` on `tests/timewarp-jaribu/multi-file-runners/mtp-runner/`. The MTP validation project is not a third pass/fail target. The harness inside the CI-safe suite runs it out of process and checks the expected node states.
 
-This repo's OS tags are `macos` and `windows`. A test carries one when its behavior branches on that OS. The ubuntu CI leg runs the full suite. The macOS leg sets `JARIBU_FILTER_TAG=macos` and the Windows leg sets `JARIBU_FILTER_TAG=windows`, so those legs run only tests tagged for that OS. A filtered leg that executes no test fails.
+This repo's OS tags are `macos` and `windows`. A test carries one when its behavior branches on that OS. Ubuntu runs the full CI suite. Windows sets `JARIBU_FILTER_TAG=windows` to run only Windows-tagged tests.
+
+The separate [macos.yml](.github/workflows/macos.yml) workflow runs daily or on demand. It sets `JARIBU_FILTER_TAG=macos` to run only macOS-tagged tests and does not block publishing.
+
+The CI runfile fails if no tests run. MTP also requires tests unless an include or exclude tag is active. A filter can match only the six suites that run exclusively in the CI runfile.
 
 ## Contributing
 

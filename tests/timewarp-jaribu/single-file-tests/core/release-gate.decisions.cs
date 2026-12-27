@@ -9,8 +9,9 @@
 #region Design
 // The helper is the same file the dev CLI compiles. A single-file run includes it.
 // The MTP project lists that file itself because a normal project ignores #:include.
-
-// IL3000: a single-file host reports an empty Location. This reads the library the process loaded.
+// PackedAssembly_Should_AcceptALibDllThatGrantsNoInternals uses TestRunner's
+// loaded assembly as the clean package fixture. It needs a file-backed library
+// because a bundled assembly has an empty Location (IL3000).
 #endregion
 
 #if !JARIBU_MULTI

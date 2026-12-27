@@ -29,4 +29,4 @@ Each sample times `TestRunner.RunTestsAsync` with `NullSink` after warmup. Proce
 
 ## CI
 
-`.github/workflows/benchmark.yml` runs on `workflow_dispatch` and a nightly schedule. It installs the newest released `11.0.x` SDK, merges an `sdk` block (`version` set to that install, `rollForward` `disable`) into the checked-out `global.json`, and keeps `test.runner`. The job fails when `dotnet --version` is not the installed SDK. It then runs `dev benchmark run startup --base HEAD` (a commit compared with itself) and uploads the JSON. Exit 0 covers `win`, `noise`, and `regression`. The job fails only when there is no verdict. It does not run on pull requests. The checkout edit is not pushed.
+On every pull request, the Ubuntu job in [workflow.yml](../.github/workflows/workflow.yml) builds the in-process project in Release to generate and compile all six workloads. Run the commands above locally to measure performance.

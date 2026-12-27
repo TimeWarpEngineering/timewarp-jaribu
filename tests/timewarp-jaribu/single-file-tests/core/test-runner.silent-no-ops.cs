@@ -30,7 +30,6 @@ namespace TestRunner_
     [ModuleInitializer]
     internal static void Register() => RegisterTests<SilentNoOps_Given_>();
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task NearMiss_Should_WarnAndStillPass()
     {
       RunnerCollectingSink runnerCollectingSink = new();
@@ -49,7 +48,6 @@ namespace TestRunner_
       await Task.CompletedTask;
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task NearMiss_Should_FailWhenStrict()
     {
       RunnerCollectingSink runnerCollectingSink = new();
@@ -64,7 +62,42 @@ namespace TestRunner_
       await Task.CompletedTask;
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
+    public static async Task BaseTestAndUnpairedCleanup_Should_WarnWithoutRunning()
+    {
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<DerivedOnlyFixture>(new RunnerCollectingSink());
+
+      testRunStats.Success.ShouldBeTrue();
+      testRunStats.PassedCount.ShouldBe(1);
+      testRunStats.SignatureWarnings.Count.ShouldBe(2);
+      ShouldWarn(testRunStats, nameof(BaseTestFixture.BaseTest));
+      ShouldWarn(testRunStats, nameof(DerivedOnlyFixture.CleanUpOnce));
+    }
+
+    public static async Task BaseTestAndUnpairedCleanup_Should_EachFailWhenStrict()
+    {
+      RunnerCollectingSink runnerCollectingSink = new();
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<DerivedOnlyFixture>(
+        runnerCollectingSink,
+        new TestRunOptions { StrictSignatures = true });
+
+      testRunStats.Success.ShouldBeFalse();
+      testRunStats.PassedCount.ShouldBe(1);
+      string[] errors = [.. runnerCollectingSink.Results
+        .Where(testNodeInfo => testNodeInfo.State == TestNodeState.Error)
+        .Select(testNodeInfo => testNodeInfo.DisplayName)];
+      errors.Length.ShouldBe(2);
+      errors.ShouldContain(nameof(BaseTestFixture.BaseTest));
+      errors.ShouldContain(nameof(DerivedOnlyFixture.CleanUpOnce));
+    }
+
+    public static async Task InheritedSetupOnce_Should_PairWithCleanupWithoutWarnings()
+    {
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<PairedCleanupFixture>(new RunnerCollectingSink());
+
+      testRunStats.Success.ShouldBeTrue();
+      testRunStats.SignatureWarnings.ShouldBeEmpty();
+    }
+
     public static async Task OnlyNearMiss_Should_FailAsEmptyUnlessAllowEmpty()
     {
       RunnerCollectingSink currentRunnerCollectingSink = new();
@@ -92,7 +125,6 @@ namespace TestRunner_
       strictRunnerCollectingSink.Results.Single().DisplayName.ShouldBe(nameof(OnlyNearMissFixture.ReturnsTaskOfInt));
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunSingleTestAsync))]
     public static async Task BadSetup_Should_FailClassWithoutRunningBody()
     {
       BadSetupFixture.Reset();
@@ -113,7 +145,6 @@ namespace TestRunner_
       BadSetupFixture.BodyRuns.ShouldBe(0);
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task EmptyClassBadHook_Should_FailEvenWhenAllowEmpty()
     {
       RunnerCollectingSink runnerCollectingSink = new();
@@ -126,7 +157,6 @@ namespace TestRunner_
       await Task.CompletedTask;
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task BadCleanUp_Should_FailClassWithoutRunningBody()
     {
       BadCleanUpFixture.BodyRuns = 0;
@@ -139,7 +169,6 @@ namespace TestRunner_
       await Task.CompletedTask;
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task InheritedHook_Should_NameTheDeclaringType()
     {
       SignatureDerivedHooks.BodyRuns = 0;
@@ -154,7 +183,6 @@ namespace TestRunner_
       await Task.CompletedTask;
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task MethodFilter_Should_NotTreatAFilteredClassAsEmpty()
     {
       RunnerCollectingSink runnerCollectingSink = new();
@@ -168,7 +196,6 @@ namespace TestRunner_
       await Task.CompletedTask;
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task ClassName_Should_StripOnlyATrailingTestsSuffix()
     {
       RunnerCollectingSink widgetRunnerCollectingSink = new();
@@ -201,7 +228,6 @@ namespace TestRunner_
       });
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RegisterTests))]
     public static async Task RunAllTests_Should_FailWhenNothingIsRegistered()
     {
       await RunnerTestHelper.WithIsolatedRegistryAsync(async () =>
@@ -219,7 +245,6 @@ namespace TestRunner_
       });
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunAllTests))]
     public static async Task RunAllTests_Should_FailWhenATagFilterExecutesNothing()
     {
       await RunnerTestHelper.WithIsolatedRegistryAsync(async () =>
@@ -295,6 +320,30 @@ namespace TestRunner_
     public static void OrdinaryVoid()
     {
     }
+  }
+
+  public class BaseTestFixture
+  {
+    public static Task BaseTest() => throw new InvalidOperationException("Base test ran.");
+  }
+
+  public class DerivedOnlyFixture : BaseTestFixture
+  {
+    public static Task Real() => Task.CompletedTask;
+
+    public static Task CleanUpOnce() => throw new InvalidOperationException("Unpaired cleanup ran.");
+  }
+
+  public class BaseSetupFixture
+  {
+    public static Task SetupOnce() => Task.CompletedTask;
+  }
+
+  public class PairedCleanupFixture : BaseSetupFixture
+  {
+    public static Task Real() => Task.CompletedTask;
+
+    public static Task CleanUpOnce() => Task.CompletedTask;
   }
 
   public class OnlyNearMissFixture

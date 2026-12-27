@@ -17,7 +17,6 @@
     <Compile Include="../../../../tools/dev-cli/endpoints/slow-tests-signoz.cs" />
     <Compile Include="../../single-file-tests/mtp/mtp-validation-launcher.cs" />
     <Compile Include="../../single-file-tests/test-runner.helpers.cs" />
-    <Compile Include="../../single-file-tests/core/test-runner.tautology.fixtures.cs" />
     <Compile Include="../../single-file-tests/core/test-runner.cancellation.fixtures.cs" />
     <Compile Include="../../single-file-tests/core/test-runner.telemetry.fixtures.cs" />
     <Compile Include="../../single-file-tests/core/test-runner.tag-filter.fixtures.cs" />
@@ -29,16 +28,10 @@
     <Compile Include="../../single-file-tests/core/test-runner.session-fixture.failure.cs" />
     <Compile Include="../../single-file-tests/core/test-runner.session-fixture.fixtures.cs" />
     <Compile Include="../../single-file-tests/core/test-runner.session-fixture.concurrency.cs" />
-    <Compile Include="../../single-file-tests/core/test-runner.runfile-coverage.launch.cs" />
-    <Compile Include="../../single-file-tests/core/test-runner.runfile-coverage.fake-dotnet.cs" />
-    <Compile Include="../../single-file-tests/core/test-runner.runfile-coverage.manifest.cs" />
-    <Compile Include="../../single-file-tests/core/test-runner.runfile-coverage.deterministic.cs" />
-    <Compile Include="../../single-file-tests/core/test-runner.runfile-coverage.static.cs" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="../../../../source/timewarp-jaribu-testing-platform/timewarp-jaribu-testing-platform.csproj" />
-    <ProjectReference Include="../../tautology-fixture/tautology-fixture.csproj" />
     <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" />
   </ItemGroup>
 
