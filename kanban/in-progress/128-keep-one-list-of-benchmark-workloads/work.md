@@ -2,6 +2,7 @@
 
 - Implementation by Codex on 2026-12-27 after task 127 merged.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T12:01:08Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 131a64e3-a171-4953-9316-55bd6f5863dc, max-turns 80, artifacts verdict.json, disposition.md — 2026-12-27T12:02:53Z
 
 ## Goal (implementer restatement)
 
@@ -13,6 +14,10 @@
 - Delete the copies, `manifest.txt`, and its two readers.
 - Check that each place still looks as described before changing it.
 - Change only what this card names. Stop before a release.
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
@@ -31,3 +36,10 @@ The generator and dev CLI now share one workload catalog. It supplies class name
 - Smoke with `dotnet run --project benchmarks/jaribu/in-process -c Release -- --metric startup`, then `dotnet benchmarks/jaribu/in-process/bin/Release/net11.0/jaribu-in-process.dll --metric <id>` for each remaining CLI row. Expect a positive `ns=` sample after case-count checks. All six passed.
 - Run the same DLL with `--metric unknown`. Expect exit 1 and the six CLI names in order. Both checks passed.
 - `ganda repo audit --fix` passed with 50 checks, zero failures and one advisory for existing `.editorconfig` patterns `_Imports.cs` and `*.g.cs`.
+
+### Review disposition
+
+- Round 1, effort 1, roster `general`, reviewed at b189acb.
+- Counts: bug 0, suggestion 0, nit 1 (`wontfix`). Open: 0.
+- Disposition: `accepted-exceptions`. M1: the `workload-spec.cs` Purpose region does not mention the iteration and warmup settings it now holds. The reasons for those settings remain in `metric-sample.cs`.
+- Files: `review/review-framework.md`, `review/round-1/merged.md`, `review/disposition.md`.
