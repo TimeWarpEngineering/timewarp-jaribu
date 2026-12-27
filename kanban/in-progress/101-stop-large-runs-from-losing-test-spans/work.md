@@ -21,7 +21,7 @@
 ## Review
 
 - Round 1: Blocked — open M1
-
+- Round 2: Done
 ## Notes
 
 The exporter still used the SDK default. Tag misses still go through ReportSkippedAsync alongside explicit skips. Task 101's What to do assigns the filter change to 121, so this change preserves existing skip reporting.
@@ -34,7 +34,8 @@ Raise Jaribu's default OTLP queue from 2,048 to 32,768 spans to accommodate fast
 
 - Round 1, effort 1, roster `general`: 0 bugs, 1 suggestion open (M1, `documentation/telemetry.md` omits the new queue default and its override). Fix pass 2 addressed M1 in the Environment table and exporter Design region. The table also explains when new spans are dropped.
 - The reviewer ran the burst probe against a listener with a 1 s first response. With `OTEL_BSP_MAX_QUEUE_SIZE=2048`, 1,024 of 4,096 test spans arrived. With the new default, all 4,096 arrived.
-- Files: `review/review-framework.md`, `review/round-1/`.
+- Round 2, effort 1, roster `general`: M1 fixed, no new findings. Final counts: 0 open, 1 fixed (suggestion), 0 wontfix. Disposition: clean.
+- Files: `review/review-framework.md`, `review/round-1/`, `review/round-2/`.
 
 ### How to validate
 
