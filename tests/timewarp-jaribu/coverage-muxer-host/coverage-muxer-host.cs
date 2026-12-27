@@ -13,9 +13,11 @@ if (args.Length == 0 || string.IsNullOrWhiteSpace(args[0]))
   return 1;
 }
 
-return await RunAllTests(
-  allowEmpty: true,
-  coverage: new RunfileCoverageOptions
+return await RunAllTests(new TestRunOptions
+{
+  AllowEmpty = true,
+  RunfileCoverageOptions = new RunfileCoverageOptions
   {
     ResultsDirectory = args[0]
-  });
+  }
+});

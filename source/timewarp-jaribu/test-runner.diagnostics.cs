@@ -8,14 +8,14 @@ namespace TimeWarp.Jaribu;
 // A discoverable test is public static non-generic Task and is not a lifecycle hook.
 // Task<T>, ValueTask, ValueTask<T>, async void, and open generic Task are near-misses.
 // Ordinary void stays silent. Hook names are validated by ResolveHook, not here.
-// strictSignatures turns each near-miss into an Error node. The node carries
+// TestRunOptions.StrictSignatures turns each near-miss into an Error node. The node carries
 // that MethodInfo, and its uid always includes the near-miss index, so an
 // overload does not go through GetMethod. Otherwise the text is stored on
 // TestRunStats.SignatureWarnings and the run still succeeds when real tests
 // passed. A method predicate or case predicate that selected no nodes omits
 // those Error nodes. The warning text stays on SignatureWarnings. A method-name
 // filter still reports the Error nodes. No discoverable tests fails unless
-// allowEmpty is set. A method filter, method predicate, or case predicate
+// TestRunOptions.AllowEmpty is set. A method filter, method predicate, or case predicate
 // skips that empty-run node.
 // A tag filter that selects nothing is not an empty class: the caller passes
 // classHadTests from discovery before selection. The displayed class name
@@ -109,7 +109,8 @@ public static partial class TestRunner
     }
 
     InvalidOperationException invalidOperationException = new(
-      "No tests executed. Pass allowEmpty: true to allow an empty run.");
+      $"No tests executed. Set {nameof(TestRunOptions)}.{nameof(TestRunOptions.AllowEmpty)} to true " +
+      "or use --allow-empty with dotnet test.");
     await EmitSyntheticHookFailureAsync(
       type,
       "NoTests",

@@ -27,27 +27,16 @@ public static partial class TestRunner
 
   public static IEnumerable<ReportedTestCase> DiscoverTestCases(
     [global::TimeWarp.Jaribu.TypeStemIdentifier("Shipped name")] Type testClass,
-    string? filterTag = null,
-    string? methodNameContains = null,
-    Func<MethodInfo, bool>? methodPredicate = null,
-    Func<ReportedTestCase, bool>? casePredicate = null,
-    IEnumerable<string>? filterTags = null,
-    string? excludeTag = null,
-    IEnumerable<string>? excludeTags = null)
+    TestRunOptions? testRunOptions = null)
   {
     ArgumentNullException.ThrowIfNull(testClass);
-    TagSelection tagSelection = TestFilter.Resolve(
-      filterTag,
-      filterTags,
-      excludeTag,
-      excludeTags,
-      ActiveRunDepth);
+    testRunOptions ??= new();
     return TestFilter.SelectReportedCases(
       testClass,
-      tagSelection,
-      methodNameContains,
-      methodPredicate,
-      casePredicate);
+      TestFilter.Resolve(testRunOptions, ActiveRunDepth),
+      testRunOptions.MethodNameContains,
+      testRunOptions.MethodPredicate,
+      testRunOptions.CasePredicate);
   }
 
   private static List<ReportedTestCase> SelectCases(

@@ -61,6 +61,19 @@ Smoke with `./bin/dev build` (passed) and `dotnet build benchmarks/jaribu/in-pro
 - `tests/timewarp-jaribu/single-file-tests/mtp/mtp-review-cleanups.cs` passed 10/10.
 - `ganda repo audit --fix` passed with 49 checks passed and zero failures. It reported three unmatched written paths and the live walk on task 110.
 
+#### Integration with origin/master dd1c3e909
+
+The adapter enters its stored session and shares one TestRunOptions predicate between discovery and execution. The terminal regression passes the terminal through TestRunOptions and keeps fixture registration in the module initializer. The task branch had the latest review and validation notes, which were retained.
+
+Smoke with `./bin/dev build` (passed), then `./bin/dev test` with the following five files in order. Expect 30 passing tests, including disposal failure output, MTP selection and fixture sharing until close.
+
+- `tests/timewarp-jaribu/single-file-tests/output/test-runner.diagnostic-terminal.cs` passed 4/4.
+- `tests/timewarp-jaribu/single-file-tests/mtp/mtp-review-cleanups.cs` passed 10/10.
+- `tests/timewarp-jaribu/single-file-tests/mtp/mtp-node-identity.cs` passed 9/9.
+- `tests/timewarp-jaribu/single-file-tests/mtp/mtp-tag-filter.cs` passed 1/1.
+- `tests/timewarp-jaribu/single-file-tests/mtp/mtp-validation-harness.cs` passed 6/6.
+- `ganda repo audit --fix` passed 50 checks with zero failures. The written-paths warning lists three unmatched paths.
+
 ### Review
 
 - Round 1, effort 3, roster `general`: 1 bug, 2 suggestions and 1 nit, all open (M1 to M4). No disposition yet, a fix pass is needed. Details are in `review/round-1/`.

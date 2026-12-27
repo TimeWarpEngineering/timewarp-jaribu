@@ -70,7 +70,7 @@ namespace TestRunner_
     {
       EdgesTagFixture.Runs = 0;
       EdgesCollectingSink edgesCollectingSink = new();
-      TestRunStats testRunStats = await TestRunner.RunTestsAsync<EdgesTagFixture>(edgesCollectingSink, filterTag: "unrelated");
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<EdgesTagFixture>(edgesCollectingSink, new TestRunOptions { IncludeTags = ["unrelated"] });
 
       testRunStats.Success.ShouldBeTrue();
       testRunStats.SkippedCount.ShouldBe(1);
@@ -85,7 +85,7 @@ namespace TestRunner_
     {
       EdgesTagFixture.Runs = 0;
       EdgesCollectingSink edgesCollectingSink = new();
-      TestRunStats testRunStats = await TestRunner.RunTestsAsync<EdgesTagFixture>(edgesCollectingSink, filterTag: "no-match2");
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<EdgesTagFixture>(edgesCollectingSink, new TestRunOptions { IncludeTags = ["no-match2"] });
 
       testRunStats.Success.ShouldBeTrue();
       testRunStats.PassedCount.ShouldBe(1);

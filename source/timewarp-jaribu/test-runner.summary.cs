@@ -12,8 +12,9 @@ namespace TimeWarp.Jaribu;
 // The parent returns the child's exit code and does not run tests.
 // EnterRun wraps every class so the exporter flushes once when the run returns,
 // including when a class fails.
+// RunAllTests resolves tags once for all classes and the grand total.
 // A resolved tag filter that executes no test exits 1 after the grand total.
-// That includes a run with no registered classes. allowEmpty does not waive it.
+// That includes a run with no registered classes. TestRunOptions.AllowEmpty does not waive it.
 // A renamed CI tag cannot turn the leg into a pass.
 
 // Synthetic session so multi-class suites share session fixtures once.
@@ -21,38 +22,23 @@ namespace TimeWarp.Jaribu;
 // On a body exception this logs instead of masking it; on the normal
 // path it folds into a failing exit code.
 // Snapshot so RegisterTests / ClearRegisteredTests during a class cannot tear the list.
-// A resolved tag still fails below. allowEmpty does not waive that.
 // Print grand total summary when multiple classes were run
 #endregion
 
 public static partial class TestRunner
 {
   public static async Task<int> RunTests<T>(
-    string? filterTag = null,
-    bool strictSignatures = false,
-    bool allowEmpty = false,
-    ITerminal? terminal = null,
-    [global::TimeWarp.Jaribu.TypeStemIdentifier("Shipped name")] TautologyOptions? tautology = null,
-    IEnumerable<string>? filterTags = null,
-    string? excludeTag = null,
-    IEnumerable<string>? excludeTags = null,
+    TestRunOptions? testRunOptions = null,
     CancellationToken cancellationToken = default) where T : class
   {
-    bool ownsTerminal = terminal is null;
-    ITerminal outputTerminal = terminal ?? new TimeWarpTerminal();
+    testRunOptions ??= new();
+    bool ownsTerminal = testRunOptions.Terminal is null;
+    ITerminal outputTerminal = testRunOptions.Terminal ?? new TimeWarpTerminal();
     try
     {
       using TerminalSink terminalSink = new(outputTerminal);
-      TestRunStats testRunStats = await RunTestsAsync<T>(
-        terminalSink,
-        filterTag,
-        cancellationToken: cancellationToken,
-        strictSignatures: strictSignatures,
-        allowEmpty: allowEmpty,
-        tautology: tautology,
-        filterTags: filterTags,
-        excludeTag: excludeTag,
-        excludeTags: excludeTags).ConfigureAwait(false);
+      TestRunStats testRunStats = await RunTestsAsyncCore(
+        typeof(T), terminalSink, testRunOptions, TestFilter.Resolve(testRunOptions, ActiveRunDepth), cancellationToken).ConfigureAwait(false);
       TautologyReport.Write(outputTerminal, testRunStats.TautologyFindings);
       return ExitCodeFor(testRunStats, cancellationToken);
     }
@@ -66,29 +52,23 @@ public static partial class TestRunner
   }
 
   public static async Task<int> RunAllTests(
-    string? filterTag = null,
-    bool strictSignatures = false,
-    bool allowEmpty = false,
-    ITerminal? terminal = null,
-    [global::TimeWarp.Jaribu.TypeStemIdentifier("Shipped name")] RunfileCoverageOptions? coverage = null,
-    [global::TimeWarp.Jaribu.TypeStemIdentifier("Shipped name")] TautologyOptions? tautology = null,
-    IEnumerable<string>? filterTags = null,
-    string? excludeTag = null,
-    IEnumerable<string>? excludeTags = null,
+    TestRunOptions? testRunOptions = null,
     CancellationToken cancellationToken = default)
   {
+    testRunOptions ??= new();
     int? relaunched = await RunfileCoverage.TryRelaunchAsync(
-      coverage,
-      terminal,
+      testRunOptions.RunfileCoverageOptions,
+      testRunOptions.Terminal,
       cancellationToken).ConfigureAwait(false);
     if (relaunched is int relaunchExitCode)
     {
       return relaunchExitCode;
     }
 
+    TagSelection tagSelection = TestFilter.Resolve(testRunOptions, ActiveRunDepth);
     JaribuTelemetry.EnterRun();
-    bool ownsTerminal = terminal is null;
-    ITerminal outputTerminal = terminal ?? new TimeWarpTerminal();
+    bool ownsTerminal = testRunOptions.Terminal is null;
+    ITerminal outputTerminal = testRunOptions.Terminal ?? new TimeWarpTerminal();
     try
     {
       TestSession testSession = BeginTestSession();
@@ -97,15 +77,7 @@ public static partial class TestRunner
       try
       {
         exitCode = await RunAllTestsCore(
-          filterTag,
-          strictSignatures,
-          allowEmpty,
-          outputTerminal,
-          tautology,
-          filterTags,
-          excludeTag,
-          excludeTags,
-          cancellationToken);
+          testRunOptions, tagSelection, outputTerminal, cancellationToken).ConfigureAwait(false);
       }
       finally
       {
@@ -145,14 +117,9 @@ public static partial class TestRunner
   }
 
   private static async Task<int> RunAllTestsCore(
-    string? filterTag,
-    bool strictSignatures,
-    bool allowEmpty,
+    TestRunOptions testRunOptions,
+    TagSelection tagSelection,
     ITerminal terminal,
-    TautologyOptions? tautologyOptions,
-    IEnumerable<string>? filterTags,
-    string? excludeTag,
-    IEnumerable<string>? excludeTags,
     CancellationToken cancellationToken)
   {
     Type[] registeredClasses = [.. RegisteredTestClasses];
@@ -161,9 +128,9 @@ public static partial class TestRunner
 #pragma warning disable CA1849 // Terminal.WriteLine is acceptable in this warning context
       terminal.WriteLine(
         "⚠ No test classes registered. Use RegisterTests<T>() to register test classes. " +
-        "An empty run fails unless allowEmpty is true.");
+        $"An empty run fails unless {nameof(TestRunOptions)}.{nameof(TestRunOptions.AllowEmpty)} is true.");
 #pragma warning restore CA1849
-      if (!allowEmpty || cancellationToken.IsCancellationRequested)
+      if (!testRunOptions.AllowEmpty || cancellationToken.IsCancellationRequested)
       {
         return 1;
       }
@@ -180,16 +147,7 @@ public static partial class TestRunner
       }
 
       TestRunStats testRunStats = await RunRegisteredClassAsync(
-        type,
-        filterTag,
-        strictSignatures,
-        allowEmpty,
-        terminal,
-        tautologyOptions,
-        filterTags,
-        excludeTag,
-        excludeTags,
-        cancellationToken).ConfigureAwait(false);
+        type, testRunOptions, tagSelection, terminal, cancellationToken).ConfigureAwait(false);
       allStats.Add(testRunStats);
       findings.AddRange(testRunStats.TautologyFindings);
     }
@@ -247,7 +205,6 @@ public static partial class TestRunner
 #pragma warning restore CA1849
     }
 
-    TagSelection tagSelection = TestFilter.Resolve(filterTag, filterTags, excludeTag, excludeTags, TautologyDepthAsyncLocal.Value);
     string? resolvedTag = tagSelection.IncludeLabel;
     if (resolvedTag is not null &&
         totalPassed + totalFailed == 0 &&
@@ -265,27 +222,13 @@ public static partial class TestRunner
 
   private static async Task<TestRunStats> RunRegisteredClassAsync(
     Type type,
-    string? filterTag,
-    bool strictSignatures,
-    bool allowEmpty,
+    TestRunOptions testRunOptions,
+    TagSelection tagSelection,
     ITerminal terminal,
-    TautologyOptions? tautologyOptions,
-    IEnumerable<string>? filterTags,
-    string? excludeTag,
-    IEnumerable<string>? excludeTags,
     CancellationToken cancellationToken)
   {
     using TerminalSink terminalSink = new(terminal);
-    return await RunTestsAsync(
-      type,
-      terminalSink,
-      filterTag,
-      cancellationToken: cancellationToken,
-      strictSignatures: strictSignatures,
-      allowEmpty: allowEmpty,
-      tautology: tautologyOptions,
-      filterTags: filterTags,
-      excludeTag: excludeTag,
-      excludeTags: excludeTags).ConfigureAwait(false);
+    return await RunTestsAsyncCore(
+      type, terminalSink, testRunOptions, tagSelection, cancellationToken).ConfigureAwait(false);
   }
 }

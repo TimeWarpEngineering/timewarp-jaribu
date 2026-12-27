@@ -155,12 +155,11 @@ TestRunner.RegisterTests<LexerTests>();
 TestRunner.RegisterTests<ParserTests>();
 TestRunner.RegisterTests<RoutingTests>();
 
-// Run all registered and get exit code (0 = success, 1 = failure)
-return await TestRunner.RunAllTests();
-
-// Or with tag filter
-return await TestRunner.RunAllTests(filterTag: "Unit");
+// Omit the options to run all registered classes. Exit code 0 means success.
+return await TestRunner.RunAllTests(new TestRunOptions { IncludeTags = ["Unit"] });
 ```
+
+Pass the same `TestRunOptions` to `DiscoverTestCases` and `RunTestsAsync` to select the same cases. Replace the former `filterTag` and `filterTags` arguments with `IncludeTags`, and `excludeTag` and `excludeTags` with `ExcludeTags`. Each entry is one literal tag, even if it contains a comma. At the top level, a null list reads the corresponding environment variable and an empty list disables that filter. Nested runs ignore the environment. `RunAllTests` resolves both lists once for all registered classes.
 
 **Note**: Use `TestRunner.ClearRegisteredTests()` to clear all registrations if needed.
 
@@ -249,14 +248,13 @@ Jaribu uses this pattern for its own test suite:
 
 ### Code coverage
 
-Runfile mode writes a Cobertura report when coverage is requested. Pass a `RunfileCoverageOptions` argument to `RunAllTests`, or set `JARIBU_COVERAGE=1` and call `RunAllTests()` with no coverage argument.
+Runfile mode writes a Cobertura report when coverage is requested. Set `TestRunOptions.RunfileCoverageOptions` when calling `RunAllTests`, or set `JARIBU_COVERAGE=1` and call `RunAllTests()` with no coverage argument.
 
 ```csharp
-return await RunAllTests(
-  coverage: new RunfileCoverageOptions
-  {
-    ResultsDirectory = "artifacts/coverage"
-  });
+return await RunAllTests(new TestRunOptions
+{
+  RunfileCoverageOptions = new() { ResultsDirectory = "artifacts/coverage" }
+});
 ```
 
 ```bash
@@ -410,7 +408,7 @@ dotnet run
 
 | Option | Match | Semantics |
 |--------|-------|-----------|
-| `--filter-tag` | Any of these tags (case-insensitive). Repeat the option or pass several arguments. `JARIBU_FILTER_TAG` is a comma list; CLI wins when set. A blank variable is ignored | A class or method whose tags exist and none match is one **Skipped** node per method (`No matching tag 'ci'`). A rejected attribute on that method is an **Error** node, and the run fails. A standalone run whose tag filter executes no test exits 1 even with `allowEmpty`. MTP reports Skipped and does not apply that rule. |
+| `--filter-tag` | Any of these tags (case-insensitive). Repeat the option or pass several arguments. `JARIBU_FILTER_TAG` is a comma list; CLI wins when set. A blank variable is ignored | A class or method whose tags exist and none match is one **Skipped** node per method (`No matching tag 'ci'`). A rejected attribute on that method is an **Error** node, and the run fails. A standalone run whose tag filter executes no test exits 1 even with `TestRunOptions.AllowEmpty`. MTP reports Skipped and does not apply that rule. |
 | `--exclude-tag` | Any of these tags, after include. Same shapes as `--filter-tag`, including `JARIBU_EXCLUDE_TAG` | A class or method that carries one of them is one **Skipped** node (`excluded by tag "slow"`) |
 | `--filter-class` | Substring of class `FullName` (ordinal ignore-case) | Non-matching classes **omitted** (selection) |
 | `--filter-method` | Substring of method name (ordinal ignore-case) | Non-matching methods **omitted** (selection) |
@@ -580,8 +578,8 @@ public class MyTests
 - **`SetupOnce` failure:** remaining discovered tests are reported Failed with the hook exception; test bodies do not run. A session-fixture creation failure raised from that hook is Error, and a timeout is Timeout. `CleanUpOnce` still runs if setup was attempted.
 - **`CleanUpOnce` failure:** tests keep their real results; a synthetic failed node `{ClassFullName}.CleanUpOnce` is emitted so the run fails (exit code 1). When the caller token has fired, that throw is traced and the run still returns 1. It is not republished as an error.
 - **Signature:** `Setup`, `CleanUp`, `SetupOnce`, and `CleanUpOnce` must be `public static Task` with no parameters. The runner resolves each name once per class. A method with one of those names and any other signature fails the class as Error. The message names the type that declares the method.
-- **Near-miss tests:** a public static method that returns `Task<T>`, `ValueTask`, `ValueTask<T>`, `async void`, or an open generic `Task` is not executed. The run records a warning on `TestRunStats.SignatureWarnings`. Pass `strictSignatures: true` to `RunTests`, `RunAllTests`, or `RunTestsAsync`, or pass `--strict-signatures` under `dotnet test`, to fail the run. `dotnet test` prints each warning. A host that does not forward output-device warnings (the .NET 10.0.403 SDK speaks protocol 1.0.0) reports that same text as a skipped node. Ordinary `void` methods stay silent. Two near-miss methods may share a name. Strict mode reports each one. A method predicate or case predicate that selects no nodes omits those Error nodes, and `dotnet test` hides the warning for that unselected class. A method-name filter still reports the Error nodes.
-- **Empty runs:** a class with no discoverable tests, and `RunAllTests` with no registered classes, fails unless `allowEmpty: true` (or `--allow-empty` under `dotnet test`). A tag or method filter that selects nothing is not an empty class. A method predicate or case predicate also skips the empty-class node, so a uid or tree filter does not fail an empty class that was not selected. The reported class name drops one trailing `Tests` suffix when the name is longer than that suffix. `RegisteredTestClasses` returns a snapshot. The runner does not clear the .NET runfile cache.
+- **Near-miss tests:** a public static method that returns `Task<T>`, `ValueTask`, `ValueTask<T>`, `async void`, or an open generic `Task` is not executed. The run records a warning on `TestRunStats.SignatureWarnings`. Pass `new TestRunOptions { StrictSignatures = true }` to `RunTests`, `RunAllTests`, or `RunTestsAsync`, or pass `--strict-signatures` under `dotnet test`, to fail the run. `dotnet test` prints each warning. A host that does not forward output-device warnings (the .NET 10.0.403 SDK speaks protocol 1.0.0) reports that same text as a skipped node. Ordinary `void` methods stay silent. Two near-miss methods may share a name. Strict mode reports each one. A method predicate or case predicate that selects no nodes omits those Error nodes, and `dotnet test` hides the warning for that unselected class. A method-name filter still reports the Error nodes.
+- **Empty runs:** a class with no discoverable tests, and `RunAllTests` with no registered classes, fails unless `TestRunOptions.AllowEmpty` is true or `--allow-empty` is set under `dotnet test`. A tag or method filter that selects nothing is not an empty class. A method predicate or case predicate also skips the empty-class node, so a uid or tree filter does not fail an empty class that was not selected. The reported class name drops one trailing `Tests` suffix when the name is longer than that suffix. `RegisteredTestClasses` returns a snapshot. The runner does not clear the .NET runfile cache.
 - **`RunSingleTestAsync` bypass:** class hooks apply only through the class-loop entry points (`RunTests` / `RunAllTests` / `RunTestsAsync`). Direct `RunSingleTestAsync` calls run per-test `Setup`/`CleanUp` only; callers own fixture lifetime.
 - **Timeout:** A method `[Timeout]` limits that test body. A class `[Timeout]`, or `TestRunner.DefaultHookTimeout` when the class has none, limits Setup, CleanUp, SetupOnce, CleanUpOnce, and session fixture creation. Zero, negative, and sub-millisecond `DefaultHookTimeout` values throw. The wait uses `CancellationTokenSource` and `TimeProvider`, and disposes the timer when the wait finishes. The abandoned task is observed. A fault already stored when the timeout fires is the node outcome, and a later fault is traced. That task can still touch a fixture after dispose. A session-fixture create timeout is not remembered for later classes; any other create failure stays for the session.
 
