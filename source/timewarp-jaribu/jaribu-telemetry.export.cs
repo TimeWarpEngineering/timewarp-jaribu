@@ -120,6 +120,19 @@ public static partial class JaribuTelemetry
       resourceBuilder = resourceBuilder.AddService(ActivitySourceName);
     }
 
+    try
+    {
+      string? repository = Git.GetRepositoryNameAsync().GetAwaiter().GetResult();
+      if (!string.IsNullOrWhiteSpace(repository))
+      {
+        resourceBuilder.AddAttributes([new KeyValuePair<string, object>("jaribu.repository.name", repository)]);
+      }
+    }
+    catch (System.ComponentModel.Win32Exception win32Exception)
+    {
+      ReportExporter("could not resolve the Git repository", win32Exception);
+    }
+
     return Sdk.CreateTracerProviderBuilder()
       .AddSource(ActivitySourceName)
       .SetResourceBuilder(resourceBuilder)

@@ -6,8 +6,8 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-run-artifacts-01:** `dev slow-tests --signoz` cannot read a real SigNoz response.
-- [ ] **RR-run-artifacts-06:** Test spans do not say which repository they came from.
+- [x] **RR-run-artifacts-01:** `dev slow-tests --signoz` cannot read a real SigNoz response.
+- [x] **RR-run-artifacts-06:** Test spans do not say which repository they came from.
 
 ## What to do
 

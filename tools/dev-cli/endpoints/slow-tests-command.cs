@@ -193,9 +193,16 @@ internal sealed class SlowTestsCommand : ICommand<Unit>
         return;
       }
 
+      string? repository = await Git.GetRepositoryNameAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+      if (string.IsNullOrWhiteSpace(repository))
+      {
+        Fail("Run slow-tests --signoz inside a Git repository.");
+        return;
+      }
+
       DateTimeOffset end = DateTimeOffset.UtcNow;
       DateTimeOffset start = end - window;
-      string body = SignozSlowTests.BuildRequestJson(start.ToUnixTimeMilliseconds(), end.ToUnixTimeMilliseconds(), outcome);
+      string body = SignozSlowTests.BuildRequestJson(start.ToUnixTimeMilliseconds(), end.ToUnixTimeMilliseconds(), outcome, repository);
       string endpoint = SignozSlowTests.Endpoint(url!);
       using HttpRequestMessage httpRequestMessage = new(HttpMethod.Post, endpoint);
       httpRequestMessage.Headers.TryAddWithoutValidation("SIGNOZ-API-KEY", key);

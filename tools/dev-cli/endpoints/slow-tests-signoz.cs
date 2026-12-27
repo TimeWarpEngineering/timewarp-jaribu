@@ -84,9 +84,12 @@ internal static class SignozSlowTests
     return trimmed + "/api/v5/query_range";
   }
 
-  internal static string BuildRequestJson(long startMs, long endMs, string? outcome)
+  internal static string BuildRequestJson(long startMs, long endMs, string? outcome, string repository)
   {
-    string filter = "service.name = '" + ServiceName + "' AND name CONTAINS 'jaribu.test'";
+    ArgumentException.ThrowIfNullOrWhiteSpace(repository);
+    string escaped = repository.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("'", "\\'", StringComparison.Ordinal);
+    string filter = "service.name = '" + ServiceName + "' AND name CONTAINS 'jaribu.test'"
+      + " AND resource.jaribu.repository.name = '" + escaped + "'";
     string durations = filter;
     if (outcome is not null)
     {
@@ -135,25 +138,43 @@ internal static class SignozSlowTests
           !result.TryGetProperty("data", out JsonElement data) ||
           data.ValueKind != JsonValueKind.Array)
       {
-        continue;
+        throw new InvalidOperationException($"SigNoz query {query} is missing columns or data.");
       }
 
-      List<string> headers = [];
-      foreach (JsonElement column in columns.EnumerateArray())
-      {
-        headers.Add(column.TryGetProperty("name", out JsonElement columnName) && columnName.ValueKind == JsonValueKind.String
-          ? columnName.GetString() ?? string.Empty
-          : string.Empty);
-      }
-
+      int classColumn = Column(columns, "jaribu.test.class");
+      int methodColumn = Column(columns, "jaribu.test.method");
+      int caseColumn = Column(columns, "jaribu.test.case.index");
+      int count = Column(columns, null, 0);
+      int p50 = query == "B" ? -1 : Column(columns, null, 1);
+      int p95 = query == "B" ? -1 : Column(columns, null, 2);
+      int max = query == "B" ? -1 : Column(columns, null, 3);
       foreach (JsonElement row in data.EnumerateArray())
       {
-        if (row.ValueKind != JsonValueKind.Array)
+        if (row.ValueKind != JsonValueKind.Array || row.GetArrayLength() < columns.GetArrayLength())
         {
+          throw new InvalidOperationException($"SigNoz query {query} has an incomplete row.");
+        }
+
+        string className = Cell(row[classColumn]);
+        string method = Cell(row[methodColumn]);
+        int? caseIndex = CaseIndex(row[caseColumn]);
+        string key = className + "\n" + method + "\n" + caseIndex?.ToString(CultureInfo.InvariantCulture);
+        if (!groups.TryGetValue(key, out MutableGroup? mutableGroup))
+        {
+          mutableGroup = new MutableGroup(className, method, caseIndex);
+          groups.Add(key, mutableGroup);
+        }
+
+        if (query == "B")
+        {
+          mutableGroup.Failures = Number(row[count]);
           continue;
         }
 
-        ApplyRow(groups, query, headers, row);
+        mutableGroup.Count = (long)Number(row[count]);
+        mutableGroup.P50Milliseconds = NanosToMilliseconds(Number(row[p50]));
+        mutableGroup.P95Milliseconds = NanosToMilliseconds(Number(row[p95]));
+        mutableGroup.MaxMilliseconds = NanosToMilliseconds(Number(row[max]));
       }
     }
 
@@ -371,43 +392,31 @@ internal static class SignozSlowTests
     throw new InvalidOperationException("SigNoz response has no results array.");
   }
 
-  private static void ApplyRow(
-    Dictionary<string, MutableGroup> groups,
-    string query,
-    List<string> headers,
-    JsonElement row)
+  private static int Column(JsonElement columns, string? groupName, int aggregationIndex = 0)
   {
-    string className = Cell(row, headers, "jaribu.test.class");
-    string method = Cell(row, headers, "jaribu.test.method");
-    int? caseIndex = CaseIndex(row, headers);
-    string key = className + "\n" + method + "\n" + (caseIndex?.ToString(CultureInfo.InvariantCulture) ?? string.Empty);
-    if (!groups.TryGetValue(key, out MutableGroup? mutableGroup))
+    for (int index = 0; index < columns.GetArrayLength(); index++)
     {
-      mutableGroup = new MutableGroup(className, method, caseIndex);
-      groups.Add(key, mutableGroup);
+      JsonElement column = columns[index];
+      if (!column.TryGetProperty("columnType", out JsonElement type))
+      {
+        continue;
+      }
+
+      if (groupName is null
+        ? type.ValueEquals("aggregation") && column.TryGetProperty("aggregationIndex", out JsonElement position)
+          && position.TryGetInt32(out int number) && number == aggregationIndex
+        : type.ValueEquals("group") && column.TryGetProperty("name", out JsonElement name) && name.ValueEquals(groupName))
+      {
+        return index;
+      }
     }
 
-    if (query == "B")
-    {
-      mutableGroup.Failures = Number(row, headers, "failures", "count()");
-      return;
-    }
-
-    mutableGroup.Count = (long)Number(row, headers, "count", "count()");
-    mutableGroup.P50Milliseconds = NanosToMilliseconds(Number(row, headers, "p50", "p50(durationNano)"));
-    mutableGroup.P95Milliseconds = NanosToMilliseconds(Number(row, headers, "p95", "p95(durationNano)"));
-    mutableGroup.MaxMilliseconds = NanosToMilliseconds(Number(row, headers, "max", "max(durationNano)"));
+    string expected = groupName ?? $"aggregation {aggregationIndex}";
+    throw new InvalidOperationException($"SigNoz response is missing column {expected}.");
   }
 
-  private static string Cell(JsonElement row, List<string> headers, string name)
+  private static string Cell(JsonElement value)
   {
-    int index = headers.FindIndex(header => header.Equals(name, StringComparison.Ordinal));
-    if (index < 0 || index >= row.GetArrayLength())
-    {
-      return string.Empty;
-    }
-
-    JsonElement value = row[index];
     return value.ValueKind switch
     {
       JsonValueKind.String => value.GetString() ?? string.Empty,
@@ -417,15 +426,8 @@ internal static class SignozSlowTests
     };
   }
 
-  private static int? CaseIndex(JsonElement row, List<string> headers)
+  private static int? CaseIndex(JsonElement value)
   {
-    int index = headers.FindIndex(header => header.Equals("jaribu.test.case.index", StringComparison.Ordinal));
-    if (index < 0 || index >= row.GetArrayLength())
-    {
-      return null;
-    }
-
-    JsonElement value = row[index];
     if (value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out int number))
     {
       return number;
@@ -440,16 +442,8 @@ internal static class SignozSlowTests
     return null;
   }
 
-  private static double Number(JsonElement row, List<string> headers, string alias, string expression)
+  private static double Number(JsonElement value)
   {
-    int index = headers.FindIndex(header =>
-      header.Equals(alias, StringComparison.Ordinal) || header.Equals(expression, StringComparison.Ordinal));
-    if (index < 0 || index >= row.GetArrayLength())
-    {
-      return 0;
-    }
-
-    JsonElement value = row[index];
     if (value.ValueKind == JsonValueKind.Number && value.TryGetDouble(out double number))
     {
       return number;
