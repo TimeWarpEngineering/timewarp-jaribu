@@ -1,0 +1,39 @@
+## Session
+
+- Implementation: Codex, task 103 (2026-12-27)
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T02:19:35Z
+
+## Goal (implementer restatement)
+
+Make every test file compile on its own, and delete `run-tests.cs`
+
+- **RR-testing-platform-01:** Two MTP test files do not compile when run on their own.
+- **RR-runner-tests-04:** Delete `run-tests.cs`, a second CI runner that nothing runs.
+
+- Build `mtp-node-identity.cs` and `mtp-review-cleanups.cs` alone first, to confirm the errors.
+- Set the four opt-out properties once, in a `Directory.Build.props` under `single-file-tests/`. Delete the copy in `test-runner.tautology.cs`. Add the missing `#:include` for `ReleaseGate` to `mtp-review-cleanups.cs`.
+- Delete `multi-file-runners/run-tests.cs`, its `InternalsVisibleTo` line, and its mentions in `agent.md` and `test-plan.md`. Point `agent.md` at `dev test`.
+- Delete the property at `ci-test-suite.cs:77`. Leave `benchmark-measure.cs:194`, which nobody has checked.
+
+- Check that each place still looks as described before changing it. The review read snapshot b64f65aa9.
+- Change only what this card names. Stop before a release.
+
+## Notes
+
+- Before editing, `dotnet run --file tests/timewarp-jaribu/single-file-tests/mtp/mtp-node-identity.cs` failed with CS7022 on the generated MicrosoftTestingPlatformEntryPoint.Main.
+- Before editing, `dotnet run --file tests/timewarp-jaribu/single-file-tests/mtp/mtp-review-cleanups.cs` failed with CS0246 on DevCli.Commands.
+- CI uses the released 11.0.x SDK. Local SDK 11.0.101. The benchmark property stays unchanged.
+- `dotnet run --file tools/dev-cli/dev.cs -- self-install` succeeded after the CI endpoint edit.
+
+## Results
+
+Standalone tests now share the four MTP opt-outs so each runfile keeps its own entry point. The cleanup tests include ReleaseGate directly. Removed the unused run-tests.cs runner and its internal access grant, updated the test instructions, and dropped the experimental transitive directives property from the CI command.
+
+### How to validate
+
+- Smoke with `./bin/dev build` (passed), then `./bin/dev test tests/timewarp-jaribu/single-file-tests/mtp/mtp-node-identity.cs tests/timewarp-jaribu/single-file-tests/mtp/mtp-review-cleanups.cs tests/timewarp-jaribu/single-file-tests/core/test-runner.tautology.cs`.
+- Expect all three files to compile independently and exit successfully. CI runs the combined suite.
+- `mtp-node-identity.cs` passed 9 of 9.
+- `mtp-review-cleanups.cs` passed 10 of 10.
+- `test-runner.tautology.cs` passed 22 of 22.
+- `ganda repo audit --fix` passed 49 checks with 0 failures and 2 notices (live task 102 and three unmatched written paths).
