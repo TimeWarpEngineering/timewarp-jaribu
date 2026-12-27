@@ -2,6 +2,7 @@
 
 - Implementation: task 117, implementer-codex (2026-12-27)
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T07:36:48Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 6d1b7073-4d0a-4c14-a340-21305a190788, max-turns 80, artifacts verdict.json — 2026-12-27T07:39:00Z
 
 ## Goal (implementer restatement)
 
@@ -13,6 +14,10 @@
 - Check first that this compiles, because the NU5026 error described in that Design region comes from the setting.
 - If the setting must stay, write the reason beside it. The time saved has not been measured.
 - Change only what this card names. Stop before a release.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4
 
 ## Notes
 
@@ -34,3 +39,9 @@ Ordinary builds no longer generate NuGet packages. The CI pack step explicitly r
 - Smoke — `GITHUB_EVENT_NAME=push JARIBU_FILTER_TAG=Output ./bin/dev workflow --pack` passed.
 - Expect — Only step 3 creates packages in artifacts/packages. Confirmed exactly TimeWarp.Jaribu and TimeWarp.Jaribu.TestingPlatform at 1.0.0-beta.28, correct layouts, no InternalsVisibleTo grants and a passing consumer check.
 - `ganda repo audit --fix` — passed with 49 checks, 0 failures and 2 warnings (another live task and unmatched paths).
+
+### Review
+
+- Round 1 (effort 1, general): 0 bugs, 2 suggestions and 2 nits open (M1 to M4). Disposition pending a fix pass. The findings are in `review/round-1/`.
+- Restatement check: it matches the task. No misread.
+- Targeted check for M1, in a temporary copy: built the testing platform in Release with grants on, then ran one incremental `dotnet pack` with `JaribuExposeInternals=false`. The packed assembly had no grants.
