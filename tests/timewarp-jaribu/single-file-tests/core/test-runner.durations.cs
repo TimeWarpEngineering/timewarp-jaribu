@@ -1,5 +1,6 @@
 #!/usr/bin/env -S dotnet --
 #:project $(SourceDirectory)timewarp-jaribu/timewarp-jaribu.csproj
+#:include ../../../../tools/dev-cli/endpoints/slow-tests-report.cs
 
 #region Purpose
 // Proves the runner writes one durations file per outermost run.
@@ -21,7 +22,7 @@ return await RunAllTests();
 
 namespace TestRunner_
 {
-  using System.Text.Json;
+  using DevCli.Commands;
   using TimeWarp.Amuru;
 
   [TestTag("Jaribu")]
@@ -33,65 +34,68 @@ namespace TestRunner_
     [KnownTautology("child process asserts the durations file")]
     public static async Task MultiFile_Should_RecordEveryCaseAndLeaveSkippedUntimed()
     {
-      string path = Path.Combine(Path.GetTempPath(), "jaribu-durations-" + Guid.NewGuid().ToString("N") + ".json");
+      using DurationsWorkspace durationsWorkspace = new();
+      string path = Path.Combine(durationsWorkspace.Root, "durations.json");
       CommandOutput commandOutput = await LaunchAsync("multi", path, optOut: false, workingDirectory: FindRepoRoot());
       commandOutput.ExitCode.ShouldBe(0, commandOutput.Combined);
       File.Exists(path).ShouldBeTrue(commandOutput.Combined);
 
-      List<RecordedCase> records = Read(path);
+      IReadOnlyList<DurationRow> records = SlowTestReport.Read(File.ReadAllText(path));
       records.Count.ShouldBe(5);
-      RecordedCase passedRecordedCase = One(records, "Should_Pass", caseIndex: null);
-      passedRecordedCase.Outcome.ShouldBe("passed");
-      passedRecordedCase.DurationMilliseconds.ShouldNotBeNull();
-      passedRecordedCase.Tags.ShouldBe(["Suite", "Fast"]);
+      DurationRow passedDurationRow = One(records, "Should_Pass", caseIndex: null);
+      passedDurationRow.Outcome.ShouldBe("passed");
+      passedDurationRow.DurationMilliseconds.ShouldNotBeNull();
+      passedDurationRow.Tags.ShouldBe(["Suite", "Fast"]);
 
-      RecordedCase skippedRecordedCase = One(records, "Should_Skip", caseIndex: null);
-      skippedRecordedCase.Outcome.ShouldBe("skipped");
-      skippedRecordedCase.DurationMilliseconds.ShouldBeNull();
-      skippedRecordedCase.Tags.ShouldBe(["Suite"]);
+      DurationRow skippedDurationRow = One(records, "Should_Skip", caseIndex: null);
+      skippedDurationRow.Outcome.ShouldBe("skipped");
+      skippedDurationRow.DurationMilliseconds.ShouldBeNull();
+      skippedDurationRow.Tags.ShouldBe(["Suite"]);
 
-      RecordedCase firstRecordedCase = One(records, "Should_Echo", caseIndex: 0);
-      firstRecordedCase.Arguments.ShouldBe("\"one\"");
-      firstRecordedCase.Outcome.ShouldBe("passed");
-      RecordedCase secondRecordedCase = One(records, "Should_Echo", caseIndex: 1);
-      secondRecordedCase.Arguments.ShouldBe("\"two\"");
+      DurationRow firstDurationRow = One(records, "Should_Echo", caseIndex: 0);
+      firstDurationRow.Arguments.ShouldBe("\"one\"");
+      firstDurationRow.Outcome.ShouldBe("passed");
+      DurationRow secondDurationRow = One(records, "Should_Echo", caseIndex: 1);
+      secondDurationRow.Arguments.ShouldBe("\"two\"");
       One(records, "Should_AlsoPass", caseIndex: null).Tags.ShouldBeEmpty();
     }
 
     [KnownTautology("child process asserts the durations file")]
     public static async Task NestedRun_Should_RecordOnlyTheOuterCases()
     {
-      string path = Path.Combine(Path.GetTempPath(), "jaribu-durations-" + Guid.NewGuid().ToString("N") + ".json");
+      using DurationsWorkspace durationsWorkspace = new();
+      string path = Path.Combine(durationsWorkspace.Root, "durations.json");
       CommandOutput commandOutput = await LaunchAsync("nested", path, optOut: false, workingDirectory: FindRepoRoot());
       commandOutput.ExitCode.ShouldBe(0, commandOutput.Combined);
-      List<RecordedCase> records = Read(path);
+      IReadOnlyList<DurationRow> records = SlowTestReport.Read(File.ReadAllText(path));
       records.Count.ShouldBe(3);
       One(records, "Should_RunNested", caseIndex: null).Outcome.ShouldBe("passed");
       One(records, "Should_StillRecord", caseIndex: null).Outcome.ShouldBe("passed");
       One(records, "Should_RecordTheLaterClass", caseIndex: null).Outcome.ShouldBe("passed");
-      records.ShouldNotContain(recordedCase => recordedCase.ClassName.Contains("Nested", StringComparison.Ordinal));
+      records.ShouldNotContain(durationRow => durationRow.ClassName.Contains("Nested", StringComparison.Ordinal));
     }
 
     [KnownTautology("child process asserts the durations file")]
     public static async Task SingleFile_Should_WriteTheDefaultPathForThatClassOnly()
     {
-      string directory = Path.Combine(Path.GetTempPath(), "jaribu-durations-" + Guid.NewGuid().ToString("N"));
-      Directory.CreateDirectory(directory);
+      using DurationsWorkspace durationsWorkspace = new();
+      string directory = durationsWorkspace.Root;
       CommandOutput commandOutput = await LaunchAsync("single", durationsPath: null, optOut: false, directory);
       commandOutput.ExitCode.ShouldBe(0, commandOutput.Combined);
       string[] files = Directory.GetFiles(Path.Combine(directory, "artifacts", "jaribu"), "durations-*.json");
       files.Length.ShouldBe(1, commandOutput.Combined);
-      List<RecordedCase> records = Read(files[0]);
+      IReadOnlyList<DurationRow> records = SlowTestReport.Read(File.ReadAllText(files[0]));
       records.Count.ShouldBe(4);
-      records.ShouldNotContain(recordedCase => recordedCase.Method == "Should_AlsoPass");
+      records.ShouldNotContain(durationRow => durationRow.Method == "Should_AlsoPass");
       One(records, "Should_Skip", caseIndex: null).DurationMilliseconds.ShouldBeNull();
     }
 
     [KnownTautology("child process asserts the durations file")]
     public static async Task DirectoryOverride_Should_IgnoreTheWorkingDirectory()
     {
-      string workingDirectory = Path.Combine(Path.GetTempPath(), "jaribu-durations-cwd-" + Guid.NewGuid().ToString("N"));
-      string anchor = Path.Combine(Path.GetTempPath(), "jaribu-durations-anchor-" + Guid.NewGuid().ToString("N"));
+      using DurationsWorkspace durationsWorkspace = new();
+      string workingDirectory = Path.Combine(durationsWorkspace.Root, "cwd");
+      string anchor = Path.Combine(durationsWorkspace.Root, "anchor");
       Directory.CreateDirectory(workingDirectory);
       CommandOutput commandOutput = await LaunchAsync(
         "single",
@@ -102,56 +106,22 @@ namespace TestRunner_
       string[] files = Directory.GetFiles(anchor, "durations-*.json");
       files.Length.ShouldBe(1, commandOutput.Combined);
       Directory.Exists(Path.Combine(workingDirectory, "artifacts")).ShouldBeFalse(commandOutput.Combined);
-      Read(files[0]).Count.ShouldBe(4);
+      SlowTestReport.Read(File.ReadAllText(files[0])).Count.ShouldBe(4);
     }
 
     [KnownTautology("child process asserts the durations file")]
     public static async Task OptOut_Should_WriteNothing()
     {
-      string path = Path.Combine(Path.GetTempPath(), "jaribu-durations-" + Guid.NewGuid().ToString("N") + ".json");
+      using DurationsWorkspace durationsWorkspace = new();
+      string path = Path.Combine(durationsWorkspace.Root, "durations.json");
       CommandOutput commandOutput = await LaunchAsync("multi", path, optOut: true, workingDirectory: FindRepoRoot());
       commandOutput.ExitCode.ShouldBe(0, commandOutput.Combined);
       File.Exists(path).ShouldBeFalse(commandOutput.Combined);
     }
 
-    private static RecordedCase One(List<RecordedCase> records, string method, int? caseIndex)
+    private static DurationRow One(IReadOnlyList<DurationRow> records, string method, int? caseIndex)
     {
-      return records.Single(recordedCase => recordedCase.Method == method && recordedCase.CaseIndex == caseIndex);
-    }
-
-    private static List<RecordedCase> Read(string path)
-    {
-      using JsonDocument jsonDocument = JsonDocument.Parse(File.ReadAllText(path));
-      JsonElement records = jsonDocument.RootElement.GetProperty("records");
-      List<RecordedCase> rows = [];
-      foreach (JsonElement record in records.EnumerateArray())
-      {
-        int? caseIndex = record.GetProperty("caseIndex").ValueKind == JsonValueKind.Null
-          ? null
-          : record.GetProperty("caseIndex").GetInt32();
-        double? duration = record.GetProperty("durationMilliseconds").ValueKind == JsonValueKind.Null
-          ? null
-          : record.GetProperty("durationMilliseconds").GetDouble();
-        string? arguments = record.GetProperty("arguments").ValueKind == JsonValueKind.Null
-          ? null
-          : record.GetProperty("arguments").GetString();
-        List<string> tags = [];
-        foreach (JsonElement tag in record.GetProperty("tags").EnumerateArray())
-        {
-          tags.Add(tag.GetString() ?? string.Empty);
-        }
-
-        rows.Add(new RecordedCase(
-          record.GetProperty("class").GetString() ?? string.Empty,
-          record.GetProperty("method").GetString() ?? string.Empty,
-          caseIndex,
-          arguments,
-          record.GetProperty("outcome").GetString() ?? string.Empty,
-          duration,
-          tags));
-      }
-
-      return rows;
+      return records.Single(durationRow => durationRow.Method == method && durationRow.CaseIndex == caseIndex);
     }
 
     private static Task<CommandOutput> LaunchAsync(
@@ -195,13 +165,11 @@ namespace TestRunner_
       throw new DirectoryNotFoundException("timewarp-jaribu.slnx was not found.");
     }
 
-    private sealed record RecordedCase(
-      string ClassName,
-      string Method,
-      int? CaseIndex,
-      string? Arguments,
-      string Outcome,
-      double? DurationMilliseconds,
-      List<string> Tags);
+    private sealed class DurationsWorkspace : IDisposable
+    {
+      public string Root { get; } = Directory.CreateTempSubdirectory("jaribu-durations-").FullName;
+
+      public void Dispose() => Directory.Delete(Root, recursive: true);
+    }
   }
 }

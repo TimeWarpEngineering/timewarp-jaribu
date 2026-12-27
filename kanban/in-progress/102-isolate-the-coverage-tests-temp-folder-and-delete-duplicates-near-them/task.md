@@ -6,8 +6,8 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-run-artifacts-03:** Coverage tests share one fixed temp folder across runs.
-- [ ] **RR-run-artifacts-09:** Small duplicates and leftovers to delete.
+- [x] **RR-run-artifacts-03:** Coverage tests share one fixed temp folder across runs.
+- [x] **RR-run-artifacts-09:** Small duplicates and leftovers to delete.
 
 ## What to do
 

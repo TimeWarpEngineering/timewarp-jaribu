@@ -81,12 +81,8 @@ public partial class RunfileCoverage_Given_
 
     private static async Task<TimeWarp.Amuru.CommandOutput> RunManifestProbeAsync(ManifestWorkspace manifestWorkspace, string workingDirectory)
     {
-      _ = await EnsureFakeToolAsync();
-      string? fakeDirectory = FakeDotnetDirectory;
-      if (string.IsNullOrWhiteSpace(fakeDirectory))
-      {
-        throw new InvalidOperationException("The fake dotnet directory was not created.");
-      }
+      string toolPath = await EnsureFakeToolAsync();
+      string fakeDirectory = LinkFakeDotnet(toolPath, manifestWorkspace.Root);
 
       return await TimeWarp.Amuru.Shell.Builder(FindDotnet())
         .WithArguments(manifestWorkspace.ProbePath, "--", manifestWorkspace.ResultsDirectory)
