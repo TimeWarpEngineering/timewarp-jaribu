@@ -1,35 +1,223 @@
 {
+  "status": "success",
   "data": {
+    "type": "scalar",
+    "meta": {
+      "rowsScanned": 7580449,
+      "bytesScanned": 1348367731,
+      "durationMs": 3467,
+      "stepIntervals": {
+        "A": 2015,
+        "B": 2015
+      }
+    },
+    "warning": {
+      "message": "Encountered warnings",
+      "warnings": [
+        {
+          "message": "key `jaribu.test.case.index` not found in metadata; querying the underlying data directly. If this is unexpected, check the key name for typos."
+        }
+      ]
+    },
     "data": {
       "results": [
         {
           "queryName": "A",
           "columns": [
-            { "name": "jaribu.test.class" },
-            { "name": "jaribu.test.method" },
-            { "name": "jaribu.test.case.index" },
-            { "name": "count" },
-            { "name": "p50" },
-            { "name": "p95" },
-            { "name": "max" }
+            {
+              "name": "jaribu.test.class",
+              "signal": "",
+              "fieldContext": "",
+              "fieldDataType": "",
+              "queryName": "A",
+              "aggregationIndex": 0,
+              "meta": {},
+              "columnType": "group"
+            },
+            {
+              "name": "jaribu.test.method",
+              "signal": "",
+              "fieldContext": "",
+              "fieldDataType": "",
+              "queryName": "A",
+              "aggregationIndex": 0,
+              "meta": {},
+              "columnType": "group"
+            },
+            {
+              "name": "jaribu.test.case.index",
+              "signal": "",
+              "fieldContext": "",
+              "fieldDataType": "",
+              "queryName": "A",
+              "aggregationIndex": 0,
+              "meta": {},
+              "columnType": "group"
+            },
+            {
+              "name": "__result_0",
+              "signal": "",
+              "fieldContext": "",
+              "fieldDataType": "",
+              "queryName": "A",
+              "aggregationIndex": 0,
+              "meta": {},
+              "columnType": "aggregation"
+            },
+            {
+              "name": "__result_1",
+              "signal": "",
+              "fieldContext": "",
+              "fieldDataType": "",
+              "queryName": "A",
+              "aggregationIndex": 1,
+              "meta": {},
+              "columnType": "aggregation"
+            },
+            {
+              "name": "__result_2",
+              "signal": "",
+              "fieldContext": "",
+              "fieldDataType": "",
+              "queryName": "A",
+              "aggregationIndex": 2,
+              "meta": {},
+              "columnType": "aggregation"
+            },
+            {
+              "name": "__result_3",
+              "signal": "",
+              "fieldContext": "",
+              "fieldDataType": "",
+              "queryName": "A",
+              "aggregationIndex": 3,
+              "meta": {},
+              "columnType": "aggregation"
+            }
           ],
           "data": [
-            ["DurationProbeAlpha", "Should_Echo", 0, 2, 500000000, 800000000, 900000000],
-            ["DurationProbeAlpha", "Should_Pass", null, 4, 1500000000, 2000000000, 3000000000],
-            ["DurationProbeAlpha", "Should_StaySlow", null, 8, 2000000000, 2100000000, 2200000000],
-            ["DurationProbeAlpha", "Should_StallOnce", null, 3, 100000000, 10000000000, 10000000000]
+            [
+              "ArchitectureConformance_.Solution_Given_",
+              "Check_Should_FindNoRefusedEdge",
+              null,
+              24,
+              118746713200,
+              169163153595,
+              193507181000
+            ],
+            [
+              "TestingPlatformProps_.TransitiveConsumer_Given_",
+              "ClassLibrary_Should_StayALibrary",
+              null,
+              2,
+              111173254850,
+              141307950035,
+              144656249500
+            ],
+            [
+              "DarkThemePlaywright_.DarkTheme_Given_Shell",
+              "StoredDark_Should_Darken_EveryPage_And_Ask",
+              null,
+              4,
+              98434786700,
+              106372161610,
+              107538903400
+            ],
+            [
+              "EvidenceShotsPlaywright_.EvidenceShots_Given_Wasm",
+              "Capture_Should_ShootEachRoute",
+              null,
+              1,
+              83327172900,
+              83327172900,
+              83327172900
+            ],
+            [
+              "SiteMapPlaywright_.SiteMap_Given_Principals",
+              "Capture072",
+              null,
+              1,
+              74183126200,
+              74183126200,
+              74183126200
+            ]
           ]
         },
         {
           "queryName": "B",
           "columns": [
-            { "name": "jaribu.test.class" },
-            { "name": "jaribu.test.method" },
-            { "name": "jaribu.test.case.index" },
-            { "name": "failures" }
+            {
+              "name": "jaribu.test.class",
+              "signal": "",
+              "fieldContext": "",
+              "fieldDataType": "",
+              "queryName": "B",
+              "aggregationIndex": 0,
+              "meta": {},
+              "columnType": "group"
+            },
+            {
+              "name": "jaribu.test.method",
+              "signal": "",
+              "fieldContext": "",
+              "fieldDataType": "",
+              "queryName": "B",
+              "aggregationIndex": 0,
+              "meta": {},
+              "columnType": "group"
+            },
+            {
+              "name": "jaribu.test.case.index",
+              "signal": "",
+              "fieldContext": "",
+              "fieldDataType": "",
+              "queryName": "B",
+              "aggregationIndex": 0,
+              "meta": {},
+              "columnType": "group"
+            },
+            {
+              "name": "__result_0",
+              "signal": "",
+              "fieldContext": "",
+              "fieldDataType": "",
+              "queryName": "B",
+              "aggregationIndex": 0,
+              "meta": {},
+              "columnType": "aggregation"
+            }
           ],
           "data": [
-            ["DurationProbeAlpha", "Should_Pass", null, 1]
+            [
+              "RamaniGeneratorTests.Emit_Given_",
+              "StackedTaskSetExample_Should_MatchVerifiedSnapshots",
+              null,
+              11
+            ],
+            [
+              "TestRunner_.SkipExceptionsFixture",
+              "AsyncException_Should_FailAfterAwait",
+              null,
+              10
+            ],
+            [
+              "TestRunner_.SkipExceptionsFixture",
+              "InvocationException_Should_UnwrapAndFail",
+              null,
+              10
+            ],
+            [
+              "TestRunner_.SkipExceptionsFixture",
+              "RuntimeException_Should_Fail",
+              null,
+              10
+            ],
+            [
+              "RamaniGeneratorTests.Emit_Given_",
+              "OracleRunExample_Should_MatchVerifiedSnapshot",
+              null,
+              7
+            ]
           ]
         }
       ]

@@ -8,6 +8,8 @@ namespace TimeWarp.Jaribu;
 // The exporter exists only when OTEL_EXPORTER_OTLP_ENDPOINT is set. AddOtlpExporter
 // reads that variable and OTEL_EXPORTER_OTLP_PROTOCOL. OTEL_SERVICE_NAME overrides
 // the default service name TimeWarp.Jaribu. A failed builder does not fail the run.
+// jaribu.repository.name identifies the repository across worktrees by Git origin.
+// Without an origin, the resource uses the checkout directory name.
 // EnterRun / ExitRun nest. The outermost exit ForceFlush-es, including a failing run.
 // BeginRun is that scope for a host. The MTP adapter holds one across its class loop.
 // Process exit flushes again so a host that skips the return path still exports.
@@ -118,6 +120,19 @@ public static partial class JaribuTelemetry
     if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("OTEL_SERVICE_NAME")))
     {
       resourceBuilder = resourceBuilder.AddService(ActivitySourceName);
+    }
+
+    try
+    {
+      string? repository = Git.GetRepositoryNameAsync().GetAwaiter().GetResult();
+      if (!string.IsNullOrWhiteSpace(repository))
+      {
+        resourceBuilder.AddAttributes([new KeyValuePair<string, object>("jaribu.repository.name", repository)]);
+      }
+    }
+    catch (System.ComponentModel.Win32Exception win32Exception)
+    {
+      ReportExporter("could not resolve the Git repository", win32Exception);
     }
 
     return Sdk.CreateTracerProviderBuilder()

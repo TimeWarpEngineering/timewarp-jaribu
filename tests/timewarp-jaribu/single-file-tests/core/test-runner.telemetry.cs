@@ -222,6 +222,8 @@ namespace TestRunner_
       exitCode.ShouldBe(1);
       byte[] payload = currentTelemetryListener.TakeBody();
       payload.Length.ShouldBeGreaterThan(0);
+      Contains(payload, "jaribu.repository.name").ShouldBeTrue();
+      Contains(payload, "timewarp-jaribu").ShouldBeTrue();
       Contains(payload, "jaribu.test").ShouldBeTrue();
       Contains(payload, "jaribu.class").ShouldBeTrue();
       Contains(payload, "jaribu.hook").ShouldBeTrue();

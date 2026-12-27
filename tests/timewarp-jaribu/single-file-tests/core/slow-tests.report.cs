@@ -72,7 +72,7 @@ namespace SlowTests_
 
     public static async Task SignozFixture_Should_RankByP50AheadOfAOneOffStall()
     {
-      string request = SignozSlowTests.BuildRequestJson(1, 2, "passed");
+      string request = SignozSlowTests.BuildRequestJson(1, 2, "passed", "example-repo");
       request.ShouldContain("TimeWarp.Jaribu");
       request.ShouldContain("jaribu.test");
       request.ShouldContain("durationNano");
@@ -86,24 +86,45 @@ namespace SlowTests_
       request.ShouldContain("1000");
       QueryParts durationsQueryParts = Query(request, "A");
       durationsQueryParts.Filter.ShouldContain("jaribu.test.outcome = 'passed'");
+      durationsQueryParts.Filter.ShouldContain("resource.jaribu.repository.name = 'example-repo'");
       durationsQueryParts.Order.ShouldBe("p50");
       QueryParts failuresQueryParts = Query(request, "B");
       failuresQueryParts.Filter.ShouldContain("jaribu.test.outcome IN ('failed', 'timed_out', 'error', 'cancelled')");
       failuresQueryParts.Filter.ShouldNotContain("jaribu.test.outcome = 'passed'");
+      failuresQueryParts.Filter.ShouldContain("resource.jaribu.repository.name = 'example-repo'");
       failuresQueryParts.Order.ShouldBe("failures");
-      QueryParts openQueryParts = Query(SignozSlowTests.BuildRequestJson(1, 2, null), "A");
+      QueryParts openQueryParts = Query(SignozSlowTests.BuildRequestJson(1, 2, null, "example-repo"), "A");
       openQueryParts.Filter.ShouldNotContain("jaribu.test.outcome =");
       openQueryParts.Order.ShouldBe("p50");
 
-      string fixture = File.ReadAllText(Path.Combine(
-        FindRepoRoot(),
-        "tests",
-        "timewarp-jaribu",
-        "single-file-tests",
-        "core",
-        "fixtures",
-        "signoz-slow-tests.json"));
-      IReadOnlyList<SignozGroup> groups = SignozSlowTests.ParseResponse(fixture);
+      string fixture = ReadSignozFixture();
+      IReadOnlyList<SignozGroup> live = SignozSlowTests.ParseResponse(fixture);
+      live.Count.ShouldBe(5);
+      live[0].Method.ShouldBe("Check_Should_FindNoRefusedEdge");
+      live[0].Count.ShouldBe(24);
+      live[0].P50Milliseconds.ShouldBe(118746.7132);
+      live[0].P95Milliseconds.ShouldBe(169163.153595);
+      live[0].MaxMilliseconds.ShouldBe(193507.181);
+      live[0].CaseIndex.ShouldBeNull();
+
+      System.Text.Json.Nodes.JsonNode responseJsonNode = System.Text.Json.Nodes.JsonNode.Parse(fixture)!;
+      System.Text.Json.Nodes.JsonNode resultsJsonNode = responseJsonNode["data"]!["data"]!["results"]!;
+      resultsJsonNode[0]!["data"] = System.Text.Json.Nodes.JsonNode.Parse("""
+        [
+          ["DurationProbeAlpha", "Should_Echo", 0, 2, 500000000, 800000000, 900000000],
+          ["DurationProbeAlpha", "Should_Pass", null, 4, 1500000000, 2000000000, 3000000000],
+          ["DurationProbeAlpha", "Should_StaySlow", null, 8, 2000000000, 2100000000, 2200000000],
+          ["DurationProbeAlpha", "Should_StallOnce", null, 3, 100000000, 10000000000, 10000000000]
+        ]
+        """);
+      resultsJsonNode[1]!["data"] = System.Text.Json.Nodes.JsonNode.Parse("""[["DurationProbeAlpha","Should_Pass",null,1]]""");
+      IReadOnlyList<SignozGroup> groups = SignozSlowTests.ParseResponse(responseJsonNode.ToJsonString());
+      resultsJsonNode[1]!["columns"]![3]!["aggregationIndex"] = 1;
+      Should.Throw<InvalidOperationException>(() => SignozSlowTests.ParseResponse(responseJsonNode.ToJsonString()))
+        .Message.ShouldContain("aggregation 0");
+      resultsJsonNode[0]!["columns"]![2]!["columnType"] = "aggregation";
+      Should.Throw<InvalidOperationException>(() => SignozSlowTests.ParseResponse(responseJsonNode.ToJsonString()))
+        .Message.ShouldContain("jaribu.test.case.index");
       groups.Count.ShouldBe(4);
       groups[0].Method.ShouldBe("Should_StaySlow");
       groups[0].P50Milliseconds.ShouldBe(2000);
@@ -138,6 +159,37 @@ namespace SlowTests_
       SignozSlowTests.RequirementMessage(null, null).ShouldBe("Set SIGNOZ_URL and SIGNOZ_API_KEY.");
       await Task.CompletedTask;
     }
+
+    public static async Task SignozFixture_Should_AcceptNullRowsOnlyWithValidColumns()
+    {
+      System.Text.Json.Nodes.JsonNode responseJsonNode = System.Text.Json.Nodes.JsonNode.Parse(ReadSignozFixture())!;
+      System.Text.Json.Nodes.JsonNode resultsJsonNode = responseJsonNode["data"]!["data"]!["results"]!;
+      resultsJsonNode[1]!["data"] = null;
+      IReadOnlyList<SignozGroup> groups = SignozSlowTests.ParseResponse(responseJsonNode.ToJsonString());
+      groups.Count.ShouldBe(5);
+      groups[0].Method.ShouldBe("Check_Should_FindNoRefusedEdge");
+      foreach (SignozGroup signozGroup in groups)
+      {
+        signozGroup.FailureRate.ShouldBe(0);
+      }
+
+      resultsJsonNode[0]!["data"] = null;
+      SignozSlowTests.ParseResponse(responseJsonNode.ToJsonString()).Count.ShouldBe(0);
+      resultsJsonNode[1]!["columns"]![3]!["aggregationIndex"] = 1;
+      Should.Throw<InvalidOperationException>(() => SignozSlowTests.ParseResponse(responseJsonNode.ToJsonString()))
+        .Message.ShouldContain("aggregation 0");
+      await Task.CompletedTask;
+    }
+
+    private static string ReadSignozFixture() =>
+      File.ReadAllText(Path.Combine(
+        FindRepoRoot(),
+        "tests",
+        "timewarp-jaribu",
+        "single-file-tests",
+        "core",
+        "fixtures",
+        "signoz-slow-tests.json"));
 
     private static QueryParts Query(string json, string name)
     {
