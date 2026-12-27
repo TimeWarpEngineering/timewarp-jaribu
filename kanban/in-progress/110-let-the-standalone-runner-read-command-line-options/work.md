@@ -24,7 +24,7 @@
 ## Review
 
 - Round 1: Blocked — open M1, M2
-
+- Round 2: Done
 ## Notes
 
 - Compared the MTP option provider and framework with the runner after task 109. The adapter filters the full class name before running classes. ClassNameContains now allows standalone runs and discovery to do the same.
@@ -48,7 +48,12 @@ Standalone programs can now call `TestRunner.RunAllTests(TestRunOptions.FromArgs
 - `tests/timewarp-jaribu/single-file-tests/core/fixtures/tag-filter-probe.cs` has no JARIBU_MULTI guard. The parent test executed it as a child process and verified both environment tags and CLI overrides.
 - `ganda repo audit --fix` passed 50 checks with 0 failures and one written-paths warning for three unmatched paths.
 
-#- 2026-12-27 fix pass 2. Addressed M1 and M2 from round 1.
+### Review disposition
+
+- Rounds: 2. Roster: `general` (effort 2 in round 1, effort 1 in round 2).
+- Final counts: bug 1 fixed; suggestion 1 fixed; nit 1 wontfix; 0 open.
+- Disposition: accepted-exceptions. M3 (nit): `readme.md` and one line of the shipped skill do not state the name-filter exit rule. The skill's standalone section and `documentation/architecture.md` state it, and the run prints the unmatched filter, so it does not hold the walk.
+- Files: `review/review-framework.md`, `review/round-2/merged.md` (written by the host), `review/disposition.md`.
 
 ## Review
 
