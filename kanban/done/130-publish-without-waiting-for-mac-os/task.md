@@ -10,7 +10,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-build-release-04:** A missing macOS runner blocks publishing.
+- [x] **RR-build-release-04:** A missing macOS runner blocks publishing.
 
 ## What to do
 

@@ -118,11 +118,15 @@ Scripts in [tests/](tests/) directories use TimeWarp.Amuru for shell commands.
 Build and test pipeline (`dev workflow`):
 1. Build the solution in Release configuration
 2. CI-safe tests via [tests/timewarp-jaribu/multi-file-runners/ci-runner/run-ci-tests.cs](tests/timewarp-jaribu/multi-file-runners/ci-runner/run-ci-tests.cs), then `dotnet test` on the CI-safe MTP project
-3. Ubuntu rebuilds and packs the projects after tests pass. On master, CI publishes the package artifact once all legs pass.
+3. Ubuntu rebuilds and packs the projects after tests pass. On master, CI publishes the package artifact once Ubuntu and Windows both pass.
 
 On release, `dev workflow` downloads the packages from the successful run for the tagged commit, verifies them and pushes them to NuGet.org.
 
-The ubuntu leg runs that pipeline unfiltered. The macOS leg sets `JARIBU_FILTER_TAG=macos` and the Windows leg sets `JARIBU_FILTER_TAG=windows`, so those legs run only the tests tagged for that OS. The CI runfile fails if no tests run. With an include or exclude tag, the MTP target may run zero tests because only the extra runfile suites may match.
+Ubuntu runs the full CI suite. Windows sets `JARIBU_FILTER_TAG=windows` to run only Windows-tagged tests.
+
+The separate [macos.yml](.github/workflows/macos.yml) workflow runs daily or on demand. It sets `JARIBU_FILTER_TAG=macos` to run only macOS-tagged tests and does not block publishing.
+
+The CI runfile fails if no tests run. MTP also requires tests unless an include or exclude tag is active. A filter can match only the six suites that run exclusively in the CI runfile.
 
 Both runners compile [tests/timewarp-jaribu/multi-file-runners/ci-safe-tests.props](tests/timewarp-jaribu/multi-file-runners/ci-safe-tests.props). Only `ci-runner/Directory.Build.props` adds the six child-process suites. Registered meta-tests pass. Intentional failures stay inside nested fixtures, or in `tests/timewarp-jaribu-mtp-validation/`. `dev test` runs the same two targets as CI. `dev test <file1> <file2> ...` (the shared TimeWarp.Nuru.DevCli command) runs only those runfiles, each alone and in order, with a PASS/FAIL line each, and exits 1 when any fails. It takes `--filter-tag` and `--exclude-tag`; `--filter`, `--filter-class` and `--filter-method` refuse the run. The runner is [tools/dev-cli/endpoints/ci-dev-test-runner.cs](tools/dev-cli/endpoints/ci-dev-test-runner.cs). The validation project is executed by the out-of-process harness in that suite, which compares reported node states to an expected table.
 

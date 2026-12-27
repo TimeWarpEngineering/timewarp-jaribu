@@ -1,4 +1,5 @@
 ## Session
+- 2026-12-27, implement-fix-3 resolved the PR conflicts with master at 380e4d0 in agent.md, readme.md and the CiTestSuite Design comments. The separate macOS schedule and the filtered MTP exception both apply.
 
 - 2026-12-27, implement-fix-2 addressed round 1 findings M1 and M2.
 
@@ -57,3 +58,12 @@ The CI runfile now owns the six child-process suites measured in RR-runner-tests
 - Round 1 (effort 1, `general`): M1 bug open (the MTP target selects zero tests under `JARIBU_FILTER_TAG=macos` or `windows` and exits 8, so both CI legs fail) and M2 suggestion open (documentation and Design text still say both runners compile one set). Fix pass M1 handles nonblank passed or inherited tag filters, with explicit values taking precedence. M2 corrects the runner documentation and source comments. Findings are under `review/round-1/`.
 - Round 2 (effort 1, `general`, fix delta at e8c6c14): M1 fixed, M2 fixed, no new findings. One targeted command checked M1 through `dotnet test`, the path `CiTestSuite` uses, because the fix pass ran only the host directly. With `JARIBU_FILTER_TAG=windows`, the coverage arguments and `--ignore-exit-code 8`, it ran zero tests and exited 0 on Linux. Findings are under `review/round-2/`.
 - Final counts: bug 1 fixed, suggestion 1 fixed, 0 open, 0 wontfix. Disposition: `clean`.
+
+### Conflict resolution validation
+
+- Smoke with `dotnet run --file tools/dev-cli/dev.cs -- self-install` and `./bin/dev build`. Both passed.
+- Ran `./bin/dev test tests/timewarp-jaribu/single-file-tests/core/test-runner.tag-filter.cs tests/timewarp-jaribu/single-file-tests/mtp/mtp-tag-filter.cs` in order.
+  - `test-runner.tag-filter.cs` passed 14/14.
+  - `mtp-tag-filter.cs` passed 1/1.
+- Expect Ubuntu to run unfiltered, Windows to select Windows tests and the independent daily or manual macOS workflow to select macOS tests. The runfile requires a match even when filtered MTP has none.
+- `ganda repo audit --fix` passed 50 checks with zero failures and one written-paths warning for three unmatched paths.
