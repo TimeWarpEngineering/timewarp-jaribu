@@ -1,0 +1,32 @@
+## Session
+
+- Implementation on 2026-12-27 in the task 130 claim.
+
+## Goal (implementer restatement)
+
+- Publish without waiting for macOS.
+- Packages are published without waiting for macOS, and its result is reported separately.
+- RR-build-release-04 — A missing macOS runner blocks publishing.
+- Run the macOS leg after publishing or on a schedule, with its own result.
+- The ubuntu and Windows legs still block publishing.
+- Check that each place still looks as described before changing it. The review read snapshot b64f65aa9.
+- Change only what this card names. Stop before a release.
+
+## Notes
+
+The current test matrix still included macOS and packages-prune still needed the whole matrix. Release promotion also looks up successful workflow.yml runs by commit. A separate workflow keeps a queued or failed macOS run out of both decisions.
+
+The initial write of this goal failed because the shell glob included the new filename. I saved it with the explicit path after the workflow edits and build.
+
+## Results
+
+Ubuntu and Windows must both pass before CI publishes the package artifact. The macOS tests run daily at 06:17 UTC in macos.yml and report their own result and coverage. Release promotion still selects successful workflow.yml runs.
+
+### How to validate
+
+- `./bin/dev build` passed.
+- No production types or test files changed. No standalone test applies.
+- Python with PyYAML passed checks for both workflows, including the two required runners, unchanged publishing and release jobs, and scheduled macOS filtering and coverage.
+- Smoke — Inspect the next qualifying master push and the next scheduled macOS run in GitHub Actions.
+- Expect — Both Ubuntu and Windows must succeed before packages-prune runs. The independent macOS run tests the macos tag and uploads coverage on success without packing or publishing.
+- `ganda repo audit --fix` passed 50 checks with zero failures. The written-paths advisory covers three existing .editorconfig patterns at lines 11, 14 and 19.

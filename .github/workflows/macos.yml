@@ -1,0 +1,50 @@
+name: macOS tests
+
+# Release promotion requires a successful workflow.yml run. Keep macOS independent.
+on:
+  schedule:
+    - cron: '17 6 * * *'
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: pwsh
+
+jobs:
+  test:
+    name: test (macos-latest)
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '11.0.x'
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v6
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-${{ hashFiles('Directory.Packages.props', '**/*.csproj', '**/*.props') }}
+          restore-keys: ${{ runner.os }}-nuget-
+
+      - name: Install dotnet-coverage
+        run: dotnet tool install --global dotnet-coverage --version 18.12.0
+
+      - name: Run CI pipeline
+        env:
+          JARIBU_FILTER_TAG: macos
+        run: dotnet run tools/dev-cli/dev.cs -- workflow
+
+      - name: coverage
+        if: success()
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-macos-latest
+          path: artifacts/coverage
+          if-no-files-found: warn
