@@ -4,6 +4,7 @@
 - Fix pass 2 covers round 1 findings M1, M2 and M3 in the runner documentation.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T04:14:06Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 69bf3bb6-f32a-4b7f-b6ea-9ee3df474f7f, max-turns 80, artifacts verdict.json — 2026-12-27T04:15:48Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T04:17:21Z
 
 ## Goal (implementer restatement)
 
