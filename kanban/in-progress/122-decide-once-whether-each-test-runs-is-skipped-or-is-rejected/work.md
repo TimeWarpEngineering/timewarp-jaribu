@@ -20,7 +20,7 @@
 ## Review
 
 - Round 1: Blocked — open M1, M2
-
+- Round 2: Done
 ## Notes
 
 Tasks 109 and 121 are in done. The current selection loop moved up in test-filter.cs after tag misses were removed. The runner still repeats selection and reporting in class-run, method-run, discovery and test-case-identity.
@@ -59,3 +59,5 @@ Expect — Both methods have two inputs. Cancelling SetupOnce reports exactly th
 ### Review
 
 - Round 1, effort 3, roster `general`: no bugs, two open suggestions (M1 multi-row SetupOnce cancellation has no test, M2 the recorded test run leaves out the setup-once and input-identity files). The fix pass addressed M1 and M2 as recorded above. The framework is `review/review-framework.md` and the round is under `review/round-1/`.
+- Round 2, effort 1, roster `general`, fix delta only: M1 and M2 are fixed and there are no new findings. The round is under `review/round-2/`.
+- Final counts: 0 bugs, 2 suggestions fixed, 0 nits, 0 open, 0 wontfix. Disposition: `clean`.
