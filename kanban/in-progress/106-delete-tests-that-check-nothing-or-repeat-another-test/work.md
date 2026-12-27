@@ -2,6 +2,8 @@
 
 - Implementation under ganda task work 106, 2026-12-27.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T04:03:58Z
+- Review oracle, round 1: general reviewer (Claude Code, model claude-opus-5-6), 2026-12-27.
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session dbc6da80-63b7-4cf1-9404-ab1ef06ac311, max-turns 120, artifacts verdict.json — 2026-12-27T04:05:48Z
 
 ## Goal (implementer restatement)
 
@@ -19,6 +21,10 @@ Delete tests that check nothing or repeat another test.
 - Merge the `FormatTestName` copies.
 - In `output/terminal-sink.tabular-output.cs` assert only the full color code.
 - Check that each place still looks as described before changing it. Change only what this card names. Stop before a release.
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
@@ -44,3 +50,12 @@ Removed six print-only tests and made the multi-class filter test verify that th
 - `tests/timewarp-jaribu/single-file-tests/output/terminal-sink.tabular-output.cs` passed.
 - `tests/timewarp-jaribu/single-file-tests/output/test-runner.reporting-cleanup.cs` passed.
 - `ganda repo audit --fix` passed with 50 checks passed and zero failures. The existing `written-paths` advisory covers three unmatched patterns in `.editorconfig` at lines 11, 14 and 19.
+
+### Review disposition
+
+- Round 1, effort 2, roster `general`. Reviewed `c050dd4..aaf0a5b`.
+- Counts: bug 0, suggestion 0, nit 1 (0 open, 0 fixed, 1 wontfix).
+- Disposition: `accepted-exceptions`.
+- M1 (nit, wontfix, decided by the reviewer): the Purpose of `core/test-runner.runner-guards.cs` still says "discovery of open generics", but the merged test also covers `void` and `ValueTask` methods. The line is incomplete, not wrong, and no behavior depends on it. Widen it on the next edit to that file.
+- The goal restatement matches the task. No misread.
+- Review files: `review/review-framework.md` and `review/round-1/`.
