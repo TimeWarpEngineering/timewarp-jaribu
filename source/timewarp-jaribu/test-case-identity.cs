@@ -16,8 +16,6 @@ namespace TimeWarp.Jaribu;
 // [Input(null)] is one null argument. [Skip] and a tag miss stay one method-level
 // node. EnumerateReportedCases is that list for discovery, those short-circuits,
 // and bad once-hook fan-out. ExpandInputs is only the rows that execute.
-// DiscoverTestCases reads JARIBU_FILTER_TAG and JARIBU_EXCLUDE_TAG when the
-// matching arguments are null and the run depth is 0. Inside a run, null stays off.
 // A method whose Jaribu attribute constructor throws is one method-level case.
 // The run reports that case as Error, including when the class tag misses.
 #endregion
@@ -114,14 +112,6 @@ public static class TestCaseIdentity
     return cases;
   }
 
-  public static IReadOnlyList<ReportedTestCase> EnumerateReportedCases(
-    [global::TimeWarp.Jaribu.TypeStemIdentifier("Shipped name")] Type testClass,
-    [global::TimeWarp.Jaribu.TypeStemIdentifier("Shipped name")] MethodInfo method,
-    string? filterTag)
-  {
-    return EnumerateReportedCases(testClass, method, TestFilter.IncludeOnly(filterTag));
-  }
-
   internal static IReadOnlyList<ReportedTestCase> EnumerateReportedCases(
     Type type,
     MethodInfo methodInfo,
@@ -142,31 +132,6 @@ public static class TestCaseIdentity
     }
 
     return ExpandInputs(type, methodInfo);
-  }
-
-  public static IEnumerable<ReportedTestCase> DiscoverTestCases(
-    [global::TimeWarp.Jaribu.TypeStemIdentifier("Shipped name")] Type testClass,
-    string? filterTag = null,
-    string? methodNameContains = null,
-    Func<MethodInfo, bool>? methodPredicate = null,
-    Func<ReportedTestCase, bool>? casePredicate = null,
-    IEnumerable<string>? filterTags = null,
-    string? excludeTag = null,
-    IEnumerable<string>? excludeTags = null)
-  {
-    ArgumentNullException.ThrowIfNull(testClass);
-    TagSelection tagSelection = TestFilter.Resolve(
-      filterTag,
-      filterTags,
-      excludeTag,
-      excludeTags,
-      TestRunner.ActiveRunDepth);
-    return TestFilter.SelectReportedCases(
-      testClass,
-      tagSelection,
-      methodNameContains,
-      methodPredicate,
-      casePredicate);
   }
 
   internal static ReportedTestCase MethodCase(Type type, MethodInfo methodInfo)

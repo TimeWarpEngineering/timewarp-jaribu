@@ -34,19 +34,6 @@ namespace TestRunner_
       await Task.CompletedTask;
     }
 
-    [Proves(typeof(TestHelpers), nameof(TestHelpers.TestPassed))]
-    public static async Task StatusLines_Should_NameTheOutcome()
-    {
-      using TestTerminal testTerminal = new();
-      TestHelpers.TestPassed(testTerminal);
-      TestHelpers.TestFailed(testTerminal, "boom");
-
-      string text = testTerminal.Output;
-      text.ShouldContain("PASSED");
-      text.ShouldContain("FAILED: boom");
-      await Task.CompletedTask;
-    }
-
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task NullSink_Should_DiscardEventsAndKeepStats()
     {

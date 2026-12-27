@@ -24,18 +24,6 @@ public static partial class TestHelpers
     return string.Concat(SpacePascalCase(name[..split]), name[split..]);
   }
 
-  public static void TestPassed(ITerminal terminal)
-  {
-    ArgumentNullException.ThrowIfNull(terminal);
-    terminal.WriteLine("  ✓ PASSED");
-  }
-
-  public static void TestFailed(ITerminal terminal, string reason)
-  {
-    ArgumentNullException.ThrowIfNull(terminal);
-    terminal.WriteLine($"  ✗ FAILED: {reason}");
-  }
-
   private static string SpacePascalCase(string name) =>
     PascalCaseRegex().Replace(name, " $1").Trim();
 

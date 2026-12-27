@@ -10,7 +10,6 @@ namespace TimeWarp.Jaribu;
 // grand total all write there. A caller-owned terminal is not disposed.
 // A coverage request relaunches before that terminal and before the session.
 // The parent returns the child's exit code and does not run tests.
-// The 1.0.0-beta.15 RunAllTests signature (no coverage argument) forwards here.
 // EnterRun wraps every class so the exporter flushes once when the run returns,
 // including when a class fails.
 // A resolved tag filter that executes no test exits 1 after the grand total.
@@ -64,22 +63,6 @@ public static partial class TestRunner
         disposable.Dispose();
       }
     }
-  }
-
-  public static Task<int> RunAllTests(
-    string? filterTag,
-    bool strictSignatures,
-    bool allowEmpty,
-    ITerminal? terminal,
-    CancellationToken cancellationToken)
-  {
-    return RunAllTests(
-      filterTag,
-      strictSignatures,
-      allowEmpty,
-      terminal,
-      coverage: null,
-      cancellationToken: cancellationToken);
   }
 
   public static async Task<int> RunAllTests(

@@ -6,7 +6,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-runner-10:** Delete members with no caller, including the beta.15 `RunAllTests`.
+- [x] **RR-runner-10:** Delete members with no caller, including the beta.15 `RunAllTests`.
 
 ## What to do
 

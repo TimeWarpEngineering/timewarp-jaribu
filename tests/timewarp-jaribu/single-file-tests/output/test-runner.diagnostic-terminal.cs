@@ -61,19 +61,6 @@ namespace TestRunner_
       });
     }
 
-    [Proves(typeof(TestHelpers), nameof(TestHelpers.TestFailed))]
-    public static async Task StatusHelpers_Should_WriteToSuppliedTerminal()
-    {
-      using TestTerminal testTerminal = new();
-
-      TestHelpers.TestPassed(testTerminal);
-      TestHelpers.TestFailed(testTerminal, "because");
-
-      testTerminal.Output.ShouldContain("PASSED");
-      testTerminal.Output.ShouldContain("FAILED: because");
-      await Task.CompletedTask;
-    }
-
     [Proves(typeof(TestRunner), nameof(TestRunner.RunAllTests))]
     public static async Task OutermostDisposeFailure_Should_WriteToSuppliedTerminal()
     {
