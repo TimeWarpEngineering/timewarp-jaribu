@@ -10,6 +10,7 @@
 ## Session
 
 - Implemented in the task 096 claim on branch `task/096-use-the-released-net-11-sdk-in-ci`.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T00:11:52Z
 
 ## Notes
 
