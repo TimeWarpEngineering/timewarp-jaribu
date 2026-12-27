@@ -9,6 +9,9 @@
 // or an empty run (unknown option, no match) exits 1.
 #endregion
 
+Environment.SetEnvironmentVariable("OTEL_EXPORTER_OTLP_ENDPOINT", null);
+Environment.SetEnvironmentVariable("JARIBU_DURATIONS", "0");
+
 int metricIndex = Array.FindIndex(args, argument => string.Equals(argument, "--metric", StringComparison.Ordinal));
 if (metricIndex >= 0)
 {

@@ -278,6 +278,7 @@ internal static class BenchmarkMeasure
       .WithNoValidation()
       .WithTimeout(limit)
       .WithEnvironmentVariable("DOTNET_NOLOGO", "1")
+      .WithEnvironmentVariable("OTEL_EXPORTER_OTLP_ENDPOINT", string.Empty)
       .WithEnvironmentVariable("DOTNET_CLI_TELEMETRY_OPTOUT", "1");
     if (token is not null)
     {

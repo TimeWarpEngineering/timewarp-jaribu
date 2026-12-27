@@ -69,12 +69,12 @@ internal static class MetricSample
 
   private static Work? Resolve(string name) => name switch
   {
-    "startup" => new Work(static bench => bench.Startup(), cases: 1, iterations: 300, timedWarmup: true),
-    "volume-1k" => new Work(static bench => bench.Volume1K(), cases: 1_000, iterations: 2, timedWarmup: false),
-    "volume-10k" => new Work(static bench => bench.Volume10K(), cases: 10_000, iterations: 1, timedWarmup: false),
-    "parameterized" => new Work(static bench => bench.Parameterized(), cases: 5_000, iterations: 2, timedWarmup: false),
-    "async-1k" => new Work(static bench => bench.Async1K(), cases: 1_000, iterations: 2, timedWarmup: false),
-    "fixtures" => new Work(static bench => bench.Fixtures(), cases: 1_000, iterations: 100, timedWarmup: true),
+    "startup" => new Work(static jaribuRunnerBench => jaribuRunnerBench.Startup(), cases: 1, iterations: 300, timedWarmup: true),
+    "volume-1k" => new Work(static jaribuRunnerBench => jaribuRunnerBench.Volume1K(), cases: 1_000, iterations: 2, timedWarmup: false),
+    "volume-10k" => new Work(static jaribuRunnerBench => jaribuRunnerBench.Volume10K(), cases: 10_000, iterations: 1, timedWarmup: false),
+    "parameterized" => new Work(static jaribuRunnerBench => jaribuRunnerBench.Parameterized(), cases: 5_000, iterations: 2, timedWarmup: false),
+    "async-1k" => new Work(static jaribuRunnerBench => jaribuRunnerBench.Async1K(), cases: 1_000, iterations: 2, timedWarmup: false),
+    "fixtures" => new Work(static jaribuRunnerBench => jaribuRunnerBench.Fixtures(), cases: 1_000, iterations: 100, timedWarmup: true),
     _ => null
   };
 
