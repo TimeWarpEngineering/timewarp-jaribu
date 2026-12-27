@@ -27,7 +27,7 @@
 ## Review
 
 - Round 1: Done
-
+- Round 2: Done
 ## Notes
 
 - Verify requested integration of origin/master. At e8b77e8 the runner needs both test-runner.helpers.cs and mtp-validation-launcher.cs. The session test now sets JARIBU_VALIDATION_SESSION_LOG through the shared launcher. All other validation children clear it to keep discovery stable. Retained the newer task record with the completed duration fix.
@@ -83,4 +83,8 @@ Integrated origin/master at 0fa12fb, including 6d31dc9. The shared launcher stil
 - M1 (nit, wontfix): the first launcher call in a process now runs the shared build before its child, so the harness's five-minute method timeout can end before the build and child deadlines (four minutes each). Accepted because the first harness method took 41 seconds including the build in the recorded run, and only the timeout message is lost.
 - The goal restatement matches the task. No misread.
 - Not covered by the record: the full `./bin/dev test --filter-tag Jaribu` run predates the origin/master merge. After the merge only the three MTP files and the build were rerun. CI covers the rest.
-- Records: `review/review-framework.md`, `review/round-1/merged.md` (host-written), `review/disposition.md`.
+- Round 2, effort 1, roster `general`, reviewed the CI conflict fix (851882fce to 2a1c47fda). Disposition: `accepted-exceptions`.
+- Final counts: 0 bugs, 0 suggestions, 1 nit (0 open, 0 fixed, 1 wontfix). No new findings. M1 is unchanged and stays wontfix.
+- The merge resolution keeps both sides: task 113's exact comparison with no ignored node, and this task's shared launcher and cleared tag variables.
+- Not covered by the record: `mtp-tag-filter.cs`, `test-runner.durations.cs` and the full filtered suite were not rerun after the second merge. CI on PR #107 covers them. It was still queued at review time.
+- Records: `review/review-framework.md`, `review/round-1/merged.md` and `review/round-2/merged.md` (host-written), `review/disposition.md`.
