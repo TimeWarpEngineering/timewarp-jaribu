@@ -19,6 +19,7 @@ Isolate the coverage tests' temp folder, and delete duplicates near them.
 - Verify fix pass on 2026-12-27 resolved the durations test conflict with origin/master (b1f0c6d39). Kept task 099’s runtime skip assertions using DurationRow and retained the disposable workspace.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T02:11:51Z
 - Conflict: verify found origin/master (b1f0c6d39) conflicting in tests/timewarp-jaribu/single-file-tests/core/test-runner.durations.cs; implement merges that commit and resolves (try 1 of 2) — 2026-12-27T02:09:28Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 508617ce-5e60-4acc-a0aa-3a837413f735, max-turns 80, artifacts verdict.json — 2026-12-27T02:16:32Z
 
 ## Results
 
@@ -35,3 +36,7 @@ Each coverage manifest probe now puts its fake dotnet in its own disposable work
 - `test-runner.runfile-coverage.manifest.cs` ran through the coverage entry point. No standalone guard.
 - `ganda repo audit --fix` passed on both the initial and resolved trees with 50 checks, zero blocking failures and one advisory for three unmatched paths in the existing configuration.
 - After conflict resolution, `./bin/dev test tests/timewarp-jaribu/single-file-tests/core/test-runner.durations.cs` passed 5/5. Expect six multi-file records, including a runtime skip with a null duration.
+
+## Review
+
+- Round 1: Blocked — open M1, M2
