@@ -22,7 +22,7 @@
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5
-
+- Round 2: Done
 ## Notes
 
 - The class and method paths still produced Skipped nodes. Both now apply the same tag checks before expanding input rows. Counts refer to methods after name and method predicates, before row and case selection.
@@ -68,6 +68,9 @@ Discovery and execution now omit methods removed by tag filters. Runs report one
 ### Review
 
 - Round 1 reviewed commit `a0ff6dc` on the `general` axis at effort 2. The goal restatement matches the task, so no misread was recorded.
-- Open after round 1: 2 bugs (M1, M2), 2 suggestions (M3, M4) and 1 nit (M5). There is no disposition yet. A fix pass is needed.
+- Open after round 1: 2 bugs (M1, M2), 2 suggestions (M3, M4) and 1 nit (M5).
 - The findings are in `review/round-1/`.
 - Fix pass 2 addressed M1 and M2 in class telemetry and standalone diagnostics. M3 updated the skill and reference docs. M4 added exact MTP output checks and fixed delivery. M5 removed stale skip terminology and assertions.
+- Round 2 reviewed the fix delta at commit `2f4f428` on the `general` axis at effort 2. M1 through M5 are fixed and there are no new findings.
+- Disposition: `clean` after 2 rounds. Final counts: 0 open, 5 fixed (2 bugs, 2 suggestions, 1 nit), 0 wontfix. The round 2 record is in `review/round-2/`.
+- Behaviour to know: a standalone `RunAllTests` whose exclude tags remove every test now exits 1, even with no include tag or name filter. It exited 0 before. This follows the existing rule that a tag filter that executes no test fails. No test covers the case without a name filter.
