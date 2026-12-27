@@ -11,6 +11,11 @@
 
 - Implemented in the task 096 claim on branch `task/096-use-the-released-net-11-sdk-in-ci`.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T00:11:52Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 4b1b8fae-5491-446a-b307-7d1f6748ceb4, max-turns 80, artifacts verdict.json — 2026-12-27T00:13:38Z
+
+## Review
+
+- Round 1: Blocked — open M1, M2
 
 ## Notes
 
@@ -19,6 +24,10 @@ All three locations still specified preview quality alongside `dotnet-version: '
 ## Results
 
 Removed the preview quality override from both CI/CD SDK setup steps and the benchmark workflow. All three keep the 11.0.x selector so setup-dotnet can install a released .NET 11 SDK.
+
+### Review
+
+- Round 1 (effort 1, general): the three deletions are correct. Fix pass requested for M1 (suggestion, stale preview SDK text) and M2 (nit, incomplete Results). Final disposition pending.
 
 ### How to validate
 
