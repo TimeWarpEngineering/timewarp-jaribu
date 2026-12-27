@@ -13,6 +13,7 @@
 
 - Implementer in the claimed task 114 worktree. The relaunch guard remains internal and the file-based commands omit configuration. The transitive directives property is already absent from ci-test-suite.cs.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T06:15:06Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 8beb1b3b-b5c5-41c7-9f24-78f7c7d892b4, max-turns 80, artifacts verdict.json — 2026-12-27T06:17:58Z
 
 ## Results
 
@@ -25,3 +26,7 @@ Custom runners can call `RunfileCoverage.TryRelaunchAsync()` before setup and re
 - `./bin/dev test tests/timewarp-jaribu/single-file-tests/core/test-runner.runfile-coverage.cs` passed all 17 tests.
 - `tests/timewarp-jaribu/single-file-tests/core/fixtures/runfile-coverage-probe.cs` has no `#if !JARIBU_MULTI` guard. The suite executed this child fixture directly in both modes.
 - `ganda repo audit --fix` passed after condensing the README example to meet the line cap. 50 passed, 0 failed, one written-paths warning for three existing .editorconfig patterns.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3
