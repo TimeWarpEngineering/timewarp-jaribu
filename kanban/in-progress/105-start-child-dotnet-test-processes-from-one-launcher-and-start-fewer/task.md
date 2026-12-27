@@ -10,8 +10,8 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-testing-platform-02:** `dev test --filter-tag Jaribu` breaks the MTP tests it selects.
-- [ ] **RR-testing-platform-09:** 30 `dotnet test` child processes per leg, many checking the same thing.
+- [x] **RR-testing-platform-02:** `dev test --filter-tag Jaribu` breaks the MTP tests it selects.
+- [x] **RR-testing-platform-09:** 30 `dotnet test` child processes per leg, many checking the same thing.
 
 ## What to do
 
