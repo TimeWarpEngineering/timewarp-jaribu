@@ -8,7 +8,7 @@
 #region Design
 // Fixtures stay unregistered. The matrix calls DiscoverTestCases and RunTestsAsync
 // with the same arguments, including a blank tag and a trimmed tag.
-// A class tag miss must be Skipped nodes, not an empty run, and must not run hooks.
+// A class tag miss leaves no nodes and runs no hooks.
 // JARIBU_FILTER_TAG is saved and restored. Inside this run a null filter does not read it.
 // A whitespace JARIBU_FILTER_TAG at depth 0 is covered by mtp-node-identity.cs.
 
@@ -47,7 +47,7 @@ public class FilterParity_Given_
   }
 
   [Proves(typeof(TestRunner), nameof(TestRunner.DiscoverTestCases))]
-  public static async Task ClassTagMiss_Should_SkipEveryMethodWithoutHooks()
+  public static async Task ClassTagMiss_Should_OmitEveryMethodWithoutHooks()
   {
     ClassFilterParityFixture.Reset();
     FilterParitySink filterParitySink = new();
@@ -55,13 +55,10 @@ public class FilterParity_Given_
 
     testRunStats.Success.ShouldBeTrue();
     testRunStats.PassedCount.ShouldBe(0);
-    testRunStats.SkippedCount.ShouldBe(4);
+    testRunStats.FilteredCount.ShouldBe(4);
     ClassFilterParityFixture.BodyRuns.ShouldBe(0);
     ClassFilterParityFixture.SetupOnceRuns.ShouldBe(0);
-    filterParitySink.Results.ShouldAllBe(testNodeInfo => testNodeInfo.State == TestNodeState.Skipped);
-    filterParitySink.Results.ShouldAllBe(testNodeInfo => testNodeInfo.Message == "No matching tag 'missing'");
-    filterParitySink.Results.ShouldContain(testNodeInfo => testNodeInfo.DisplayName == nameof(ClassFilterParityFixture.Rows));
-    filterParitySink.Results.ShouldNotContain(testNodeInfo => testNodeInfo.Uid.Contains("[0]", StringComparison.Ordinal));
+    filterParitySink.Results.ShouldBeEmpty();
 
     List<string> discovered =
     [
@@ -71,18 +68,16 @@ public class FilterParity_Given_
   }
 
   [Proves(typeof(TestRunner), nameof(TestRunner.DiscoverTestCases))]
-  public static async Task MethodTagMiss_Should_SkipThatMethodAndRunTheRest()
+  public static async Task MethodTagMiss_Should_OmitThatMethodAndRunTheRest()
   {
     MethodFilterParityFixture.Reset();
     FilterParitySink filterParitySink = new();
     TestRunStats testRunStats = await TestRunner.RunTestsAsync<MethodFilterParityFixture>(filterParitySink, new TestRunOptions { IncludeTags = ["Keep"] });
 
     testRunStats.PassedCount.ShouldBe(4);
-    testRunStats.SkippedCount.ShouldBe(1);
+    testRunStats.SkippedCount.ShouldBe(0);
     MethodFilterParityFixture.BodyRuns.ShouldBe(4);
-    TestNodeInfo testNodeInfo = filterParitySink.Results.Single(testNodeInfo => testNodeInfo.State == TestNodeState.Skipped);
-    testNodeInfo.DisplayName.ShouldBe(nameof(MethodFilterParityFixture.Drop));
-    testNodeInfo.Message.ShouldBe("No matching tag 'Keep'");
+    filterParitySink.Results.ShouldNotContain(testNodeInfo => testNodeInfo.DisplayName == nameof(MethodFilterParityFixture.Drop));
 
     List<string> discovered =
     [
@@ -118,9 +113,8 @@ public class FilterParity_Given_
         explicitTagFilterParitySink,
         new TestRunOptions { IncludeTags = ["Keep"] });
       explicitStatsTestRunStats.PassedCount.ShouldBe(4);
-      explicitStatsTestRunStats.SkippedCount.ShouldBe(1);
-      explicitTagFilterParitySink.Results.Single(testNodeInfo => testNodeInfo.State == TestNodeState.Skipped)
-        .DisplayName.ShouldBe(nameof(MethodFilterParityFixture.Drop));
+      explicitStatsTestRunStats.SkippedCount.ShouldBe(0);
+      explicitTagFilterParitySink.Results.Count.ShouldBe(4);
       List<string> explicitDiscovered =
       [
         .. TestRunner.DiscoverTestCases(typeof(MethodFilterParityFixture), new TestRunOptions { IncludeTags = ["Keep"] })
@@ -135,7 +129,7 @@ public class FilterParity_Given_
   }
 
   [Proves(typeof(TestRunner), nameof(TestRunner.DiscoverTestCases))]
-  public static async Task InheritedClassTag_Should_SkipWhenTheBaseTagMisses()
+  public static async Task InheritedClassTag_Should_OmitWhenTheBaseTagMisses()
   {
     FilterParitySink matchedFilterParitySink = new();
     TestRunStats matchedStatsTestRunStats = await TestRunner.RunTestsAsync<DerivedFilterParityFixture>(matchedFilterParitySink, new TestRunOptions { IncludeTags = ["Suite"] });
@@ -145,8 +139,8 @@ public class FilterParity_Given_
     FilterParitySink missedFilterParitySink = new();
     TestRunStats missedStatsTestRunStats = await TestRunner.RunTestsAsync<DerivedFilterParityFixture>(missedFilterParitySink, new TestRunOptions { IncludeTags = ["missing"] });
     missedStatsTestRunStats.PassedCount.ShouldBe(0);
-    missedStatsTestRunStats.SkippedCount.ShouldBe(1);
-    missedFilterParitySink.Results.Single().Message.ShouldBe("No matching tag 'missing'");
+    missedStatsTestRunStats.SkippedCount.ShouldBe(0);
+    missedFilterParitySink.Results.ShouldBeEmpty();
 
     List<string> discovered =
     [

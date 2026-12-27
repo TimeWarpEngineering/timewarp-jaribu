@@ -35,6 +35,10 @@ public static partial class JaribuTelemetry
 
   public const string CaseArgumentsAttribute = "jaribu.test.case.arguments";
 
+  public const string FilteredCountAttribute = "jaribu.test.filtered_count";
+
+  public const string SkippedCountAttribute = "jaribu.test.skipped_count";
+
   public const string OutcomeAttribute = "jaribu.test.outcome";
 
   public const string SourceFileAttribute = "code.filepath";
@@ -165,7 +169,7 @@ public static partial class JaribuTelemetry
     }
   }
 
-  internal static void CompleteClass(Activity? activity, IReadOnlyList<TestNodeInfo> results)
+  internal static void CompleteClass(Activity? activity, IReadOnlyList<TestNodeInfo> results, int filteredCount)
   {
     if (activity is null)
     {
@@ -174,7 +178,7 @@ public static partial class JaribuTelemetry
 
     bool failed = false;
     bool passed = false;
-    bool skipped = false;
+    int skippedCount = 0;
     foreach (TestNodeInfo testNodeInfo in results)
     {
       switch (testNodeInfo.State)
@@ -183,7 +187,7 @@ public static partial class JaribuTelemetry
           passed = true;
           break;
         case TestNodeState.Skipped:
-          skipped = true;
+          skippedCount++;
           break;
         case TestNodeState.Failed:
         case TestNodeState.Timeout:
@@ -194,11 +198,13 @@ public static partial class JaribuTelemetry
       }
     }
 
+    activity.SetTag(FilteredCountAttribute, filteredCount);
+    activity.SetTag(SkippedCountAttribute, skippedCount);
     TestNodeState testNodeState = failed
       ? TestNodeState.Failed
       : passed
         ? TestNodeState.Passed
-        : skipped
+        : skippedCount > 0 || (results.Count == 0 && filteredCount > 0)
           ? TestNodeState.Skipped
           : TestNodeState.Passed;
     Complete(activity, testNodeState, exception: null);

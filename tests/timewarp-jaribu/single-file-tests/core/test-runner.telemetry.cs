@@ -35,6 +35,29 @@ namespace TestRunner_
     [ModuleInitializer]
     internal static void Register() => RegisterTests<Telemetry_Given_>();
 
+    [TestTag("omit")]
+    private sealed class FilteredSpanFixture
+    {
+      public static Task First() => Task.CompletedTask;
+      public static Task Second() => Task.CompletedTask;
+    }
+
+    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
+    public static async Task FilteredMethods_Should_OnlyContributeToClassCount()
+    {
+      using TelemetryCapture telemetryCapture = new();
+      await TestRunner.RunTestsAsync<FilteredSpanFixture>(
+        NullSink.Instance, new TestRunOptions { ExcludeTags = ["omit"] });
+
+      string className = typeof(FilteredSpanFixture).FullName!;
+      telemetryCapture.TestsFor(className).ShouldBeEmpty();
+      CapturedSpan classCapturedSpan = telemetryCapture.ForClass(className).Single();
+      classCapturedSpan.Tags[JaribuTelemetry.FilteredCountAttribute].ShouldBe("2");
+      classCapturedSpan.Tags[JaribuTelemetry.SkippedCountAttribute].ShouldBe("0");
+      classCapturedSpan.Tags[JaribuTelemetry.OutcomeAttribute].ShouldBe(JaribuTelemetry.OutcomeSkipped);
+      classCapturedSpan.activityStatusCode.ShouldBe(ActivityStatusCode.Unset);
+    }
+
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task Cases_Should_EmitClassMethodAndHookSpans()
     {
@@ -47,6 +70,7 @@ namespace TestRunner_
       classSpanCapturedSpan.Tags[JaribuTelemetry.ClassAttribute].ShouldBe(className);
       classSpanCapturedSpan.Tags[JaribuTelemetry.OutcomeAttribute].ShouldBe(JaribuTelemetry.OutcomeFailed);
       classSpanCapturedSpan.activityStatusCode.ShouldBe(ActivityStatusCode.Error);
+      classSpanCapturedSpan.Tags[JaribuTelemetry.SkippedCountAttribute].ShouldBe("1");
 
       List<CapturedSpan> tests = telemetryCapture.TestsFor(className);
       tests.Count.ShouldBe(6);

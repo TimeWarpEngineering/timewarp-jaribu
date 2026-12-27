@@ -17,6 +17,8 @@ The span name is the prefix, a space, and the identity. A class identity is the 
 | Attribute | Value |
 |-----------|--------|
 | `jaribu.test.class` | CLR full name of the test class |
+| `jaribu.test.filtered_count` | Class spans only. Number of methods removed by tags before expanding input rows. If tags remove every method, the class outcome is `skipped` and its status stays unset |
+| `jaribu.test.skipped_count` | Class spans only. Number of reported Skipped cases. Filtered methods do not contribute |
 | `jaribu.test.method` | Method name. Test spans only |
 | `jaribu.test.case.index` | `[Input]` row index. Parameterized cases only |
 | `jaribu.test.case.arguments` | Formatted arguments, capped at 256 characters. Present when the case has arguments |

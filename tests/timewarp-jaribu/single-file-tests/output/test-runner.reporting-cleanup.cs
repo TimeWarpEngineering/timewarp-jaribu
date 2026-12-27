@@ -88,7 +88,7 @@ namespace TestRunner_
     }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
-    public static async Task FilteredContext_Should_RunUntaggedAndSkipTagged()
+    public static async Task FilteredContext_Should_RunUntaggedAndOmitTagged()
     {
       ReportingFilterFixture.Reset();
       ReportingCollectingSink reportingCollectingSink = new();
@@ -96,13 +96,11 @@ namespace TestRunner_
 
       testRunStats.Success.ShouldBeTrue();
       testRunStats.PassedCount.ShouldBe(1);
-      testRunStats.SkippedCount.ShouldBe(1);
+      testRunStats.SkippedCount.ShouldBe(0);
       ReportingFilterFixture.UntaggedRuns.ShouldBe(1);
       ReportingFilterFixture.TaggedRuns.ShouldBe(0);
 
-      TestNodeInfo testNodeInfo = reportingCollectingSink.Results.Single(testNodeInfo => testNodeInfo.State == TestNodeState.Skipped);
-      testNodeInfo.DisplayName.ShouldBe(nameof(ReportingFilterFixture.TaggedMethod_Should_SkipWhenUnmatched));
-      testNodeInfo.Message.ShouldBe("No matching tag 'feature'");
+      reportingCollectingSink.Results.Single().State.ShouldBe(TestNodeState.Passed);
     }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
