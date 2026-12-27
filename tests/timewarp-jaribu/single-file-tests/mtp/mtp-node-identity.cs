@@ -1,6 +1,7 @@
 #!/usr/bin/env -S dotnet --
 #:project $(SourceDirectory)timewarp-jaribu/timewarp-jaribu.csproj
 #:project $(SourceDirectory)timewarp-jaribu-testing-platform/timewarp-jaribu-testing-platform.csproj
+#:include mtp-validation-launcher.cs
 
 #region Purpose
 // MTP checks for input-row identity, filter precedence, in-progress publication,
@@ -37,6 +38,7 @@ namespace Mtp_
   using Microsoft.Testing.Platform.Messages;
   using Microsoft.Testing.Platform.TestHost;
   using TimeWarp.Amuru;
+  using static Mtp_.ValidationLauncher;
   using TimeWarp.Jaribu.TestingPlatform;
 
   [TestTag("Jaribu")]
@@ -182,15 +184,8 @@ namespace Mtp_
       cancelledTestNodeStateProperty.Exception.ShouldBeSameAs(operationCanceledException);
     }
 
-    public static async Task FilterClass_Should_OmitOtherClasses()
+    public static async Task FilterClass_Should_ListNothingForUnknownClass()
     {
-      CommandOutput basicCommandOutput = await RunValidationAsync("--list-tests", "--", "--filter-class", "Basic");
-      string basicText = Normalize(basicCommandOutput.Combined);
-      basicCommandOutput.ExitCode.ShouldBe(0, basicText);
-      basicText.ShouldContain("PassingTest");
-      basicText.ShouldNotContain("NullReferenceExceptionTest");
-      basicText.ShouldNotContain("SetupWasCalledTest");
-
       CommandOutput noneCommandOutput = await RunValidationAsync("--list-tests", "--", "--filter-class", "NoSuchClass036001");
       string noneText = Normalize(noneCommandOutput.Combined);
       noneCommandOutput.ExitCode.ShouldBe(8, noneText);
@@ -202,7 +197,7 @@ namespace Mtp_
     {
       CommandOutput environmentOnlyCommandOutput = await RunValidationAsync(
         ["--", "--filter-class", "Tests"],
-        ("JARIBU_FILTER_TAG", "EdgeCases"));
+        filterTag: "EdgeCases");
       string environmentText = Normalize(environmentOnlyCommandOutput.Combined);
       environmentText.ShouldContain("skipped PassingTest");
       environmentText.ShouldContain("No matching tag 'EdgeCases'");
@@ -210,7 +205,7 @@ namespace Mtp_
 
       CommandOutput cliWinsCommandOutput = await RunValidationAsync(
         ["--", "--filter-class", "Basic", "--filter-method", "TimeoutNotExceededTest", "--filter-tag", "MtpValidation"],
-        ("JARIBU_FILTER_TAG", "EdgeCases"));
+        filterTag: "EdgeCases");
       string cliText = Normalize(cliWinsCommandOutput.Combined);
       SummaryCount(cliText, "total").ShouldBe(1);
       SummaryCount(cliText, "succeeded").ShouldBe(1);
@@ -220,7 +215,7 @@ namespace Mtp_
 
       CommandOutput cliSkipsOtherClassCommandOutput = await RunValidationAsync(
         ["--", "--filter-class", "EdgeCase", "--filter-tag", "MtpValidation"],
-        ("JARIBU_FILTER_TAG", "EdgeCases"));
+        filterTag: "EdgeCases");
       string skippedClassText = Normalize(cliSkipsOtherClassCommandOutput.Combined);
       skippedClassText.ShouldContain("skipped NullReferenceExceptionTest");
       skippedClassText.ShouldContain("No matching tag 'MtpValidation'");
@@ -228,7 +223,7 @@ namespace Mtp_
 
       CommandOutput blankCommandOutput = await RunValidationAsync(
         ["--", "--filter-class", "Basic", "--filter-method", "TimeoutNotExceededTest"],
-        ("JARIBU_FILTER_TAG", "   "));
+        filterTag: "   ");
       string blankText = Normalize(blankCommandOutput.Combined);
       SummaryCount(blankText, "total").ShouldBe(1);
       SummaryCount(blankText, "succeeded").ShouldBe(1);
@@ -309,15 +304,6 @@ namespace Mtp_
       string noneText = Normalize(noneCommandOutput.Combined);
       noneCommandOutput.ExitCode.ShouldBe(8, noneText);
       DiscoveredCount(noneText).ShouldBe(0);
-
-      CommandOutput ranCommandOutput = await RunValidationAsync("--", "--treenode-filter", PassingPath);
-      string ranText = Normalize(ranCommandOutput.Combined);
-      ranCommandOutput.ExitCode.ShouldBe(0, ranText);
-      ranText.ShouldNotContain("AssertionPassingTest");
-      ranText.ShouldNotContain("FailThenPass");
-      SummaryCount(ranText, "total").ShouldBe(1);
-      SummaryCount(ranText, "succeeded").ShouldBe(1);
-      SummaryCount(ranText, "failed").ShouldBe(0);
     }
 
     public static async Task SignatureWarnings_Should_ShowAndHonorMtpFlags()
@@ -364,14 +350,6 @@ namespace Mtp_
 
       const string PassingPath =
         "/timewarp-jaribu-mtp-validation/TimeWarp.Jaribu.MtpValidation/BasicTests/PassingTest";
-      CommandOutput selectedCommandOutput = await RunValidationAsync("--", "--treenode-filter", PassingPath);
-      string selectedText = Normalize(selectedCommandOutput.Combined);
-      selectedCommandOutput.ExitCode.ShouldBe(0, selectedText);
-      selectedText.ShouldNotContain("No tests executed");
-      selectedText.ShouldNotContain("AllowEmptyProbe");
-      selectedText.ShouldNotContain("ReturnsTaskOfInt");
-      SummaryCount(selectedText, "total").ShouldBe(1);
-
       CommandOutput strictSelectedCommandOutput = await RunValidationAsync(
         "--",
         "--treenode-filter",
@@ -407,54 +385,6 @@ namespace Mtp_
       Match match = Regex.Match(output, $@"^\s*{label}: (\d+)\s*$", RegexOptions.Multiline);
       match.Success.ShouldBeTrue(output);
       return int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture);
-    }
-
-    private static Task<CommandOutput> RunValidationAsync(params string[] arguments)
-    {
-      return RunValidationAsync(arguments, environment: null);
-    }
-
-    private static Task<CommandOutput> RunValidationAsync(
-      string[] arguments,
-      (string Name, string Value)? environment)
-    {
-      string root = FindRepoRoot();
-      string project = Path.Combine(
-        root,
-        "tests",
-        "timewarp-jaribu-mtp-validation",
-        "timewarp-jaribu-mtp-validation.csproj");
-
-      DotNetTestBuilder dotNetTestBuilder = DotNet.Test()
-        .WithProject(project)
-        .WithNoLogo()
-        .WithArguments(arguments)
-        .WithWorkingDirectory(root)
-        .WithNoValidation();
-
-      if (environment is (string name, string value))
-      {
-        dotNetTestBuilder = dotNetTestBuilder.WithEnvironmentVariable(name, value);
-      }
-
-      return dotNetTestBuilder.CaptureAsync();
-    }
-
-    private static string FindRepoRoot()
-    {
-      DirectoryInfo? directoryInfo = new(Directory.GetCurrentDirectory());
-      while (directoryInfo is not null)
-      {
-        if (File.Exists(Path.Combine(directoryInfo.FullName, "timewarp-jaribu.slnx")))
-        {
-          return directoryInfo.FullName;
-        }
-
-        directoryInfo = directoryInfo.Parent;
-      }
-
-      throw new InvalidOperationException(
-        $"Repository root not found from '{Directory.GetCurrentDirectory()}'.");
     }
 
     private sealed class Probe

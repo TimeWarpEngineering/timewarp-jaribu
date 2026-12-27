@@ -1,5 +1,6 @@
 #!/usr/bin/env -S dotnet --
 #:project $(SourceDirectory)timewarp-jaribu/timewarp-jaribu.csproj
+#:include mtp-validation-launcher.cs
 
 #region Purpose
 // Out-of-process check that the validation project reports the expected node states.
@@ -12,7 +13,7 @@
 // --output Detailed names every node. A timed-out node is the host line
 // "failed (canceled)", and the summary counts it as failed.
 // --list-tests prints discovered display names and does not run them.
-// A blank JARIBU_FILTER_TAG is set on the child so a developer shell cannot change the table.
+// Both tag variables are cleared on the child so a developer shell cannot change the table.
 // SDK 10 publishes a dropped signature warning as an extra skipped node. That node is ignored.
 // Each child has a four-minute deadline and is killed when it expires.
 // Each method has a longer [Timeout] so the runner stops waiting if that capture does not return.
@@ -29,6 +30,7 @@ namespace Mtp_
 {
   using System.Text.RegularExpressions;
   using TimeWarp.Amuru;
+  using static Mtp_.ValidationLauncher;
 
   [TestTag("Jaribu")]
   public partial class ValidationHarness_Given_
@@ -39,8 +41,6 @@ namespace Mtp_
     private const int OneChildTimeoutMilliseconds = 300_000;
 
     private const int TwoChildTimeoutMilliseconds = 600_000;
-
-    private static readonly TimeSpan ChildDeadline = TimeSpan.FromMinutes(4);
 
     private static readonly ExpectedNode[] BasicNodes =
     [
@@ -84,7 +84,7 @@ namespace Mtp_
     [KnownTautology("child-process test")]
     public static async Task FilterTag_Should_MatchTheExpectedTable()
     {
-      CommandOutput commandOutput = await RunValidationAsync(detailed: true, "--", "--filter-tag", "EdgeCases");
+      CommandOutput commandOutput = await RunValidationAsync("--output", "Detailed", "--", "--filter-tag", "EdgeCases");
       AssertExit(commandOutput, 2);
       AssertSameNodes(ParseRun(commandOutput.Combined), EdgeCasesTagNodes, commandOutput.Combined);
     }
@@ -93,7 +93,7 @@ namespace Mtp_
     [KnownTautology("child-process test")]
     public static async Task FilterClass_Should_MatchTheExpectedTable()
     {
-      CommandOutput commandOutput = await RunValidationAsync(detailed: true, "--", "--filter-class", "Basic");
+      CommandOutput commandOutput = await RunValidationAsync("--output", "Detailed", "--", "--filter-class", "Basic");
       AssertExit(commandOutput, 2);
       AssertSameNodes(ParseRun(commandOutput.Combined), BasicNodes, commandOutput.Combined);
     }
@@ -107,7 +107,7 @@ namespace Mtp_
         new("passed", "PassingTest"),
         new("passed", "AssertionPassingTest")
       ];
-      CommandOutput commandOutput = await RunValidationAsync(detailed: true, "--", "--filter-method", "PassingTest");
+      CommandOutput commandOutput = await RunValidationAsync("--output", "Detailed", "--", "--filter-method", "PassingTest");
       AssertExit(commandOutput, 0);
       AssertSameNodes(ParseRun(commandOutput.Combined), expected, commandOutput.Combined);
     }
@@ -117,7 +117,10 @@ namespace Mtp_
     public static async Task TreeNodeFilter_Should_MatchTheExpectedTable()
     {
       ExpectedNode[] expected = [new("passed", "PassingTest")];
-      CommandOutput commandOutput = await RunValidationAsync(detailed: true, "--", "--treenode-filter", PassingPath);
+      CommandOutput commandOutput = await RunValidationAsync("--output", "Detailed", "--", "--treenode-filter", PassingPath);
+      commandOutput.Combined.ShouldNotContain("No tests executed");
+      commandOutput.Combined.ShouldNotContain("AllowEmptyProbe");
+      commandOutput.Combined.ShouldNotContain("ReturnsTaskOfInt");
       AssertExit(commandOutput, 0);
       AssertSameNodes(ParseRun(commandOutput.Combined), expected, commandOutput.Combined);
     }
@@ -126,14 +129,13 @@ namespace Mtp_
     [KnownTautology("child-process test")]
     public static async Task ListTests_Should_MatchTheExpectedTable()
     {
-      CommandOutput basicCommandOutput = await RunValidationAsync(detailed: false, "--list-tests", "--", "--filter-class", "Basic");
+      CommandOutput basicCommandOutput = await RunValidationAsync("--list-tests", "--", "--filter-class", "Basic");
       AssertExit(basicCommandOutput, 0);
       string[] expectedNames = [.. BasicNodes.Select(expectedNode => expectedNode.Name)];
       ListedNames(basicCommandOutput.Combined).ShouldBe(expectedNames, basicCommandOutput.Combined);
       DiscoveredCount(basicCommandOutput.Combined).ShouldBe(BasicNodes.Length);
 
       CommandOutput taggedCommandOutput = await RunValidationAsync(
-        detailed: false,
         "--list-tests",
         "--",
         "--filter-class",
@@ -220,60 +222,6 @@ namespace Mtp_
     {
       string withoutCarriageReturns = output.Replace("\r", "", StringComparison.Ordinal);
       return AnsiEscape().Replace(withoutCarriageReturns, "");
-    }
-
-    private static async Task<CommandOutput> RunValidationAsync(bool detailed, params string[] arguments)
-    {
-      string root = FindRepoRoot();
-      string project = Path.Combine(
-        root,
-        "tests",
-        "timewarp-jaribu-mtp-validation",
-        "timewarp-jaribu-mtp-validation.csproj");
-      List<string> extensionArguments = ["--no-ansi"];
-      if (detailed)
-      {
-        extensionArguments.Add("--output");
-        extensionArguments.Add("Detailed");
-      }
-
-      extensionArguments.AddRange(arguments);
-      CommandOutput commandOutput = await DotNet.Test()
-        .WithProject(project)
-        .WithNoLogo()
-        .WithArguments([.. extensionArguments])
-        .WithWorkingDirectory(root)
-        .WithEnvironmentVariable("JARIBU_FILTER_TAG", "")
-        .WithNoValidation()
-        .WithTimeout(ChildDeadline)
-        .CaptureAsync();
-
-      if (commandOutput.ExitCode == CommandResult.TimeoutExitCode)
-      {
-        throw new TimeoutException
-        (
-          $"dotnet test exceeded {ChildDeadline}: {string.Join(' ', arguments)}{Environment.NewLine}{Normalize(commandOutput.Combined)}"
-        );
-      }
-
-      return commandOutput;
-    }
-
-    private static string FindRepoRoot()
-    {
-      DirectoryInfo? directoryInfo = new(Directory.GetCurrentDirectory());
-      while (directoryInfo is not null)
-      {
-        if (File.Exists(Path.Combine(directoryInfo.FullName, "timewarp-jaribu.slnx")))
-        {
-          return directoryInfo.FullName;
-        }
-
-        directoryInfo = directoryInfo.Parent;
-      }
-
-      throw new InvalidOperationException(
-        $"Repository root not found from '{Directory.GetCurrentDirectory()}'.");
     }
 
     [GeneratedRegex(
