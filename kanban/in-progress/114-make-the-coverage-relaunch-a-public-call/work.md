@@ -12,6 +12,7 @@
 ## Session
 
 - Implementer in the claimed task 114 worktree. The relaunch guard remains internal and the file-based commands omit configuration. The transitive directives property is already absent from ci-test-suite.cs.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T06:15:06Z
 
 ## Results
 
