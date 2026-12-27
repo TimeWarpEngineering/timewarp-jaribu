@@ -20,13 +20,10 @@
 // The sandbox has its own Directory.Build.props and Directory.Packages.props so
 // the repo's central package versions and analyzers do not apply. Packages restore
 // into the sandbox, not the global NuGet cache.
-
-// The apphost name branches on Windows, and a profiled child restore hangs there.
-// Windows: build servers can hold package dlls and the NuGet cache marks files read-only,
-// so a plain recursive delete throws UnauthorizedAccessException.
-// The CI runfile relaunches under dotnet-coverage, which exports profiler variables. Child dotnet
-// processes inherit them and restore hangs on Windows, so the children run without a profiler.
-// Each call also has a hard timeout so a hang fails fast with the captured output.
+// DeleteSandboxAsync accounts for read-only NuGet files and package DLLs
+// that Windows build servers can still hold open.
+// RunDotNetAsync disables inherited dotnet-coverage profiling because it
+// can hang child restores on Windows. DotNetTimeout bounds each child call.
 #endregion
 
 #if !JARIBU_MULTI

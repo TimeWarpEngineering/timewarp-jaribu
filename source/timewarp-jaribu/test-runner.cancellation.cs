@@ -31,9 +31,6 @@ namespace TimeWarp.Jaribu;
 // as an unobserved exception, and a create that finishes late is disposed.
 // Body and hook tasks abandoned by the wait are observed the same way, without
 // disposing their result. CleanUp may overlap that still-running body.
-
-// Resume after the timer callback returns. A fault stored in that callback
-// is then visible to MarkTimedOut, instead of racing the callback's stack.
 #endregion
 
 public static partial class TestRunner

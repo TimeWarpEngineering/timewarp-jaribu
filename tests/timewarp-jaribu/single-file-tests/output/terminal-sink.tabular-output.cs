@@ -14,18 +14,6 @@
 //
 // Uses TestTerminal (in-memory terminal) and mock TestNodeInfo/TestRunStats
 // to verify TerminalSink.OnRunCompletedAsync output formatting directly.
-
-// Verify table borders (rounded style)
-// Verify column headers
-// Verify test names are formatted (PascalCase to spaces)
-// Verify status text
-// Verify summary totals
-// Should contain truncation indicator
-// Should NOT contain the full message
-// Check for ANSI color codes (32=green, 31=red, 33=yellow)
-// Should contain formatted durations with 's' suffix
-// Should still render table structure
-// Should show Total: 0
 #endregion
 
 #if !JARIBU_MULTI

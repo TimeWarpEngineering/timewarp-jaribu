@@ -24,10 +24,6 @@ namespace TimeWarp.Jaribu;
 // A tag filter that selects nothing is not an empty class: the caller passes
 // classHadTests from discovery before selection. The displayed class name
 // drops one trailing "Tests" only when characters remain before that suffix.
-
-// An unselected class has produced no nodes. Skip the strict Errors so a
-// predicate filter does not fail the run on a class it did not choose.
-// A method-name filter is not a predicate filter and still reports them.
 #endregion
 
 public static partial class TestRunner

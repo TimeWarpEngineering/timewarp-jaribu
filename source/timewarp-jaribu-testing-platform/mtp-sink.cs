@@ -21,11 +21,8 @@ namespace TimeWarp.Jaribu.TestingPlatform;
 // Failed, Timeout, and Error with a null exception use one message that says
 // the core supplied no exception. That message is the exception text.
 // A resolved PDB path is also written onto the current Jaribu span.
-
-// Always publish InProgress on start so skip/fail short-circuits are not
-// double-counted as terminal states (start + complete both Skipped → #22).
-// MTP0001 marks this property obsolete and prefers a thrown OperationCanceledException.
-// The 2.5.3 host still reads the property for the summary and the exit code.
+// OnTestStartedAsync always publishes InProgress. Publishing Skipped at both
+// start and completion would make the host count the same test twice (#22).
 #endregion
 
 internal sealed class MtpSink : ITestResultSink

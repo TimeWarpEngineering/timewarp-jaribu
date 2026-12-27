@@ -10,9 +10,9 @@
 // BENCH first signal fails the launch. The runfile host passes -c Release on
 // the cache fill and on every timed launch, the same configuration as the
 // project hosts. BENCH runtime is the test process FrameworkDescription.
-
-// No --nologo here. TimeWarp.Fixie treats extra arguments as tag filters.
-// Stop immediately so a failed launch does not leave the sampler running.
+// LaunchAsync omits --nologo for project runs because TimeWarp.Fixie
+// interprets extra arguments as tag filters. Its finally block stops
+// the working set sampler even when the launch throws.
 #endregion
 
 namespace DevCli.Commands;

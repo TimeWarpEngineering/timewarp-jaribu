@@ -10,8 +10,8 @@
 // so a failing row is an expected result, not a suite failure.
 // A bad once-hook is an Error on the same nodes discovery lists, including one node
 // for a skipped method with [Input] rows. Tag misses contribute no nodes.
-
-// Awaited async exceptions are Failed. FailedCount includes them.
+// FailThenPass throws on its first row so SeveralShapes_Should_MatchDiscoveryToRun
+// can check that an async failure counts once and the next row still runs.
 #endregion
 
 #if !JARIBU_MULTI

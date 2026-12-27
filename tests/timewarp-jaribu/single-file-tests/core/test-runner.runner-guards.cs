@@ -14,8 +14,8 @@
 // each hold their own snapshot, so the swap does not drop later classes.
 
 // Child-process probes under fixtures register their own classes outside the CI suite.
-
-// Attribute arguments cannot use the null-forgiving operator. Null is the value under test.
+// RejectedAttributeFixture.NullSkip_Should_NotRun deliberately passes null
+// to Skip. Attribute arguments cannot use the null-forgiving operator.
 #endregion
 
 #if !JARIBU_MULTI

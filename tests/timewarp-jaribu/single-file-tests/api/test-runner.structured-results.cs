@@ -15,10 +15,6 @@
 // Uses CollectingSink to capture individual test results and validates
 // both aggregated stats and individual test node details.
 // Helper classes (CollectingSink, MixedResultsTests, etc.) are test fixtures.
-
-// Test class with mixed results (used by meta-tests above)
-// Test class with parameterized tests (used by meta-tests above)
-// Test class with all passing tests (used by meta-tests above)
 #endregion
 
 #if !JARIBU_MULTI

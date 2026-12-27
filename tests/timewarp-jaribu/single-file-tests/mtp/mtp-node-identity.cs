@@ -15,11 +15,12 @@
 // because those decisions live behind the MTP host. The validation project is
 // allowed to fail; assertions read its captured report. The child output is
 // not written to the parent log.
-
-// IL3000: single-file hosts report an empty Location, and the check then treats the PDB as absent.
-// MTP exit 8 means discovery finished and found nothing.
-// The MTP console names failed and skipped tests only. A pass shows up as a summary count.
-// ReturnsTaskOfInt produces one near-miss warning and no skipped node.
+// StartedFailure_Should_PublishInProgressAndParameters skips the PDB check
+// when a bundled assembly has an empty Location (IL3000).
+// FilterClass_Should_ListNothingForUnknownClass expects exit 8 because MTP
+// completed discovery without finding a match.
+// SummaryCount checks passes by count because the default console output
+// names only failures and skips.
 #endregion
 
 #if !JARIBU_MULTI

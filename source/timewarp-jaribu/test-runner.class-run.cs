@@ -32,15 +32,8 @@ namespace TimeWarp.Jaribu;
 // The class span stays open for the whole run, including the tag-miss path
 // and session dispose, so method and hook spans parent to it.
 // This class run is one durations depth. Only the outermost class depth is recorded.
-
-// Notify sink that run is starting
-// Selection filters: omit methods (no Skipped nodes) before execution.
-// Bad hook signature: fail the nodes discovery lists, without invoking hooks.
-// A filter that selects nothing stays empty. An empty class still
-// reports the bad hook, because there is no test node to carry it.
-// The node does not look up a user method named HookSignature.
-// Calculate stats
-// Notify sink that run is completed
+// RunTestsAsyncCore uses HookSignature as a synthetic label when an unfiltered
+// empty class has a bad hook. No test node exists to carry that error.
 #endregion
 
 public static partial class TestRunner

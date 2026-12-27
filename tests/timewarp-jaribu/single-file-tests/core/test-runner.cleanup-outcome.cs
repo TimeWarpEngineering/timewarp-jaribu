@@ -11,8 +11,6 @@
 // so the failing fixtures are not top-level CI tests.
 // An async body failure is Failed, the same as a synchronous one.
 // A passing body becomes Error, and its message starts with CleanUp.
-
-// Awaited async exceptions are Failed. CleanUp must not replace that state or exception.
 #endregion
 
 #if !JARIBU_MULTI
