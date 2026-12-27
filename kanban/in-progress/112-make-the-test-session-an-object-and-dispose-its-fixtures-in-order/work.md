@@ -24,13 +24,15 @@ Implementer pass for task 112 in the claimed worktree.
 
 ## Notes
 
+Fix pass for round 1 covers the benchmark caller, adapter session sharing, disposal diagnostics during cancellation and stale lifecycle descriptions (M1–M4).
+
 Verified the counters, epoch, two reset loops, parallel disposal and adapter stack against the current tree. Task 113 names the capability and path escaping separately. This pass replaces the stack and builds the shared case predicate once as requested here.
 
 The public session API changes. Use the returned TestSession with await using or pass it to EndTestSessionAsync with a cancellation token. Standalone calls share fixtures only inside a common session. A direct creation still running at final release disposes its orphan, while creation inside a live run keeps the session alive.
 
 ## Results
 
-Each test session now owns its fixture instances, creation failures and active run references. The adapter enters its stored session for each request. The last release waits for each fixture in reverse creation order, so a dependent fixture can finish asynchronous cleanup before its dependency shuts down. Cancellation starts the remaining disposals and observes outstanding tasks without waiting.
+Each test session now owns its fixture instances, creation failures and active run references. The adapter enters its stored session for each request. The last release waits for each fixture in reverse creation order, so a dependent fixture can finish asynchronous cleanup before its dependency shuts down. Cancellation starts the remaining disposals and observes outstanding tasks without waiting. Cleanup failures collected before cancellation are traced. The in-process benchmark now disposes the session object, and a real MTP host test checks fixture sharing across classes.
 
 ### How to validate
 
@@ -46,6 +48,20 @@ Smoke by running `./bin/dev build` (passed), then the following files in one seq
 - `tests/timewarp-jaribu/single-file-tests/mtp/mtp-review-cleanups.cs` passed 10/10.
 - `ganda repo audit --fix` passed 50 checks with zero failures. The written-paths advisory lists three existing .editorconfig patterns for _Imports.cs and generated files.
 
+#### Round 1 fixes
+
+Smoke with `./bin/dev build` (passed) and `dotnet build benchmarks/jaribu/in-process/jaribu-in-process.csproj -c Release` (passed). The benchmark is outside the solution. Run the following standalone files with `./bin/dev test` from the root. Expect 58 passes, including a traced disposal error before cancellation and a create, two uses and one disposal under the MTP host.
+
+- `tests/timewarp-jaribu/single-file-tests/core/test-runner.cancellation.cs` passed 15/15.
+- `tests/timewarp-jaribu/single-file-tests/core/test-runner.cancellation.fixtures.cs` has no standalone guard. The cancellation runfile includes it and CI compiles it.
+- `tests/timewarp-jaribu/single-file-tests/core/test-runner.session-fixture.cs` passed 27/27.
+- `tests/timewarp-jaribu/single-file-tests/mtp/mtp-validation-harness.cs` passed 6/6.
+- `tests/timewarp-jaribu-mtp-validation/session-tests.cs` has no standalone guard. The validation harness ran both classes through dotnet test and CI builds the project.
+- `tests/timewarp-jaribu/single-file-tests/mtp/mtp-review-cleanups.cs` passed 10/10.
+- `ganda repo audit --fix` passed with 49 checks passed and zero failures. It reported three unmatched written paths and the live walk on task 110.
+
 ### Review
 
 - Round 1, effort 3, roster `general`: 1 bug, 2 suggestions and 1 nit, all open (M1 to M4). No disposition yet, a fix pass is needed. Details are in `review/round-1/`.
+
+M1–M4 addressed in the fix pass. The benchmark uses configured async disposal. MTP requires its internal service provider for output, so the regression uses the validation project. The cancellation test captures Trace while the older fixture blocks. Updated the lifecycle comments, release flag and readme contract.

@@ -22,7 +22,7 @@ namespace TimeWarp.Jaribu.TestingPlatform;
 // close. A fired token stops the class loop. Cooperative cancellation is not
 // republished as an Error node.
 // Each request enters the session created by this framework instance.
-// The outermost close clears MethodSourceLocation caches after that attempt,
+// Each close clears MethodSourceLocation caches after releasing the session,
 // including when dispose fails, so a long-lived host drops PDB maps.
 // The adapter passes the raw --filter-tag argument, or null when that option
 // is unset, into DiscoverTestCases and RunTestsAsync as filterTags. --exclude-tag

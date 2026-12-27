@@ -7,7 +7,7 @@
 
 #region Purpose
 // Tests session-scoped fixtures: RegisterSessionFixture + SessionFixture.GetAsync,
-// lazy create, nesting (outerCountingSessionFixture session share), dispose at session end, fail-fast
+// lazy create, nested sessions and outer session restoration, dispose at session end, fail-fast
 // registration validation, and teaching errors for unregistered types.
 #endregion
 

@@ -61,7 +61,7 @@ namespace TimeWarp.Jaribu;
 // becomes Error, or Timeout when CleanUp itself times out. The message is prefixed
 // with CleanUp.
 //
-// ownsSession teardown catches EndSessionAsync. The dispose failure is a synthetic
+// TryEndOwnedSessionAsync catches failures from ReleaseAsync. The dispose failure is a synthetic
 // failed node from the same helper as class-hook failures, with the message
 // "Session fixture dispose failed: …". RunTests<T> maps Success to exit code 1.
 // When the class run already threw, the dispose exception is written to the

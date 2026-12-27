@@ -9,6 +9,8 @@ namespace TimeWarp.Jaribu;
 // Every additional run holds a reference until its own cleanup. Only the last
 // release disposes fixtures. Restore the caller's ambient value synchronously
 // before returning a task, since AsyncLocal writes do not flow back up awaits.
+// Cancellation stops waiting but still enters every DisposeAsync. Trace faults
+// already collected and observe pending tasks because callers handle cancellation.
 #endregion
 
 public sealed partial class TestSession : IAsyncDisposable
@@ -123,6 +125,11 @@ public sealed partial class TestSession : IAsyncDisposable
     CreationOrder.Clear();
     if (cancelled)
     {
+      foreach (Exception exception in errors)
+      {
+        Trace.TraceError("Session disposal failed before cancellation was reported: {0}", exception);
+      }
+
       throw new OperationCanceledException(cancellationToken);
     }
 

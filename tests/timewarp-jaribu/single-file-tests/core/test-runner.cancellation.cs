@@ -25,6 +25,8 @@ return await RunAllTests();
 
 namespace TestRunner_
 {
+  using System.Diagnostics;
+
   [TestTag("Jaribu")]
   public class Cancellation_Given_
   {
@@ -34,6 +36,7 @@ namespace TestRunner_
       RegisterTests<Cancellation_Given_>();
       RegisterSessionFixture<SlowCreateFixture>();
       RegisterSessionFixture<SlowDisposeFixture>();
+      RegisterSessionFixture<FaultBeforeCancellationFixture>();
       RegisterSessionFixture<FirstCancelledDisposeFixture>();
       RegisterSessionFixture<SecondCancelledDisposeFixture>();
     }
@@ -295,25 +298,31 @@ namespace TestRunner_
     }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.EndTestSessionAsync))]
-    public static async Task DisposeAsync_Should_StopWhenTheTokenFires()
+    public static async Task DisposeAsync_Should_TraceEarlierFailureAndStopWhenTheTokenFires()
     {
       using CancellationTokenSource cancellationTokenSource = new();
       TaskCompletionSource startedTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
       TaskCompletionSource releaseTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
       SlowDisposeFixture.Reset(startedTaskCompletionSource, releaseTaskCompletionSource);
+      using StringWriter stringWriter = new(System.Globalization.CultureInfo.InvariantCulture);
+      using TextWriterTraceListener textWriterTraceListener = new(stringWriter);
+      Trace.Listeners.Add(textWriterTraceListener);
       await using TestSession testSession = TestRunner.BeginTestSession();
       try
       {
         await SessionFixture.GetAsync<SlowDisposeFixture>();
+        await SessionFixture.GetAsync<FaultBeforeCancellationFixture>();
         Task end = TestRunner.EndTestSessionAsync(testSession, cancellationTokenSource.Token);
         await startedTaskCompletionSource.Task.WaitAsync(TimeSpan.FromSeconds(5));
         cancellationTokenSource.Cancel();
         await Should.ThrowAsync<OperationCanceledException>(async () => await end);
         SlowDisposeFixture.Finished.ShouldBe(0);
         SlowDisposeFixture.Entered.ShouldBe(1);
+        stringWriter.ToString().ShouldContain("dispose before cancellation");
       }
       finally
       {
+        Trace.Listeners.Remove(textWriterTraceListener);
         releaseTaskCompletionSource.TrySetResult();
       }
     }

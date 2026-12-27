@@ -1,7 +1,7 @@
 namespace TimeWarp.Jaribu;
 
 #region Purpose
-// Runs one test class through a sink, including filters, once-hooks, and a run lease.
+// Runs one test class through a sink, including filters, once-hooks, and a session reference.
 #endregion
 
 #region Design
@@ -80,7 +80,7 @@ public static partial class TestRunner
       ? null
       : new HookTimeoutScope(type);
     TestSession testSession = TestSession.BeginRun();
-    bool ownsSession = true;
+    bool sessionReleased = false;
 
     bool countedDepth = false;
     Activity? activity = null;
@@ -98,14 +98,14 @@ public static partial class TestRunner
 
       async Task EndOwnedSessionIntoResultsAsync()
       {
-        if (!ownsSession)
+        if (sessionReleased)
         {
           return;
         }
 
         Exception? exception = await TryEndOwnedSessionAsync(testSession, cancellationToken)
           .ConfigureAwait(false);
-        ownsSession = false;
+        sessionReleased = true;
         if (exception is not null)
         {
           await EmitSyntheticHookFailureAsync
@@ -396,7 +396,7 @@ public static partial class TestRunner
         TautologyDepthAsyncLocal.Value--;
       }
 
-      if (ownsSession)
+      if (!sessionReleased)
       {
         await EndOwnedSessionWithoutMaskingAsync(testSession, testResultSink, cancellationToken).ConfigureAwait(false);
       }

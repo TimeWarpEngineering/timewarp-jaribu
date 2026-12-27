@@ -630,7 +630,7 @@ public static async Task CleanUpOnce()
 |-----|------|
 | `RegisterSessionFixture<T>()` | Explicit registration (ModuleInitializer); requires `public static Task<T> CreateAsync()` and `IAsyncDisposable` |
 | `SessionFixture.GetAsync<T>()` | Lazy resolve within an active session |
-| Session end | Starts disposal in reverse creation order |
+| Session end | Awaits each disposal in reverse creation order until cancellation, then starts the rest without waiting |
 
 **Lifetime:**
 
