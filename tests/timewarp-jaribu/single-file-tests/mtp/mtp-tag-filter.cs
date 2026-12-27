@@ -1,5 +1,6 @@
 #!/usr/bin/env -S dotnet --
 #:project $(SourceDirectory)timewarp-jaribu/timewarp-jaribu.csproj
+#:include mtp-validation-launcher.cs
 
 #region Purpose
 // Proves multi-tag include and exclude through dotnet test.
@@ -21,13 +22,12 @@ namespace Mtp_
 {
   using System.Text.RegularExpressions;
   using TimeWarp.Amuru;
+  using static Mtp_.ValidationLauncher;
 
   [TestTag("Jaribu")]
   public partial class TagFilter_Given_
   {
     private const int FourChildTimeoutMilliseconds = 1_200_000;
-
-    private static readonly TimeSpan ChildDeadline = TimeSpan.FromMinutes(4);
 
     [ModuleInitializer]
     internal static void Register() => RegisterTests<TagFilter_Given_>();
@@ -61,8 +61,8 @@ namespace Mtp_
 
       CommandOutput environmentCommandOutput = await RunValidationAsync(
         ["--", "--filter-class", "Tests"],
-        ("JARIBU_FILTER_TAG", "MtpValidation,EdgeCases"),
-        ("JARIBU_EXCLUDE_TAG", "EdgeCases"));
+        filterTag: "MtpValidation,EdgeCases",
+        excludeTag: "EdgeCases");
       string environmentText = Normalize(environmentCommandOutput.Combined);
       environmentText.ShouldContain("failed FailingWithExceptionTest");
       environmentText.ShouldContain("skipped NullReferenceExceptionTest");
@@ -86,86 +86,6 @@ namespace Mtp_
       Match match = Regex.Match(output, $@"^\s*{label}: (\d+)\s*$", RegexOptions.Multiline);
       match.Success.ShouldBeTrue(output);
       return int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture);
-    }
-
-    private static Task<CommandOutput> RunValidationAsync(params string[] arguments)
-    {
-      return RunValidationAsync(arguments, environment: []);
-    }
-
-    private static async Task<CommandOutput> RunValidationAsync(
-      string[] arguments,
-      params (string Name, string Value)[] environment)
-    {
-      string root = FindRepoRoot();
-      string project = Path.Combine(
-        root,
-        "tests",
-        "timewarp-jaribu-mtp-validation",
-        "timewarp-jaribu-mtp-validation.csproj");
-
-      DotNetTestBuilder dotNetTestBuilder = DotNet.Test()
-        .WithProject(project)
-        .WithNoLogo()
-        .WithArguments(arguments)
-        .WithWorkingDirectory(root)
-        .WithNoValidation()
-        .WithTimeout(ChildDeadline);
-
-      bool sawFilter = false;
-      bool sawExclude = false;
-      foreach ((string name, string value) in environment)
-      {
-        if (name == "JARIBU_FILTER_TAG")
-        {
-          sawFilter = true;
-        }
-
-        if (name == "JARIBU_EXCLUDE_TAG")
-        {
-          sawExclude = true;
-        }
-
-        dotNetTestBuilder = dotNetTestBuilder.WithEnvironmentVariable(name, value);
-      }
-
-      if (!sawFilter)
-      {
-        dotNetTestBuilder = dotNetTestBuilder.WithEnvironmentVariable("JARIBU_FILTER_TAG", "");
-      }
-
-      if (!sawExclude)
-      {
-        dotNetTestBuilder = dotNetTestBuilder.WithEnvironmentVariable("JARIBU_EXCLUDE_TAG", "");
-      }
-
-      CommandOutput commandOutput = await dotNetTestBuilder.CaptureAsync();
-      if (commandOutput.ExitCode == CommandResult.TimeoutExitCode)
-      {
-        throw new TimeoutException
-        (
-          $"dotnet test exceeded {ChildDeadline}: {string.Join(' ', arguments)}{Environment.NewLine}{Normalize(commandOutput.Combined)}"
-        );
-      }
-
-      return commandOutput;
-    }
-
-    private static string FindRepoRoot()
-    {
-      DirectoryInfo? directoryInfo = new(Directory.GetCurrentDirectory());
-      while (directoryInfo is not null)
-      {
-        if (File.Exists(Path.Combine(directoryInfo.FullName, "timewarp-jaribu.slnx")))
-        {
-          return directoryInfo.FullName;
-        }
-
-        directoryInfo = directoryInfo.Parent;
-      }
-
-      throw new InvalidOperationException(
-        $"Repository root not found from '{Directory.GetCurrentDirectory()}'.");
     }
   }
 }
