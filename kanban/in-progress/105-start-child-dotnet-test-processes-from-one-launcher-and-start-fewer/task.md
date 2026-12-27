@@ -50,3 +50,12 @@ The repository review found the problems below. This task fixes them together.
 ## Notes
 
 Steven asked on 2026-12-26 to file the recommendations of the finished repository reviews, with the suggested answers, and to start them. This card is recommendation T12 of the repository review in task 094. The evidence is in `repo-review/boundaries/` there, and the final wording in `repo-review/disposition.md`.
+
+## Resume note
+
+2026-12-27
+
+```text
+Resume note from the coordinator (CodeAlta session), 2026-12-27.
+The scope expansion is approved: clear the inherited tag filters in the separate probe launcher `test-runner.durations.cs` as part of this card, in the same way as the rest of the change. Keep it to that. Merge origin/master first if it has moved, rerun `./bin/dev test --filter-tag Jaribu` and the usual gates, remove the `## Blocked` section, commit, and go on.
+```
