@@ -2,6 +2,7 @@
 
 - Implementation of task 108 in the claimed worktree, 2026-12-27.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T04:14:06Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 69bf3bb6-f32a-4b7f-b6ea-9ee3df474f7f, max-turns 80, artifacts verdict.json — 2026-12-27T04:15:48Z
 
 ## Goal (implementer restatement)
 
@@ -21,6 +22,10 @@ Delete runner members that nothing calls (RR-runner-10).
 - Check that each place still looks as described before changing it.
 - Change only what this card names. Stop before a release.
 
+## Review
+
+- Round 1: Blocked — open M1, M2, M3
+
 ## Notes
 
 The repository search confirmed the caller relationships in RR-runner-10. SessionFixture stores the instance and adds its type to CreationOrder under RegistryLock. End-of-session cleanup still clears cached failures on retained entries. Clear drops the registry after checking for live instances.
@@ -28,6 +33,14 @@ The repository search confirmed the caller relationships in RR-runner-10. Sessio
 ## Results
 
 Removed the beta.15 RunAllTests overload, unused status helpers and their two tests, and redundant discovery and tag-filter APIs. TestRunner.DiscoverTestCases now resolves filters directly, and DiscoverTests shares the lifecycle hook check with diagnostics. Simplified session fixture cleanup while preserving reverse disposal order and failure resets between sessions.
+
+### Review
+
+- Round 1, effort 1, roster `general`, commit b06daf63a: 3 open suggestions, 0 bugs, 0 nits. Disposition pending a fix pass.
+- M1: the Design region in `source/timewarp-jaribu/test-runner.cs` still describes the deleted beta.15 signature.
+- M2: `readme.md` and `skills/tw-jaribu/SKILL.md` still document that signature.
+- M3: `agent.md` still lists `TestPassed/TestFailed`.
+- Files: `review/review-framework.md`, `review/round-1/merged.md`.
 
 ### How to validate
 
