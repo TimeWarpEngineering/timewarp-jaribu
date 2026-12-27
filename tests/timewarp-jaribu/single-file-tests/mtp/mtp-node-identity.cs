@@ -19,10 +19,7 @@
 // IL3000: single-file hosts report an empty Location, and the check then treats the PDB as absent.
 // MTP exit 8 means discovery finished and found nothing.
 // The MTP console names failed and skipped tests only. A pass shows up as a summary count.
-// One Near-miss sentence names ReturnsTaskOfInt. A forwarding host prints the
-// warning, and a host that drops it prints the skipped message. Printing both
-// means HostDropsOutputDeviceWarnings misread ProxyOutputDevice.OriginalOutputDevice,
-// DotnetTestPassthroughOutputDevice, or IPushOnlyProtocol.IsDisplayMessageForwardingSupported.
+// ReturnsTaskOfInt produces one near-miss warning and no skipped node.
 #endregion
 
 #if !JARIBU_MULTI
@@ -319,7 +316,7 @@ namespace Mtp_
         "Near-miss test '[^']*ReturnsTaskOfInt'"
       );
       nearMissSentences.ShouldBe(1, warnedText);
-      SummaryCount(warnedText, "skipped").ShouldBeLessThanOrEqualTo(1);
+      SummaryCount(warnedText, "skipped").ShouldBe(0, warnedText);
       SummaryCount(warnedText, "succeeded").ShouldBe(1);
       SummaryCount(warnedText, "failed").ShouldBe(0);
 

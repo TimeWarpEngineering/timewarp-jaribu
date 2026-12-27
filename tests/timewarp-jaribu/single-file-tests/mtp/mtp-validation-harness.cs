@@ -14,7 +14,6 @@
 // "failed (canceled)", and the summary counts it as failed.
 // --list-tests prints discovered display names and does not run them.
 // Both tag variables are cleared on the child so a developer shell cannot change the table.
-// SDK 10 publishes a dropped signature warning as an extra skipped node. That node is ignored.
 // Each child has a four-minute deadline and is killed when it expires.
 // Each method has a longer [Timeout] so the runner stops waiting if that capture does not return.
 
@@ -182,7 +181,6 @@ namespace Mtp_
       List<string> actualText =
       [
         .. actual
-          .Where(reportedNode => !IsHostSignatureWarning(reportedNode))
           .Select(reportedNode => $"{reportedNode.State} {reportedNode.Name}")
           .Order(StringComparer.Ordinal)
       ];
@@ -193,12 +191,6 @@ namespace Mtp_
           .Order(StringComparer.Ordinal)
       ];
       actualText.ShouldBe(expectedText, Normalize(output));
-    }
-
-    private static bool IsHostSignatureWarning(ReportedNode reportedNode)
-    {
-      return reportedNode.Name.Contains("Near-miss", StringComparison.Ordinal) ||
-        reportedNode.Name.Contains("ReturnsTaskOfInt", StringComparison.Ordinal);
     }
 
     private static List<ReportedNode> ParseRun(string output)

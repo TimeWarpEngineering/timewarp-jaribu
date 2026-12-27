@@ -6,8 +6,8 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-run-artifacts-07:** Consumers copy the check for the coverage relaunch.
-- [ ] **RR-run-artifacts-04:** Constructed: a runner started with `-c Release` is measured as Debug.
+- [x] **RR-run-artifacts-07:** Consumers copy the check for the coverage relaunch.
+- [x] **RR-run-artifacts-04:** Constructed: a runner started with `-c Release` is measured as Debug.
 
 ## What to do
 

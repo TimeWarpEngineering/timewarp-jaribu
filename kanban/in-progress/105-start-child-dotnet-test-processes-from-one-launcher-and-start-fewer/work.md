@@ -41,6 +41,16 @@ The three MTP test files now share a launcher that builds the validation project
 
 ### How to validate
 
+#### CI conflict fix
+
+Integrated origin/master at 0fa12fb, including 6d31dc9. The shared launcher still clears both inherited tags. The harness now compares every reported node, including any unexpected skipped node.
+
+- Smoke with `./bin/dev build` (passed), then `./bin/dev test tests/timewarp-jaribu/single-file-tests/mtp/mtp-validation-harness.cs tests/timewarp-jaribu/single-file-tests/mtp/mtp-node-identity.cs`.
+- Expect exact node tables and one near-miss warning with zero skipped nodes.
+- `mtp-validation-harness.cs` passed 6/6.
+- `mtp-node-identity.cs` passed 9/9.
+- `ganda repo audit --fix` passed 50 checks with 0 failures and one written-paths warning for three unmatched paths.
+
 #### Verify fix pass
 
 - Smoke with `./bin/dev build` (passed, including the MTP runner), then `./bin/dev test tests/timewarp-jaribu/single-file-tests/mtp/mtp-validation-harness.cs tests/timewarp-jaribu/single-file-tests/mtp/mtp-node-identity.cs tests/timewarp-jaribu/single-file-tests/mtp/mtp-tag-filter.cs`.

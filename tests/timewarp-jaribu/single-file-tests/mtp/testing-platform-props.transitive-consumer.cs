@@ -11,7 +11,7 @@
 // and _JaribuTestingPlatformDirectReference. NuGet imports build/ for a direct
 // PackageReference and buildTransitive/ for that project and every project that
 // references it. The transitive targets force IsTestingPlatformApplication false
-// unless the marker is set or EnableJaribuRunner is true. Microsoft.Testing.Platform
+// unless the marker is set. Microsoft.Testing.Platform
 // defaults an empty flag to true, so the targets assign false rather than leaving
 // the property unset.
 // Packing the adapter does not emit the TimeWarp.Jaribu nupkg for its project
@@ -114,10 +114,8 @@ namespace TestingPlatformProps_
         string app = Path.Combine(sandbox, "app");
         string consumerDirectory = Path.Combine(app, "adapter-consumer");
         string libraryDirectory = Path.Combine(app, "transitive-library");
-        string optInDirectory = Path.Combine(app, "opt-in-library");
         Directory.CreateDirectory(consumerDirectory);
         Directory.CreateDirectory(libraryDirectory);
-        Directory.CreateDirectory(optInDirectory);
         WriteSandboxProps(app);
         WriteNuGetConfig(sandbox, feed);
         File.WriteAllText(
@@ -126,9 +124,6 @@ namespace TestingPlatformProps_
         File.WriteAllText(
           Path.Combine(libraryDirectory, "transitive-library.csproj"),
           LibraryProject());
-        File.WriteAllText(
-          Path.Combine(optInDirectory, "opt-in-library.csproj"),
-          OptInLibraryProject());
 
         string config = Path.Combine(sandbox, "nuget.config");
         string libraryProject = Path.Combine(libraryDirectory, "transitive-library.csproj");
@@ -154,25 +149,6 @@ namespace TestingPlatformProps_
         (libraryTestingPlatform is "" or "false").ShouldBeTrue(
           $"IsTestingPlatformApplication was '{libraryTestingPlatform}'.");
 
-        string optInProject = Path.Combine(optInDirectory, "opt-in-library.csproj");
-        CommandOutput optInBuildCommandOutput = await RunDotNetAsync(
-          root,
-          "build",
-          optInProject,
-          "-c",
-          "Debug",
-          "--configfile",
-          config,
-          "--packages",
-          packages,
-          "--nologo");
-        optInBuildCommandOutput.ExitCode.ShouldBe(0, optInBuildCommandOutput.Combined);
-
-        Dictionary<string, string> optInProperties = await EvaluateAsync(optInProject);
-        optInProperties["OutputType"].ShouldBe("Library");
-        optInProperties["IsTestProject"].ShouldNotBe("true");
-        optInProperties["IsTestingPlatformApplication"].ShouldBe("true");
-
         Dictionary<string, string> consumerProperties = await EvaluateAsync(consumerProject);
         consumerProperties["OutputType"].ShouldBe("Exe");
         consumerProperties["IsTestProject"].ShouldBe("true");
@@ -183,10 +159,6 @@ namespace TestingPlatformProps_
         File.Exists(Path.Combine(libraryOutput, "transitive-library.dll")).ShouldBeTrue();
         File.Exists(Path.Combine(libraryOutput, ApphostName("transitive-library"))).ShouldBeFalse();
         File.Exists(EntryPointSource(libraryDirectory)).ShouldBeFalse();
-
-        string optInOutput = Path.Combine(optInDirectory, "bin", "Debug", targetFramework);
-        File.Exists(Path.Combine(optInOutput, "opt-in-library.dll")).ShouldBeTrue();
-        File.Exists(EntryPointSource(optInDirectory)).ShouldBeTrue();
 
         string consumerOutput = Path.Combine(consumerDirectory, "bin", "Debug", targetFramework);
         File.Exists(Path.Combine(consumerOutput, "adapter-consumer.dll")).ShouldBeTrue();
@@ -298,24 +270,6 @@ namespace TestingPlatformProps_
             <TargetFramework>{targetFramework}</TargetFramework>
             <ImplicitUsings>enable</ImplicitUsings>
             <Nullable>enable</Nullable>
-          </PropertyGroup>
-          <ItemGroup>
-            <ProjectReference Include="..\adapter-consumer\adapter-consumer.csproj" />
-          </ItemGroup>
-        </Project>
-        """;
-    }
-
-    private static string OptInLibraryProject()
-    {
-      string targetFramework = TargetFrameworkMoniker();
-      return $"""
-        <Project Sdk="Microsoft.NET.Sdk">
-          <PropertyGroup>
-            <TargetFramework>{targetFramework}</TargetFramework>
-            <ImplicitUsings>enable</ImplicitUsings>
-            <Nullable>enable</Nullable>
-            <EnableJaribuRunner>true</EnableJaribuRunner>
           </PropertyGroup>
           <ItemGroup>
             <ProjectReference Include="..\adapter-consumer\adapter-consumer.csproj" />

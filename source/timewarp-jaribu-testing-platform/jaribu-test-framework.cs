@@ -43,19 +43,9 @@ namespace TimeWarp.Jaribu.TestingPlatform;
 // not selected does not emit NoTests. The same predicate omits strict
 // near-miss Error nodes when that class produced no selected nodes. The
 // warning display already hides that class.
-// The dotnet test pipe replaces the terminal device. Protocol 1.3.0 and
-// later forward WarningMessageOutputDeviceData. SDK 10.0.403 speaks only
-// 1.0.0 and drops that message, so a passing run would hide the near-miss.
-// HostDropsOutputDeviceWarnings reads ProxyOutputDevice.OriginalOutputDevice,
-// DotnetTestPassthroughOutputDevice, and
-// IPushOnlyProtocol.IsDisplayMessageForwardingSupported.
-// An unresolved IPushOnlyProtocol counts as a host that drops the warning.
 // An exception that escapes the request publishes one Error node and then returns.
 // That node's uid is Jaribu.Error.{ExceptionType.FullName}. One request publishes
 // at most one such node, so the exception type is enough to keep the uid stable.
-// When the host drops it, and strict mode did not already publish an Error,
-// the same text is published as a skipped node. That is the line the SDK 10
-// reporter prints. A host that forwards the warning does not get the node.
 
 // Snapshot so RegisterTests / ClearRegisteredTests during a class cannot tear the list.
 // Same helper and the same arguments as the run below, so the listed
@@ -63,9 +53,7 @@ namespace TimeWarp.Jaribu.TestingPlatform;
 // Selection filters omit methods (no Skipped nodes). Tag filter keeps Skipped semantics.
 // MTP uid/tree filters select reported cases, including individual [Input] rows.
 // NopFilter stays null so a full run still fails an empty class.
-// Strict mode already published an Error for this method.
 // The in-flight node is already Cancelled. Do not publish a synthetic Error.
-// GetOutputDevice returns a proxy. The pipe host sits on OriginalOutputDevice.
 #endregion
 
 internal sealed class JaribuTestFramework : ITestFramework, IDataProducer, IOutputDeviceDataProducer, IAsyncDisposable
@@ -206,7 +194,6 @@ internal sealed class JaribuTestFramework : ITestFramework, IDataProducer, IOutp
       currentTautologyOptions = currentTautologyOptions.Normalize();
       List<TautologyFinding> tautologyFindings = [];
       IOutputDevice outputDevice = ServiceProvider.GetOutputDevice();
-      bool hostDropsWarnings = HostDropsOutputDeviceWarnings(outputDevice);
 
       Type[] registeredClasses = [.. TestRunner.RegisteredTestClasses];
       CancellationToken cancellationToken = context.CancellationToken;
@@ -268,24 +255,12 @@ internal sealed class JaribuTestFramework : ITestFramework, IDataProducer, IOutp
           tautologyFindings.AddRange(testRunStats.TautologyFindings);
           if (testRunStats.SignatureWarnings.Count > 0 && (!selectionFilter || testRunStats.TotalTests > 0))
           {
-            for (int index = 0; index < testRunStats.SignatureWarnings.Count; index++)
+            foreach (string warning in testRunStats.SignatureWarnings)
             {
-              string warning = testRunStats.SignatureWarnings[index];
               await outputDevice.DisplayAsync(
                 this,
                 new WarningMessageOutputDeviceData(warning),
                 cancellationToken).ConfigureAwait(false);
-
-              if (hostDropsWarnings && !strictSignatures)
-              {
-                string owner = type.FullName ?? type.Name;
-                string indexText = index.ToString(CultureInfo.InvariantCulture);
-                await mtpSink.OnTestCompletedAsync(new TestNodeInfo(
-                  Uid: $"{owner}#signature-warning-{indexText}",
-                  DisplayName: WarningDisplayName(warning),
-                  State: TestNodeState.Skipped,
-                  Message: warning)).ConfigureAwait(false);
-              }
             }
           }
         }
@@ -362,59 +337,6 @@ internal sealed class JaribuTestFramework : ITestFramework, IDataProducer, IOutp
     }
 
     return args;
-  }
-
-  private static string WarningDisplayName(string warning)
-  {
-    const string Prefix = "Near-miss test '";
-    if (!warning.StartsWith(Prefix, StringComparison.Ordinal))
-    {
-      return warning;
-    }
-
-    int end = warning.IndexOf('\'', Prefix.Length, StringComparison.Ordinal);
-    if (end <= Prefix.Length)
-    {
-      return warning;
-    }
-
-    string qualified = warning[Prefix.Length..end];
-    int dot = qualified.LastIndexOf('.', StringComparison.Ordinal);
-    return dot >= 0 && dot < qualified.Length - 1
-      ? qualified[(dot + 1)..]
-      : qualified;
-  }
-
-  private bool HostDropsOutputDeviceWarnings(IOutputDevice outputDevice)
-  {
-    object device = outputDevice;
-    if (string.Equals(device.GetType().Name, "ProxyOutputDevice", StringComparison.Ordinal))
-    {
-      PropertyInfo? originalPropertyInfo = device.GetType().GetProperty(
-        "OriginalOutputDevice",
-        BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
-      if (originalPropertyInfo?.GetValue(device) is object inner)
-      {
-        device = inner;
-      }
-    }
-
-    const string PassthroughName = "DotnetTestPassthroughOutputDevice";
-    if (!string.Equals(device.GetType().Name, PassthroughName, StringComparison.Ordinal))
-    {
-      return false;
-    }
-
-    Type? protocolType = device.GetType().Assembly.GetType(
-      "Microsoft.Testing.Platform.ServerMode.IPushOnlyProtocol");
-    object? protocol = protocolType is null ? null : ServiceProvider.GetService(protocolType);
-    if (protocol is null)
-    {
-      return true;
-    }
-
-    PropertyInfo? propertyInfo = protocol.GetType().GetProperty("IsDisplayMessageForwardingSupported");
-    return propertyInfo?.GetValue(protocol) is not true;
   }
 
   internal static string UnhandledErrorUid(Exception exception)
