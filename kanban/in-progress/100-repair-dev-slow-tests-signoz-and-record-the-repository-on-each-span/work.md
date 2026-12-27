@@ -45,7 +45,9 @@ The slow-test report reads SigNoz aggregates by type and index, validates requir
 ### Review
 
 - Round 1, 2026-12-27, effort 2, roster `general`, reviewed c6f20076dc05c9bcbb302c78b91dbb4bc2a8a890. Open: 1 bug (M1), 1 suggestion (M2). Fixed: 0. Wontfix: 0. Disposition: pending a fix pass. Findings are in `review/round-1/`.
+- Round 2, 2026-12-27, effort 1, roster `general`, reviewed the fix delta c6f20076dc05c9bcbb302c78b91dbb4bc2a8a890..2bd3110b389ac83cbe4898928b2410d5a42071b5. Final counts: bug 0 open, 1 fixed (M1); suggestion 0 open, 1 fixed (M2); nit 0. Wontfix: 0. Disposition: clean. The framework is `review/review-framework.md` and the result is in `review/round-2/`.
 
 ## Review
 
 - Round 1: Blocked — open M1, M2
+- Round 2: Done
