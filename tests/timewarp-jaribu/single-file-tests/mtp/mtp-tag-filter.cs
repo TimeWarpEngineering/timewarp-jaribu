@@ -38,6 +38,7 @@ namespace Mtp_
       CommandOutput includeAnyCommandOutput = await RunValidationAsync(
         ["--", "--filter-tag", "MtpValidation", "--filter-tag", "EdgeCases"]);
       string includeText = Normalize(includeAnyCommandOutput.Combined);
+      FilteredLines(includeText).ShouldBe(["Filtered out by tag: 4"], includeText);
       includeText.ShouldContain("failed FailingWithExceptionTest");
       includeText.ShouldContain("failed NullReferenceExceptionTest");
       includeText.ShouldNotContain("SetupWasCalledTest");
@@ -45,6 +46,7 @@ namespace Mtp_
       CommandOutput excludedCommandOutput = await RunValidationAsync(
         ["--", "--exclude-tag", "EdgeCases", "--filter-class", "EdgeCase"]);
       string excludedText = Normalize(excludedCommandOutput.Combined);
+      FilteredLines(excludedText).ShouldBe(["Filtered out by tag: 5"], excludedText);
       excludedCommandOutput.ExitCode.ShouldBe(8, excludedText);
       excludedText.ShouldNotContain("NullReferenceExceptionTest");
 
@@ -65,6 +67,10 @@ namespace Mtp_
       environmentText.ShouldNotContain("SetupWasCalledTest");
       await Task.CompletedTask;
     }
+
+    private static string[] FilteredLines(string output) =>
+      [.. output.Split('\n', StringSplitOptions.TrimEntries)
+        .Where(line => line.StartsWith("Filtered out by tag:", StringComparison.Ordinal))];
 
     private static string Normalize(string output)
     {

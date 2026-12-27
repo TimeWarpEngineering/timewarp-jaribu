@@ -72,6 +72,7 @@ public static partial class TestRunner
     bool sessionReleased = false;
 
     bool countedDepth = false;
+    int filteredCount = 0;
     Activity? activity = null;
     List<TestNodeInfo> results = [];
     JaribuTelemetry.EnterRun();
@@ -134,7 +135,6 @@ public static partial class TestRunner
         testMethods = [.. testMethods.Where(testRunOptions.MethodPredicate)];
       }
 
-      int filteredCount = 0;
       if (!classAttributeRejected && (tagSelection.Include.Count > 0 || tagSelection.Exclude.Count > 0))
       {
         filteredCount = testMethods.RemoveAll(methodInfo =>
@@ -142,7 +142,6 @@ public static partial class TestRunner
           (!classMatches || !TestFilter.TagsMatch(methodInfo, tagSelection)));
       }
 
-      activity?.SetTag(JaribuTelemetry.FilteredCountAttribute, filteredCount);
       ClassMetadata classMetadata = GetClassMetadata(type);
       HookResolveResult setupResolveHookResolveResult = classMetadata.SetupHookResolveResult;
       HookResolveResult cleanUpResolveHookResolveResult = classMetadata.CleanUpHookResolveResult;
@@ -345,7 +344,7 @@ public static partial class TestRunner
       }
 
       hookTimeoutScope?.Dispose();
-      JaribuTelemetry.CompleteClass(activity, results);
+      JaribuTelemetry.CompleteClass(activity, results, filteredCount);
       activity?.Dispose();
       JaribuTelemetry.ExitRun();
     }

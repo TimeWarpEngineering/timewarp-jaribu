@@ -54,6 +54,8 @@ namespace TestRunner_
       CapturedSpan classCapturedSpan = telemetryCapture.ForClass(className).Single();
       classCapturedSpan.Tags[JaribuTelemetry.FilteredCountAttribute].ShouldBe("2");
       classCapturedSpan.Tags[JaribuTelemetry.SkippedCountAttribute].ShouldBe("0");
+      classCapturedSpan.Tags[JaribuTelemetry.OutcomeAttribute].ShouldBe(JaribuTelemetry.OutcomeSkipped);
+      classCapturedSpan.activityStatusCode.ShouldBe(ActivityStatusCode.Unset);
     }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]

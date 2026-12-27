@@ -352,8 +352,8 @@ return await TestRunner.RunAllTests(TestRunOptions.FromArgs(args));
 If `--filter-class` or `--filter-method` selects no tests across all classes, `RunAllTests` exits 1 even with `--allow-empty`. Skipped tests count as matches.
 why: task 110 review round 1 M2
 
-A standalone run whose tag filter executes no test exits 1 even with `TestRunOptions.AllowEmpty`. MTP reports Skipped and does not apply that rule.
-why: task 075 review round 1
+A standalone run whose tag filter executes no test exits 1 even with `TestRunOptions.AllowEmpty`. Under `dotnet test`, MTP exits 8 by default when no nodes remain.
+why: task 075 review round 1 and task 121 review M3
 
 ```bash
 # M.T.P. Mode (IDE integration, dotnet test)
@@ -376,8 +376,8 @@ See the [Jaribu adapter options](https://github.com/TimeWarpEngineering/timewarp
 <!-- why: task 120 and review M1, 2026-12-27, keep the shared table reachable from distributed skills and remove the obsolete cache attribute -->
 
 <!-- why: task 109 runner API migration, 2026-12-27 -->
-Pass `TestRunOptions` to discovery and execution. Method-name and predicate filters omit nonmatches. Each entry in `IncludeTags` or `ExcludeTags` is one literal tag. Any include matches, then exclusions apply. A tag miss or an exclude at class or method level emits one Skipped node per method. A null filter inside a run does not read the environment. A rejected attribute on that method is an Error node, and the run fails.
-why: task 043; task 053, a class tag miss does not hide a rejected attribute; task 073, multi-tag include and exclude
+Pass `TestRunOptions` to discovery and execution. Method-name and predicate filters omit nonmatches. Each entry in `IncludeTags` or `ExcludeTags` is one literal tag. Any include matches, then exclusions apply. Discovery and execution omit methods removed by class or method tags. The run reports the number removed once. Selected `[Skip]` methods still report Skipped. A null filter inside a run does not read the environment. A rejected attribute on that method is an Error node, and the run fails.
+why: task 121 review M3, omit filtered methods. Task 043 and task 053, a class tag miss does not hide a rejected attribute; task 073, multi-tag include and exclude
 
 ## Sink-Based API
 

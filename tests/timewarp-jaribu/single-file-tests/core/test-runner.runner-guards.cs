@@ -396,7 +396,7 @@ namespace TestRunner_
       await Task.CompletedTask;
     }
 
-    public static async Task Sibling_Should_Skip()
+    public static async Task Sibling_Should_BeOmitted()
     {
       Runs++;
       await Task.CompletedTask;

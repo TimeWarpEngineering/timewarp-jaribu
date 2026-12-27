@@ -209,6 +209,20 @@ namespace TestRunner_
     }
 
     [KnownTautology("child-process test")]
+    public static async Task Arguments_Should_NameTagsWhenTheyRemoveEveryNameMatch()
+    {
+      string include = await LaunchProbeAsync(1, "", "", "--filter-class", "TagFilterProbe",
+        "--filter-method", "Slow", "--filter-tag", "missing");
+      include.ShouldContain("Tag filters removed every matching test: --filter-tag 'missing'.");
+      include.ShouldNotContain("No tests matched");
+
+      string exclude = await LaunchProbeAsync(1, "", "", "--filter-class", "TagFilterProbe",
+        "--filter-method", "Slow", "--exclude-tag", "slow");
+      exclude.ShouldContain("Tag filters removed every matching test: --exclude-tag 'slow'.");
+      exclude.ShouldNotContain("No tests matched");
+    }
+
+    [KnownTautology("child-process test")]
     public static async Task Arguments_Should_RunMatchingClass()
     {
       string output = await LaunchProbeAsync(0, "", "", "--filter-class", "tagfilterprobe");

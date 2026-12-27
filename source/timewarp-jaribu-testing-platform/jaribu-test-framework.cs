@@ -270,7 +270,7 @@ internal sealed class JaribuTestFramework : ITestFramework, IDataProducer, IOutp
       {
         await outputDevice.DisplayAsync(
           this,
-          new TextOutputDeviceData($"Filtered out by tag: {filteredCount}"),
+          new SessionMessageOutputDeviceData($"Filtered out by tag: {filteredCount}"),
           cancellationToken).ConfigureAwait(false);
       }
 

@@ -169,7 +169,7 @@ public static partial class JaribuTelemetry
     }
   }
 
-  internal static void CompleteClass(Activity? activity, IReadOnlyList<TestNodeInfo> results)
+  internal static void CompleteClass(Activity? activity, IReadOnlyList<TestNodeInfo> results, int filteredCount)
   {
     if (activity is null)
     {
@@ -198,12 +198,13 @@ public static partial class JaribuTelemetry
       }
     }
 
+    activity.SetTag(FilteredCountAttribute, filteredCount);
     activity.SetTag(SkippedCountAttribute, skippedCount);
     TestNodeState testNodeState = failed
       ? TestNodeState.Failed
       : passed
         ? TestNodeState.Passed
-        : skippedCount > 0
+        : skippedCount > 0 || (results.Count == 0 && filteredCount > 0)
           ? TestNodeState.Skipped
           : TestNodeState.Passed;
     Complete(activity, testNodeState, exception: null);

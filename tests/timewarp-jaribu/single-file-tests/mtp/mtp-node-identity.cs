@@ -207,7 +207,7 @@ namespace Mtp_
       SummaryCount(cliText, "succeeded").ShouldBe(1);
       SummaryCount(cliText, "failed").ShouldBe(0);
       SummaryCount(cliText, "skipped").ShouldBe(0);
-      cliText.ShouldNotContain("No matching tag");
+      cliText.ShouldNotContain("Filtered out by tag");
 
       CommandOutput cliSkipsOtherClassCommandOutput = await RunValidationAsync(
         ["--", "--filter-class", "EdgeCase", "--filter-tag", "MtpValidation"],
@@ -223,7 +223,7 @@ namespace Mtp_
       SummaryCount(blankText, "total").ShouldBe(1);
       SummaryCount(blankText, "succeeded").ShouldBe(1);
       SummaryCount(blankText, "skipped").ShouldBe(0);
-      blankText.ShouldNotContain("No matching tag");
+      blankText.ShouldNotContain("Filtered out by tag");
     }
 
     public static async Task InputRows_Should_ListAndRunTheSameNodes()

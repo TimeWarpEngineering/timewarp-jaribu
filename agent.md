@@ -54,7 +54,7 @@ TestRunner.RunTestsAsync(sink)
 
 - **TestNodeState** — Enum with 8 states aligned to MTP: Discovered, InProgress, Passed, Failed, Skipped, Timeout, Error, Cancelled
 - **TestNodeInfo** — Record representing a single test result with Uid, DisplayName, State, Duration, Exception, Message, Parameters
-- **TestRunStats** — Record with aggregated stats: ClassName, StartTime, Duration, PassedCount, FailedCount, SkippedCount. FailedCount includes Failed, Error, Timeout, and Cancelled.
+- **TestRunStats** — Record with aggregated stats: ClassName, StartTime, Duration, PassedCount, FailedCount, SkippedCount, FilteredCount. FailedCount includes Failed, Error, Timeout, and Cancelled.
 - **ITestResultSink** — Interface for receiving test lifecycle events (discovered, started, completed, run started/completed)
 
 ### Core Components
@@ -64,7 +64,7 @@ TestRunner.RunTestsAsync(sink)
 - An empty class, and `RunAllTests` with no registered classes, fails unless `TestRunOptions.AllowEmpty` or `--allow-empty` is set. A method, method-predicate, or case filter skips that empty-class node
 - Sink-based API: `RunTestsAsync<T>(sink)` and `RunTestsAsync(type, sink)`
 - Backward-compatible API: `RunTests<T>()` and `RunAllTests()` use TerminalSink internally. They do not clear the runfile cache
-- Filters tests by [Skip], [TestTag], `JARIBU_FILTER_TAG`, and `JARIBU_EXCLUDE_TAG`. Tags are free-form. An include matches any listed tag. An exclude skips a carrier after include, and the message names that tag. A blank variable is ignored. A null filter inside a run does not read the environment. A class or method whose tags exist and none match is one Skipped node per method. A rejected attribute on that method is an Error node, and the run fails
+- Filters tests by [Skip], [TestTag], `JARIBU_FILTER_TAG`, and `JARIBU_EXCLUDE_TAG`. Tags are free-form. An include matches any listed tag. Exclusions apply after inclusion. A blank variable is ignored. A null filter inside a run does not read the environment. Discovery and execution omit methods removed by class or method tags. The run reports the number removed once. By default, `dotnet test` exits 8 when no nodes remain. A rejected attribute on that method is an Error node, and the run fails
 - `TestRunner.Skip(reason)` ends the current test body and reports Skipped with the given reason. CleanUp still runs.
 - Supports parameterized tests via [Input] attributes
 - Resolves Setup/CleanUp once per class with the same signature rule as SetupOnce/CleanUpOnce. A near-miss hook fails the class

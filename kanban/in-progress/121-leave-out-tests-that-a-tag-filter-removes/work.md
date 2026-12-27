@@ -4,6 +4,8 @@
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T08:05:46Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session f670f40f-0d48-47a3-871b-3b7f2b230e38, max-turns 120, artifacts verdict.json — 2026-12-27T08:08:04Z
 
+- Fix pass 2 addresses round 1 findings M1 through M5 on the same goal.
+
 ## Goal (implementer restatement)
 
 - Leave out tests that a tag filter removes, in discovery and in the run.
@@ -28,7 +30,7 @@
 
 ## Results
 
-Discovery and execution now omit methods removed by tag filters. Runs report one removal count and class spans record filtered and skipped counts separately. Selected `[Skip]` methods still report Skipped and rejected attributes still report Error. Empty tag selections now reach the default `dotnet test` zero-test policy and exit with code 8.
+Discovery and execution now omit methods removed by tag filters. Runs report one removal count and class spans record filtered and skipped counts separately. Selected `[Skip]` methods still report Skipped and rejected attributes still report Error. Empty tag selections now reach the default `dotnet test` zero-test policy and exit with code 8. Fully filtered classes record a skipped outcome with unset status. Standalone runs identify the tags that removed every name match. The MTP adapter uses a session message so the removal count appears at default verbosity.
 
 ### How to validate
 
@@ -49,8 +51,22 @@ Discovery and execution now omit methods removed by tag filters. Runs report one
   - `tests/timewarp-jaribu/single-file-tests/output/test-runner.reporting-cleanup.cs` passed.
 - `ganda repo audit --fix` passed 50 checks with zero failures. One advisory flagged existing unmatched `.editorconfig` patterns for `_Imports.cs`, `*.g.cs` and `**/bench-probe.g.cs`.
 
+#### Fix pass 2
+
+- Smoke with the six files below in one sequential `./bin/dev test` call. Expect exit 1 and the applicable tag options when tags remove every name match. Expect one MTP count line for both partial and empty selections.
+- `./bin/dev build` passed after correcting CA1861 and IDE0300 in the MTP assertions and rebuilding with the session message.
+- `./bin/dev test` ran the following files. The initial run passed five. The new count assertion exposed that MTP hid ordinary text even at detailed verbosity.
+  - `tests/timewarp-jaribu/single-file-tests/mtp/mtp-tag-filter.cs` passed on the focused rerun after switching to a session message. Default output shows exactly one line with 4 removed for the partial selection and 5 for the empty selection (exit 8).
+  - `tests/timewarp-jaribu/single-file-tests/mtp/mtp-node-identity.cs` passed.
+  - `tests/timewarp-jaribu/single-file-tests/mtp/mtp-validation-harness.cs` passed.
+  - `tests/timewarp-jaribu/single-file-tests/core/test-runner.runner-guards.cs` passed.
+  - `tests/timewarp-jaribu/single-file-tests/core/test-runner.tag-filter.cs` passed both tag diagnostics and the genuine name misses.
+  - `tests/timewarp-jaribu/single-file-tests/core/test-runner.telemetry.cs` passed the outcome, status, count and export checks.
+- `ganda repo audit --fix` passed 50 checks with zero failures and one existing advisory for three unmatched .editorconfig patterns.
+
 ### Review
 
 - Round 1 reviewed commit `a0ff6dc` on the `general` axis at effort 2. The goal restatement matches the task, so no misread was recorded.
 - Open after round 1: 2 bugs (M1, M2), 2 suggestions (M3, M4) and 1 nit (M5). There is no disposition yet. A fix pass is needed.
 - The findings are in `review/round-1/`.
+- Fix pass 2 addressed M1 and M2 in class telemetry and standalone diagnostics. M3 updated the skill and reference docs. M4 added exact MTP output checks and fixed delivery. M5 removed stale skip terminology and assertions.
