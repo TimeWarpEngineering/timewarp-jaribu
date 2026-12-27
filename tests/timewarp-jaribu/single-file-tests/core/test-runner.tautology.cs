@@ -46,7 +46,7 @@ namespace Tautology_
       TautologyCollectingSink tautologyCollectingSink = new();
       TestRunStats testRunStats = await RunTestsAsync<Explicit_Given_>(
         tautologyCollectingSink,
-        tautology: new TautologyOptions(CollectCoverage: true, Prove: true));
+        new TestRunOptions { TautologyOptions = new TautologyOptions(CollectCoverage: true, Prove: true) });
 
       TautologyFinding tautologyFinding = testRunStats.TautologyFindings.ShouldHaveSingleItem();
       tautologyFinding.Violation.ShouldBeFalse();
@@ -62,7 +62,7 @@ namespace Tautology_
     {
       TestRunStats testRunStats = await RunTestsAsync<Inferred_Given_>(
         new TautologyCollectingSink(),
-        tautology: new TautologyOptions(CollectCoverage: true, Prove: true));
+        new TestRunOptions { TautologyOptions = new TautologyOptions(CollectCoverage: true, Prove: true) });
 
       TautologyFinding tautologyFinding = testRunStats.TautologyFindings.ShouldHaveSingleItem();
       tautologyFinding.Violation.ShouldBeFalse();
@@ -75,7 +75,7 @@ namespace Tautology_
     {
       TestRunStats testRunStats = await RunTestsAsync<TrailingGetter_Given_>(
         new TautologyCollectingSink(),
-        tautology: new TautologyOptions(CollectCoverage: true, Prove: true));
+        new TestRunOptions { TautologyOptions = new TautologyOptions(CollectCoverage: true, Prove: true) });
 
       TautologyFinding tautologyFinding = testRunStats.TautologyFindings.ShouldHaveSingleItem();
       tautologyFinding.Violation.ShouldBeFalse();
@@ -88,7 +88,7 @@ namespace Tautology_
     {
       TestRunStats testRunStats = await RunTestsAsync<Generic_Given_>(
         new TautologyCollectingSink(),
-        tautology: new TautologyOptions(CollectCoverage: true, Prove: true));
+        new TestRunOptions { TautologyOptions = new TautologyOptions(CollectCoverage: true, Prove: true) });
 
       TautologyFinding tautologyFinding = testRunStats.TautologyFindings.ShouldHaveSingleItem();
       tautologyFinding.Covered.ShouldBeGreaterThan(0);
@@ -102,7 +102,7 @@ namespace Tautology_
     {
       TestRunStats testRunStats = await RunTestsAsync<Property_Given_>(
         new TautologyCollectingSink(),
-        tautology: new TautologyOptions(CollectCoverage: true, Prove: true));
+        new TestRunOptions { TautologyOptions = new TautologyOptions(CollectCoverage: true, Prove: true) });
 
       TautologyFinding tautologyFinding = testRunStats.TautologyFindings.ShouldHaveSingleItem();
       tautologyFinding.Violation.ShouldBeFalse();
@@ -116,7 +116,7 @@ namespace Tautology_
     {
       TestRunStats testRunStats = await RunTestsAsync<ClosedGeneric_Given_>(
         new TautologyCollectingSink(),
-        tautology: new TautologyOptions(CollectCoverage: true, Prove: true));
+        new TestRunOptions { TautologyOptions = new TautologyOptions(CollectCoverage: true, Prove: true) });
 
       TautologyFinding tautologyFinding = testRunStats.TautologyFindings.ShouldHaveSingleItem();
       tautologyFinding.Violation.ShouldBeFalse();
@@ -130,7 +130,7 @@ namespace Tautology_
     {
       TestRunStats testRunStats = await RunTestsAsync<Unknown_Given_>(
         new TautologyCollectingSink(),
-        tautology: new TautologyOptions(CollectCoverage: true, Prove: true));
+        new TestRunOptions { TautologyOptions = new TautologyOptions(CollectCoverage: true, Prove: true) });
 
       TautologyFinding tautologyFinding = testRunStats.TautologyFindings.ShouldHaveSingleItem();
       tautologyFinding.Violation.ShouldBeTrue();
@@ -143,7 +143,7 @@ namespace Tautology_
     {
       TestRunStats testRunStats = await RunTestsAsync<Nested_Given_>(
         new TautologyCollectingSink(),
-        tautology: new TautologyOptions(CollectCoverage: true, Prove: true));
+        new TestRunOptions { TautologyOptions = new TautologyOptions(CollectCoverage: true, Prove: true) });
 
       TautologyFinding tautologyFinding = testRunStats.TautologyFindings.ShouldHaveSingleItem();
       tautologyFinding.Covered.ShouldBeGreaterThan(0);
@@ -157,7 +157,7 @@ namespace Tautology_
     {
       TestRunStats testRunStats = await RunTestsAsync<Discarded_Given_>(
         new TautologyCollectingSink(),
-        tautology: new TautologyOptions(CollectCoverage: true, Prove: true));
+        new TestRunOptions { TautologyOptions = new TautologyOptions(CollectCoverage: true, Prove: true) });
 
       TautologyFinding tautologyFinding = testRunStats.TautologyFindings.ShouldHaveSingleItem();
       tautologyFinding.Covered.ShouldBeGreaterThan(0);
@@ -172,7 +172,7 @@ namespace Tautology_
     {
       TestRunStats testRunStats = await RunTestsAsync<Using_Given_>(
         new TautologyCollectingSink(),
-        tautology: new TautologyOptions(CollectCoverage: true, Prove: true));
+        new TestRunOptions { TautologyOptions = new TautologyOptions(CollectCoverage: true, Prove: true) });
 
       TautologyFinding tautologyFinding = testRunStats.TautologyFindings.ShouldHaveSingleItem();
       tautologyFinding.Violation.ShouldBeFalse();
@@ -186,7 +186,7 @@ namespace Tautology_
     {
       TestRunStats testRunStats = await RunTestsAsync<FinallyReset_Given_>(
         new TautologyCollectingSink(),
-        tautology: new TautologyOptions(CollectCoverage: true, Prove: true));
+        new TestRunOptions { TautologyOptions = new TautologyOptions(CollectCoverage: true, Prove: true) });
 
       TautologyFinding tautologyFinding = testRunStats.TautologyFindings.ShouldHaveSingleItem();
       tautologyFinding.Violation.ShouldBeFalse();
@@ -200,7 +200,7 @@ namespace Tautology_
     {
       TestRunStats testRunStats = await RunTestsAsync<BracketReset_Given_>(
         new TautologyCollectingSink(),
-        tautology: new TautologyOptions(CollectCoverage: true, Prove: true));
+        new TestRunOptions { TautologyOptions = new TautologyOptions(CollectCoverage: true, Prove: true) });
 
       TautologyFinding tautologyFinding = testRunStats.TautologyFindings.ShouldHaveSingleItem();
       tautologyFinding.Violation.ShouldBeFalse();
@@ -215,7 +215,7 @@ namespace Tautology_
       _ = TautologySubject.Scale(0);
       TestRunStats testRunStats = await RunTestsAsync<Timeout_Given_>(
         new TautologyCollectingSink(),
-        tautology: new TautologyOptions(CollectCoverage: true));
+        new TestRunOptions { TautologyOptions = new TautologyOptions(CollectCoverage: true) });
 
       TautologyFinding tautologyFinding = testRunStats.TautologyFindings.ShouldHaveSingleItem();
       tautologyFinding.Covered.ShouldBe(0);
@@ -229,7 +229,7 @@ namespace Tautology_
       _ = TautologySubject.Scale(0);
       TestRunStats testRunStats = await RunTestsAsync<Constant_Given_>(
         new TautologyCollectingSink(),
-        tautology: new TautologyOptions(CollectCoverage: true));
+        new TestRunOptions { TautologyOptions = new TautologyOptions(CollectCoverage: true) });
 
       TautologyFinding tautologyFinding = testRunStats.TautologyFindings.ShouldHaveSingleItem();
       tautologyFinding.Covered.ShouldBe(0);
@@ -246,7 +246,7 @@ namespace Tautology_
       TautologyCollectingSink tautologyCollectingSink = new();
       TestRunStats testRunStats = await RunTestsAsync<Constant_Given_>(
         tautologyCollectingSink,
-        tautology: new TautologyOptions(CollectCoverage: true, Strict: true));
+        new TestRunOptions { TautologyOptions = new TautologyOptions(CollectCoverage: true, Strict: true) });
 
       testRunStats.Success.ShouldBeFalse();
       tautologyCollectingSink.Results[0].State.ShouldBe(TestNodeState.Failed);
@@ -259,7 +259,7 @@ namespace Tautology_
     {
       TestRunStats testRunStats = await RunTestsAsync<Known_Given_>(
         new TautologyCollectingSink(),
-        tautology: new TautologyOptions(CollectCoverage: true, Prove: true, Strict: true));
+        new TestRunOptions { TautologyOptions = new TautologyOptions(CollectCoverage: true, Prove: true, Strict: true) });
 
       TautologyFinding tautologyFinding = testRunStats.TautologyFindings.ShouldHaveSingleItem();
       tautologyFinding.Known.ShouldBeTrue();
@@ -275,7 +275,7 @@ namespace Tautology_
       _ = TautologySubject.Scale(0);
       TestRunStats testRunStats = await RunTestsAsync<Inferred_Given_>(
         new TautologyCollectingSink(),
-        tautology: new TautologyOptions(RequireClaims: true));
+        new TestRunOptions { TautologyOptions = new TautologyOptions(RequireClaims: true) });
 
       TautologyFinding tautologyFinding = testRunStats.TautologyFindings.ShouldHaveSingleItem();
       tautologyFinding.Violation.ShouldBeTrue();
@@ -288,8 +288,7 @@ namespace Tautology_
     {
       using TestTerminal testTerminal = new();
       int exitCode = await RunTests<Rank_Given_>(
-        terminal: testTerminal,
-        tautology: new TautologyOptions(CollectCoverage: true, Prove: true));
+        new TestRunOptions { Terminal = testTerminal, TautologyOptions = new TautologyOptions(CollectCoverage: true, Prove: true) });
 
       exitCode.ShouldBe(0);
       string text = testTerminal.Output;

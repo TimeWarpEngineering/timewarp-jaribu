@@ -28,8 +28,8 @@ namespace TimeWarp.Jaribu.TestingPlatform;
 // The outermost close clears MethodSourceLocation caches after that attempt,
 // including when dispose fails, so a long-lived host drops PDB maps.
 // The adapter passes the raw --filter-tag argument, or null when that option
-// is unset, into DiscoverTestCases and RunTestsAsync as filterTags. --exclude-tag
-// is the same for excludeTags. A set list is explicit, so that side does not also
+// is unset, into DiscoverTestCases and RunTestsAsync as IncludeTags. --exclude-tag
+// is the same for ExcludeTags. A set list is explicit, so that side does not also
 // read the environment. An unset option passes null and the outer run reads
 // JARIBU_FILTER_TAG or JARIBU_EXCLUDE_TAG. Core trims each argument. A class or
 // method whose tags exist and none match is one method-level node.
@@ -249,18 +249,21 @@ internal sealed class JaribuTestFramework : ITestFramework, IDataProducer, IOutp
           continue;
         }
 
+        TestRunOptions testRunOptions = new()
+        {
+          IncludeTags = filterTags,
+          ExcludeTags = excludeTags,
+          MethodNameContains = filterMethod,
+          CasePredicate = testExecutionFilter is NopFilter
+            ? null
+            : reportedTestCase => MtpTreeFilter.Matches(type, reportedTestCase, testExecutionFilter),
+          StrictSignatures = strictSignatures,
+          AllowEmpty = allowEmpty,
+          TautologyOptions = currentTautologyOptions
+        };
         if (isDiscovery)
         {
-          Func<ReportedTestCase, bool>? discoveryPredicate = testExecutionFilter is NopFilter
-            ? null
-            : reportedTestCase => MtpTreeFilter.Matches(type, reportedTestCase, testExecutionFilter);
-          foreach (ReportedTestCase reportedTestCase in TestRunner.DiscoverTestCases(
-            type,
-            filterTag: null,
-            methodNameContains: filterMethod,
-            casePredicate: discoveryPredicate,
-            filterTags: filterTags,
-            excludeTags: excludeTags))
+          foreach (ReportedTestCase reportedTestCase in TestRunner.DiscoverTestCases(type, testRunOptions))
           {
             if (cancellationToken.IsCancellationRequested)
             {
@@ -280,23 +283,9 @@ internal sealed class JaribuTestFramework : ITestFramework, IDataProducer, IOutp
         }
         else
         {
-          Func<ReportedTestCase, bool>? casePredicate = testExecutionFilter is NopFilter
-            ? null
-            : reportedTestCase => MtpTreeFilter.Matches(type, reportedTestCase, testExecutionFilter);
-          bool selectionFilter = casePredicate is not null || filterMethod is not null;
+          bool selectionFilter = testRunOptions.CasePredicate is not null || filterMethod is not null;
           TestRunStats testRunStats = await TestRunner.RunTestsAsync(
-            type,
-            mtpSink,
-            filterTag: null,
-            methodNameContains: filterMethod,
-            casePredicate: casePredicate,
-            strictSignatures: strictSignatures,
-            allowEmpty: allowEmpty,
-            cancellationToken: cancellationToken,
-            tautology: currentTautologyOptions,
-            filterTags: filterTags,
-            excludeTags: excludeTags
-          ).ConfigureAwait(false);
+            type, mtpSink, testRunOptions, cancellationToken).ConfigureAwait(false);
           tautologyFindings.AddRange(testRunStats.TautologyFindings);
           if (testRunStats.SignatureWarnings.Count > 0 && (!selectionFilter || testRunStats.TotalTests > 0))
           {

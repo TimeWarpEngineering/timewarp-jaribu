@@ -32,7 +32,7 @@ namespace TestRunner_
       MethodFilterCollectingSink methodFilterCollectingSink = new();
       TestRunStats testRunStats = await TestRunner.RunTestsAsync<MethodFilterFixture>(
         methodFilterCollectingSink,
-        methodNameContains: "Alpha");
+        new TestRunOptions { MethodNameContains = "Alpha" });
 
       testRunStats.Success.ShouldBeTrue();
       testRunStats.PassedCount.ShouldBe(1);
@@ -50,7 +50,7 @@ namespace TestRunner_
       MethodFilterCollectingSink methodFilterCollectingSink = new();
       TestRunStats testRunStats = await TestRunner.RunTestsAsync<MethodFilterFixture>(
         methodFilterCollectingSink,
-        methodNameContains: "beta");
+        new TestRunOptions { MethodNameContains = "beta" });
 
       testRunStats.Success.ShouldBeTrue();
       testRunStats.PassedCount.ShouldBe(1);
@@ -65,7 +65,7 @@ namespace TestRunner_
       MethodFilterCollectingSink methodFilterCollectingSink = new();
       TestRunStats testRunStats = await TestRunner.RunTestsAsync<MethodFilterFixture>(
         methodFilterCollectingSink,
-        methodPredicate: methodInfo => methodInfo.Name == nameof(MethodFilterFixture.AlphaTest));
+        new TestRunOptions { MethodPredicate = methodInfo => methodInfo.Name == nameof(MethodFilterFixture.AlphaTest) });
 
       testRunStats.Success.ShouldBeTrue();
       testRunStats.PassedCount.ShouldBe(1);

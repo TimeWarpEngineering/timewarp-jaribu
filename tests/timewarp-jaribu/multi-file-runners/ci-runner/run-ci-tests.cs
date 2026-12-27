@@ -22,8 +22,9 @@
 WriteLine("CI Test Runner - Running CI-safe tests only");
 WriteLine();
 
-return await RunAllTests(
-  coverage: new RunfileCoverageOptions
+return await RunAllTests(new TestRunOptions
+{
+  RunfileCoverageOptions = new RunfileCoverageOptions
   {
     ResultsDirectory = "artifacts/coverage/runfile",
     ModuleFilter = string.Join(
@@ -31,4 +32,5 @@ return await RunAllTests(
       RunfileCoverageOptions.TestsModuleExclude,
       RunfileCoverageOptions.MsBuildModuleExclude,
       RunfileCoverageOptions.MicrosoftBuildModuleExclude)
-  });
+  }
+});

@@ -27,13 +27,13 @@ namespace TestRunner_
 {
   static class MultiClassHelper
   {
-    public static async Task<RunnerCollectingSink> RunAllRegisteredAsync(string? filterTag = null)
+    public static async Task<RunnerCollectingSink> RunAllRegisteredAsync(TestRunOptions? testRunOptions = null)
     {
       RunnerCollectingSink runnerCollectingSink = new();
 
       foreach (Type type in TestRunner.RegisteredTestClasses.ToArray())
       {
-        await TestRunner.RunTestsAsync(type, runnerCollectingSink, filterTag);
+        await TestRunner.RunTestsAsync(type, runnerCollectingSink, testRunOptions);
       }
 
       return runnerCollectingSink;
@@ -172,7 +172,7 @@ namespace TestRunner_
         MismatchedSampleTestClass.Runs = 0;
         TestRunner.RegisterTests<MismatchedSampleTestClass>();
 
-        RunnerCollectingSink runnerCollectingSink = await MultiClassHelper.RunAllRegisteredAsync(filterTag: "Integration");
+        RunnerCollectingSink runnerCollectingSink = await MultiClassHelper.RunAllRegisteredAsync(new TestRunOptions { IncludeTags = ["Integration"] });
 
         runnerCollectingSink.ClassStats.Single(testRunStats => testRunStats.ClassName == nameof(SampleTestClassA)).PassedCount.ShouldBe(2);
         runnerCollectingSink.ClassStats.Single(testRunStats => testRunStats.ClassName == nameof(TaggedSampleTestClass)).PassedCount.ShouldBe(1);

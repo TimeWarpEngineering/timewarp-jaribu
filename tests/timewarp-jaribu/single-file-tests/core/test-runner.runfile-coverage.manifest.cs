@@ -226,13 +226,13 @@ public partial class RunfileCoverage_Given_
           + "using static TimeWarp.Jaribu.TestRunner;" + Environment.NewLine
           + Environment.NewLine
           + "string results = args[0];" + Environment.NewLine
-          + "return await RunAllTests(" + Environment.NewLine
-          + "  allowEmpty: true," + Environment.NewLine
-          + "  coverage: new RunfileCoverageOptions" + Environment.NewLine
+          + "return await RunAllTests(new TestRunOptions {" + Environment.NewLine
+          + "  AllowEmpty = true," + Environment.NewLine
+          + "  RunfileCoverageOptions = new RunfileCoverageOptions" + Environment.NewLine
           + "  {" + Environment.NewLine
           + "    ResultsDirectory = results," + Environment.NewLine
           + "    ModuleFilter = \"Sentinel\\\\.dll\"" + Environment.NewLine
-          + "  });" + Environment.NewLine);
+          + "  } });" + Environment.NewLine);
         return new ManifestWorkspace(
           root,
           repoDirectory,

@@ -59,7 +59,7 @@ public class YourTestClassName
 
 ## Runfile code coverage
 
-`RunAllTests` collects Cobertura when the call passes `new RunfileCoverageOptions()` or the process has `JARIBU_COVERAGE=1`. The runner relaunches under `dotnet-coverage collect -f cobertura -o <results-dir>/coverage.cobertura.xml -- dotnet <runner> …` and returns the child exit code. The default directory is `artifacts/coverage`. `JARIBU_COVERAGE_RESULTS` and `RunfileCoverageOptions.ResultsDirectory` override it. The settings file includes the consuming repository's project assemblies. Sources match that repo's directory or the deterministic `/_/` prefix, and dependency assemblies stay out. The default module filter also excludes assembly file names that contain `Tests`, `Jaribu`, or `MSBuild`. A directory named `tests` does not match. `JARIBU_COVERAGE_MODULE_FILTER` or `ModuleFilter` replaces that assembly list and does not remove the project include or the source rule. A report with no classes fails the run. A manifest found from the working directory keeps that directory; the manifest directory is used only when the runner file's manifest is outside the working directory. A missing `dotnet-coverage` fails the run and names `dotnet tool install -g dotnet-coverage`. A local manifest is `dotnet-tools.json` or `.config/dotnet-tools.json`.
+`RunAllTests` collects Cobertura when the call sets `TestRunOptions.RunfileCoverageOptions` or the process has `JARIBU_COVERAGE=1`. The runner relaunches under `dotnet-coverage collect -f cobertura -o <results-dir>/coverage.cobertura.xml -- dotnet <runner> …` and returns the child exit code. The default directory is `artifacts/coverage`. `JARIBU_COVERAGE_RESULTS` and `RunfileCoverageOptions.ResultsDirectory` override it. The settings file includes the consuming repository's project assemblies. Sources match that repo's directory or the deterministic `/_/` prefix, and dependency assemblies stay out. The default module filter also excludes assembly file names that contain `Tests`, `Jaribu`, or `MSBuild`. A directory named `tests` does not match. `JARIBU_COVERAGE_MODULE_FILTER` or `ModuleFilter` replaces that assembly list and does not remove the project include or the source rule. A report with no classes fails the run. A manifest found from the working directory keeps that directory; the manifest directory is used only when the runner file's manifest is outside the working directory. A missing `dotnet-coverage` fails the run and names `dotnet tool install -g dotnet-coverage`. A local manifest is `dotnet-tools.json` or `.config/dotnet-tools.json`.
 
 why: task 108 review round 1 M2
 
@@ -87,10 +87,10 @@ Normal runs ignore `[Proves]`. Prove mode (`--prove`, `JARIBU_PROVE=1`) is a CI 
 ## Test Methods
 
 - Must be `public static async Task`
-- `Task<T>`, `ValueTask`, `ValueTask<T>`, `async void`, and open generic `Task` are near-misses: a warning by default, a failed run when `strictSignatures: true` or MTP `--strict-signatures` is set. `dotnet test` prints the warning. A host that drops output-device warnings reports the same text as a skipped node. Overloaded near-miss names each become an Error in strict mode. A method predicate or case predicate that selects nothing omits those Error nodes. A method-name filter still reports them
+- `Task<T>`, `ValueTask`, `ValueTask<T>`, `async void`, and open generic `Task` are near-misses: a warning by default, a failed run when `new TestRunOptions { StrictSignatures = true }` or MTP `--strict-signatures` is set. `dotnet test` prints the warning. A host that drops output-device warnings reports the same text as a skipped node. Overloaded near-miss names each become an Error in strict mode. A method predicate or case predicate that selects nothing omits those Error nodes. A method-name filter still reports them
 why: task 044 review round 2; CI run 42452007606, SDK 10.0.403 drops the warning line
 - Ordinary `void` helpers are ignored
-- A class with no discoverable tests fails unless `allowEmpty: true` or MTP `--allow-empty` is set. The same flag opts out of the failure when `RunAllTests` has no registered classes, unless a tag filter is resolved. A method, method-predicate, or case filter skips that empty-class node
+- A class with no discoverable tests fails unless `TestRunOptions.AllowEmpty` or MTP `--allow-empty` is set. The same flag opts out of the failure when `RunAllTests` has no registered classes, unless a tag filter is resolved. A method, method-predicate, or case filter skips that empty-class node
 why: task 044 review round 1; task 075 review round 1
 - The reported class name drops one trailing `Tests` when the name is longer than that suffix
 - Follow the naming convention below
@@ -334,7 +334,7 @@ why: Steven 2026-11-18, timewarp-ganda task 666 ("You can run one file at a time
 JARIBU_FILTER_TAG=ci,smoke JARIBU_EXCLUDE_TAG=slow ./my-test.cs
 ```
 
-A standalone run whose tag filter executes no test exits 1 even with `allowEmpty`. MTP reports Skipped and does not apply that rule.
+A standalone run whose tag filter executes no test exits 1 even with `TestRunOptions.AllowEmpty`. MTP reports Skipped and does not apply that rule.
 why: task 075 review round 1
 
 ```bash
@@ -356,14 +356,15 @@ Tags are free-form. The repository decides its vocabulary.
 
 | Option | Match | Semantics |
 |--------|-------|-----------|
-| `--filter-tag` | Any listed tag; repeat the option. `JARIBU_FILTER_TAG` is a comma list and CLI wins when set. A blank variable is ignored and each entry is trimmed | A class or method whose tags exist and none match is one **Skipped** node per method. Discovery lists it and the run reports Skipped. A rejected attribute on that method is an **Error** node, and the run fails. A standalone run whose tag filter executes no test exits 1 even with `allowEmpty`. MTP reports Skipped and does not apply that rule. |
+| `--filter-tag` | Any listed tag; repeat the option. `JARIBU_FILTER_TAG` is a comma list and CLI wins when set. A blank variable is ignored and each entry is trimmed | A class or method whose tags exist and none match is one **Skipped** node per method. Discovery lists it and the run reports Skipped. A rejected attribute on that method is an **Error** node, and the run fails. A standalone run whose tag filter executes no test exits 1 even with `TestRunOptions.AllowEmpty`. MTP reports Skipped and does not apply that rule. |
 | `--exclude-tag` | Any listed tag, after include. `JARIBU_EXCLUDE_TAG` is a comma list | A carrier is one **Skipped** node. The message names the tag (`excluded by tag "slow"`) |
 | `--filter-class` | Class FullName substring | Non-match → **omitted** |
 | `--filter-method` | Method name substring | Non-match → **omitted** |
 | `--strict-signatures` | Flag | Near-miss signatures fail the run. The default warns |
 | `--allow-empty` | Flag | A class with no discoverable tests succeeds |
 
-Core API: `RunTestsAsync(..., filterTag, methodNameContains, methodPredicate, ..., filterTags, excludeTag, excludeTags)` — method-name and predicate filters are selection (omit). `filterTag` is one tag. `filterTags` and `excludeTags` add more, and a test matches include when it carries any of them. A tag miss or an exclude at class or method level emits one Skipped node per method. A null filter inside a run does not read the environment. A rejected attribute on that method is an Error node, and the run fails.
+<!-- why: task 109 runner API migration, 2026-12-27 -->
+Pass `TestRunOptions` to discovery and execution. Method-name and predicate filters omit nonmatches. Each entry in `IncludeTags` or `ExcludeTags` is one literal tag. Any include matches, then exclusions apply. A tag miss or an exclude at class or method level emits one Skipped node per method. A null filter inside a run does not read the environment. A rejected attribute on that method is an Error node, and the run fails.
 why: task 043; task 053, a class tag miss does not hide a rejected attribute; task 073, multi-tag include and exclude
 
 ## Sink-Based API

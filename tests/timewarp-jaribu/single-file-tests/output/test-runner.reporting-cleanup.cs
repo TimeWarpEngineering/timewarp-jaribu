@@ -92,7 +92,7 @@ namespace TestRunner_
     {
       ReportingFilterFixture.Reset();
       ReportingCollectingSink reportingCollectingSink = new();
-      TestRunStats testRunStats = await TestRunner.RunTestsAsync<ReportingFilterFixture>(reportingCollectingSink, filterTag: "feature");
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<ReportingFilterFixture>(reportingCollectingSink, new TestRunOptions { IncludeTags = ["feature"] });
 
       testRunStats.Success.ShouldBeTrue();
       testRunStats.PassedCount.ShouldBe(1);
@@ -127,7 +127,7 @@ namespace TestRunner_
       ReportingCollectingSink allowedReportingCollectingSink = new();
       TestRunStats allowedStatsTestRunStats = await TestRunner.RunTestsAsync<ReportingEmptyClassFixture>(
         allowedReportingCollectingSink,
-        allowEmpty: true);
+        new TestRunOptions { AllowEmpty = true });
       allowedStatsTestRunStats.Success.ShouldBeTrue();
       allowedStatsTestRunStats.TotalTests.ShouldBe(0);
       allowedReportingCollectingSink.Results.ShouldBeEmpty();

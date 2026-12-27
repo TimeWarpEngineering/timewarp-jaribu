@@ -34,7 +34,7 @@ namespace TestRunner_
     {
       TagFilterIncludeFixture.Reset();
       (TestRunStats testRunStats, TagFilterSink tagFilterSink) = await RunAsync<TagFilterIncludeFixture>(
-        filterTags: ["ci", "smoke"]);
+        new TestRunOptions { IncludeTags = ["ci", "smoke"] });
 
       testRunStats.PassedCount.ShouldBe(3);
       testRunStats.SkippedCount.ShouldBe(1);
@@ -44,7 +44,7 @@ namespace TestRunner_
       TagFilterIncludeFixture.PlainRuns.ShouldBe(1);
       TagFilterIncludeFixture.UnitRuns.ShouldBe(0);
       Message(tagFilterSink, nameof(TagFilterIncludeFixture.Unit)).ShouldBe("No matching tag 'ci', 'smoke'");
-      Discovered<TagFilterIncludeFixture>(filterTags: ["ci", "smoke"]).ShouldBe(CompletedUids(tagFilterSink));
+      Discovered<TagFilterIncludeFixture>(new TestRunOptions { IncludeTags = ["ci", "smoke"] }).ShouldBe(CompletedUids(tagFilterSink));
       await Task.CompletedTask;
     }
 
@@ -53,7 +53,7 @@ namespace TestRunner_
     {
       TagFilterIncludeFixture.Reset();
       (TestRunStats testRunStats, TagFilterSink tagFilterSink) = await RunAsync<TagFilterIncludeFixture>(
-        filterTag: "ci,smoke");
+        new TestRunOptions { IncludeTags = ["ci,smoke"] });
 
       testRunStats.PassedCount.ShouldBe(1);
       testRunStats.SkippedCount.ShouldBe(3);
@@ -70,7 +70,7 @@ namespace TestRunner_
     {
       TagFilterExcludeFixture.Reset();
       (TestRunStats testRunStats, TagFilterSink tagFilterSink) = await RunAsync<TagFilterExcludeFixture>(
-        excludeTags: ["Slow", "flaky"]);
+        new TestRunOptions { ExcludeTags = ["Slow", "flaky"] });
 
       testRunStats.PassedCount.ShouldBe(1);
       testRunStats.SkippedCount.ShouldBe(2);
@@ -80,7 +80,7 @@ namespace TestRunner_
       TagFilterExcludeFixture.FlakyRuns.ShouldBe(0);
       Message(tagFilterSink, nameof(TagFilterExcludeFixture.Slow)).ShouldBe("excluded by tag \"Slow\"");
       Message(tagFilterSink, nameof(TagFilterExcludeFixture.Flaky)).ShouldBe("excluded by tag \"flaky\"");
-      Discovered<TagFilterExcludeFixture>(excludeTags: ["Slow", "flaky"]).ShouldBe(CompletedUids(tagFilterSink));
+      Discovered<TagFilterExcludeFixture>(new TestRunOptions { ExcludeTags = ["Slow", "flaky"] }).ShouldBe(CompletedUids(tagFilterSink));
       await Task.CompletedTask;
     }
 
@@ -89,8 +89,7 @@ namespace TestRunner_
     {
       TagFilterBothFixture.Reset();
       (TestRunStats testRunStats, TagFilterSink tagFilterSink) = await RunAsync<TagFilterBothFixture>(
-        filterTags: ["smoke"],
-        excludeTags: ["slow"]);
+        new TestRunOptions { IncludeTags = ["smoke"], ExcludeTags = ["slow"] });
 
       testRunStats.PassedCount.ShouldBe(1);
       testRunStats.SkippedCount.ShouldBe(2);
@@ -99,7 +98,7 @@ namespace TestRunner_
       TagFilterBothFixture.SlowRuns.ShouldBe(0);
       Message(tagFilterSink, nameof(TagFilterBothFixture.SmokeSlow)).ShouldBe("excluded by tag \"slow\"");
       Message(tagFilterSink, nameof(TagFilterBothFixture.Slow)).ShouldBe("No matching tag 'smoke'");
-      Discovered<TagFilterBothFixture>(filterTags: ["smoke"], excludeTags: ["slow"])
+      Discovered<TagFilterBothFixture>(new TestRunOptions { IncludeTags = ["smoke"], ExcludeTags = ["slow"] })
         .ShouldBe(CompletedUids(tagFilterSink));
       await Task.CompletedTask;
     }
@@ -109,7 +108,7 @@ namespace TestRunner_
     {
       TagFilterClassExcludeFixture.Reset();
       (TestRunStats testRunStats, TagFilterSink tagFilterSink) = await RunAsync<TagFilterClassExcludeFixture>(
-        excludeTag: "slow");
+        new TestRunOptions { ExcludeTags = ["slow"] });
 
       testRunStats.PassedCount.ShouldBe(0);
       testRunStats.SkippedCount.ShouldBe(2);
@@ -117,7 +116,7 @@ namespace TestRunner_
       TagFilterClassExcludeFixture.SetupOnceRuns.ShouldBe(0);
       tagFilterSink.Results.ShouldAllBe(testNodeInfo => testNodeInfo.Message == "excluded by tag \"slow\"");
       tagFilterSink.Results.ShouldAllBe(testNodeInfo => !testNodeInfo.Uid.Contains("[0]", StringComparison.Ordinal));
-      Discovered<TagFilterClassExcludeFixture>(excludeTag: "slow").ShouldBe(CompletedUids(tagFilterSink));
+      Discovered<TagFilterClassExcludeFixture>(new TestRunOptions { ExcludeTags = ["slow"] }).ShouldBe(CompletedUids(tagFilterSink));
       await Task.CompletedTask;
     }
 
@@ -126,7 +125,7 @@ namespace TestRunner_
     {
       TagFilterClassIncludeFixture.Reset();
       (TestRunStats testRunStats, TagFilterSink tagFilterSink) = await RunAsync<TagFilterClassIncludeFixture>(
-        filterTags: ["CI", "nightly"]);
+        new TestRunOptions { IncludeTags = ["CI", "nightly"] });
 
       testRunStats.PassedCount.ShouldBe(1);
       testRunStats.SkippedCount.ShouldBe(1);
@@ -155,7 +154,7 @@ namespace TestRunner_
 
         TagFilterNestedFixture.Reset();
         (TestRunStats excludedTestRunStats, TagFilterSink excludedSinkTagFilterSink) = await RunAsync<TagFilterNestedFixture>(
-          excludeTag: "SLOW");
+          new TestRunOptions { ExcludeTags = ["SLOW"] });
         excludedTestRunStats.PassedCount.ShouldBe(1);
         excludedTestRunStats.SkippedCount.ShouldBe(1);
         Message(excludedSinkTagFilterSink, nameof(TagFilterNestedFixture.Slow)).ShouldBe("excluded by tag \"SLOW\"");
@@ -199,36 +198,16 @@ namespace TestRunner_
     }
 
     private static async Task<(TestRunStats Stats, TagFilterSink Sink)> RunAsync<T>(
-      string? filterTag = null,
-      IEnumerable<string>? filterTags = null,
-      string? excludeTag = null,
-      IEnumerable<string>? excludeTags = null) where T : class
+      TestRunOptions? testRunOptions = null) where T : class
     {
       TagFilterSink tagFilterSink = new();
-      TestRunStats testRunStats = await TestRunner.RunTestsAsync<T>(
-        tagFilterSink,
-        filterTag: filterTag,
-        filterTags: filterTags,
-        excludeTag: excludeTag,
-        excludeTags: excludeTags);
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<T>(tagFilterSink, testRunOptions);
       return (testRunStats, tagFilterSink);
     }
 
-    private static List<string> Discovered<T>(
-      string? filterTag = null,
-      IEnumerable<string>? filterTags = null,
-      string? excludeTag = null,
-      IEnumerable<string>? excludeTags = null)
+    private static List<string> Discovered<T>(TestRunOptions? testRunOptions = null)
     {
-      return
-      [
-        .. TestRunner.DiscoverTestCases(
-          typeof(T),
-          filterTag,
-          filterTags: filterTags,
-          excludeTag: excludeTag,
-          excludeTags: excludeTags).Select(reportedTestCase => reportedTestCase.Uid)
-      ];
+      return [.. TestRunner.DiscoverTestCases(typeof(T), testRunOptions).Select(reportedTestCase => reportedTestCase.Uid)];
     }
 
     private static List<string> CompletedUids(TagFilterSink tagFilterSink) => [.. tagFilterSink.Results.Select(testNodeInfo => testNodeInfo.Uid)];

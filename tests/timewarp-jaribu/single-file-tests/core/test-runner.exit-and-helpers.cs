@@ -78,7 +78,7 @@ namespace TestRunner_
       (await RunQuietAsync(() => TestRunner.RunTests<FailingExitFixture>())).ShouldBe(1);
       (await RunQuietAsync(() => TestRunner.RunTests<TimeoutExitFixture>())).ShouldBe(1);
       (await RunQuietAsync(() => TestRunner.RunTests<EmptyExitFixture>())).ShouldBe(1);
-      (await RunQuietAsync(() => TestRunner.RunTests<EmptyExitFixture>(allowEmpty: true))).ShouldBe(0);
+      (await RunQuietAsync(() => TestRunner.RunTests<EmptyExitFixture>(new TestRunOptions { AllowEmpty = true }))).ShouldBe(0);
 
       using CancellationTokenSource cancellationTokenSource = new();
       cancellationTokenSource.Cancel();
