@@ -10,9 +10,9 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-run-artifacts-05:** Write the durations file only when something asks for it.
-- [ ] **RR-run-artifacts-09:** Small duplicates and leftovers to delete.
-- [ ] **RR-benchmarks-03:** `startup` and `fixtures` benchmarks mostly measure file writes and span export.
+- [x] **RR-run-artifacts-05:** Write the durations file only when something asks for it.
+- [x] **RR-run-artifacts-09:** Small duplicates and leftovers to delete.
+- [x] **RR-benchmarks-03:** `startup` and `fixtures` benchmarks mostly measure file writes and span export.
 
 ## What to do
 
