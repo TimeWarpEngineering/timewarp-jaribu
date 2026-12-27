@@ -14,7 +14,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-benchmarks-05:** Replace the nightly benchmark job with a pull-request build of the benchmark projects.
+- [x] **RR-benchmarks-05:** Replace the nightly benchmark job with a pull-request build of the benchmark projects.
 
 ## What to do
 
