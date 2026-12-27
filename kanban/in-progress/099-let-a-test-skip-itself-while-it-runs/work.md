@@ -22,7 +22,7 @@
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4
-
+- Round 2: Done
 ## Notes
 
 Confirmed the print-only helper at test-helpers.cs lines 39–43 and its two Jaribu test callers. The review's recommendations.md assigns the seven Amuru callers to T6 in timewarp-amuru after T5 is released. This card is T5.
@@ -38,6 +38,9 @@ Confirmed the print-only helper at test-helpers.cs lines 39–43 and its two Jar
 - M2. Cancellation during CleanUp makes a passing or self-skipped body Cancelled. The fixture returns its pending task directly so a late continuation cannot change the next case's counters.
 - M3 and M4. The readme, architecture page and runner design explain runtime skips, hook failures and cleanup outcomes.
 - The restatement matches the task. No misread.
+- Round 2, effort 2, roster general, commit 77d7737 (fix delta 6e25794). M1, M2, M3 and M4 are fixed. One new nit, M5, is wontfix: `skills/tw-jaribu/SKILL.md` lists `[Skip]` but not `TestRunner.Skip`. The readme, architecture page and agent.md already document it, so one more line in the skill does not hold this task.
+- Final counts: bug 1 fixed; suggestion 2 fixed; nit 1 fixed, 1 wontfix; 0 open.
+- Disposition: accepted-exceptions (M5, decided by the round 2 reviewer). The rounds are under `review/round-1/` and `review/round-2/`.
 
 ### How to validate
 
