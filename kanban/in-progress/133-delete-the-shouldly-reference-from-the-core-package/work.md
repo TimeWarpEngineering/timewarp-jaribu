@@ -12,6 +12,13 @@
 
 - Implementation: 01a2b708-51f9-7190-9d1d-a21488a82c2c (2026-12-27)
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T10:27:14Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 9154a3b7-1145-4a6b-8929-c93b3298a1ee, max-turns 80, artifacts verdict.json — 2026-12-27T10:28:47Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T10:30:27Z
+
+## Review
+
+- Round 1: Blocked — open M1
+- M1 fix — Added direct Shouldly references to both README examples. No test files changed or were named in M1.
 
 ## Notes
 
@@ -19,15 +26,19 @@ The core reference remained at line 14. The dependency descriptions moved to REA
 
 ## Results
 
-Removed the unused Shouldly dependency from TimeWarp.Jaribu. The README and architecture guide now explain that tests using Shouldly must reference it directly. The restored core dependency graph contains no Shouldly package.
+Removed the unused Shouldly dependency from TimeWarp.Jaribu. The README and architecture guide now explain that tests using Shouldly must reference it directly. The runfile and TestingPlatform examples both declare Shouldly 4.3.0. The restored core dependency graph contains no Shouldly package.
 
 ### How to validate
 
 - Smoke — Run `./bin/dev build` and inspect the libraries in `source/timewarp-jaribu/obj/project.assets.json`.
 - Expect — The build succeeds, Shouldly is absent from the core graph, and tests using their own Shouldly reference pass.
 
+- Smoke — Compare the runfile package directive and the TestingPlatform project XML in the README with `Directory.Packages.props`.
+- Expect — Both examples reference the central Shouldly version directly.
+
 ### Gate results
 
-- `./bin/dev build` passed. A Python check of the restored libraries confirmed that no Shouldly package resolved.
+- `./bin/dev build` passed on implementation and the M1 fix. A Python check of the restored libraries confirmed that no Shouldly package resolved.
 - `./bin/dev test tests/timewarp-jaribu/single-file-tests/core/test-runner.discovery.cs` passed all 3 tests.
-- `ganda repo audit --fix` passed 50 checks with no failures and one advisory for three unmatched patterns in the unchanged `.editorconfig`.
+- `ganda repo audit --fix` passed with zero failures. Implementation had 50 passes and one advisory. The M1 pass had 49 passes and two advisories for three unmatched paths and the active task 134 worktree.
+- M1 — Python parsed the project XML and checked the runfile directive. Both match the central Shouldly version.
