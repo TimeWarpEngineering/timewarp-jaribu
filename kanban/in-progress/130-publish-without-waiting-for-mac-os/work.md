@@ -2,6 +2,7 @@
 
 - Implementation on 2026-12-27 in the task 130 claim.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T09:51:20Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session a7b95aaf-4c13-4e44-a1af-acef31462cf7, max-turns 80, artifacts verdict.json — 2026-12-27T09:53:02Z
 
 ## Goal (implementer restatement)
 
@@ -12,6 +13,10 @@
 - The ubuntu and Windows legs still block publishing.
 - Check that each place still looks as described before changing it. The review read snapshot b64f65aa9.
 - Change only what this card names. Stop before a release.
+
+## Review
+
+- Round 1: Blocked — open M1, M2
 
 ## Notes
 
@@ -31,3 +36,7 @@ Ubuntu and Windows must both pass before CI publishes the package artifact. The 
 - Smoke — Inspect the next qualifying master push and the next scheduled macOS run in GitHub Actions.
 - Expect — Both Ubuntu and Windows must succeed before packages-prune runs. The independent macOS run tests the macos tag and uploads coverage on success without packing or publishing.
 - `ganda repo audit --fix` passed 50 checks with zero failures. The written-paths advisory covers three existing .editorconfig patterns at lines 11, 14 and 19.
+
+### Review
+
+- Round 1, effort 1, roster general: 0 bugs, 2 suggestions open (M1 stale macOS CI wording, M2 no manual trigger in macos.yml). No disposition yet; a fix pass is needed. See `review/round-1/`.
