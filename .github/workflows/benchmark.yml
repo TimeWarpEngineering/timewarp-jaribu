@@ -31,7 +31,6 @@ jobs:
           # Same 11.0.x preview channel as workflow.yml, until 11 GA.
           # The next step pins global.json so the muxer selects that SDK.
           dotnet-version: '11.0.x'
-          dotnet-quality: 'preview'
 
       - name: Pin the benchmark SDK
         env:
