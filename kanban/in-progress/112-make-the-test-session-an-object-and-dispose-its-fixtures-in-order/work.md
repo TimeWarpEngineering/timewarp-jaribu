@@ -24,7 +24,7 @@ Implementer pass for task 112 in the claimed worktree.
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4
-
+- Round 2: Done
 ## Notes
 
 Fix pass for round 1 covers the benchmark caller, adapter session sharing, disposal diagnostics during cancellation and stale lifecycle descriptions (M1–M4).
@@ -81,3 +81,8 @@ Smoke with `./bin/dev build` (passed), then `./bin/dev test` with the following 
 - Round 1, effort 3, roster `general`: 1 bug, 2 suggestions and 1 nit, all open (M1 to M4). No disposition yet, a fix pass is needed. Details are in `review/round-1/`.
 
 M1–M4 addressed in the fix pass. The benchmark uses configured async disposal. MTP requires its internal service provider for output, so the regression uses the validation project. The cancellation test captures Trace while the older fixture blocks. Updated the lifecycle comments, release flag and readme contract.
+
+- Round 2, effort 3, roster `general`, reviewed bd17490: the fix commit 1873888 and the merge of origin/master (0a314a9). M1 to M4 are fixed. One new nit, M5, is wontfix: a Design comment in `method-source-location.cs` still says "outermost test session".
+- Disposition: `accepted-exceptions`. Final counts: 0 open, 4 fixed (1 bug, 2 suggestions, 1 nit), 1 wontfix (nit).
+- The goal restatement matches the task. No misread.
+- Files: `review/review-framework.md`, `review/round-1/`, `review/round-2/` and `review/disposition.md`.
