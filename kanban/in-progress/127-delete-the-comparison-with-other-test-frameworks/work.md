@@ -22,6 +22,12 @@
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T11:37:19Z
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T11:41:50Z
 - Conflict: verify found origin/master (de84987f9) conflicting in .github/workflows/benchmark.yml, Directory.Packages.props, benchmarks/readme.md, tests/timewarp-jaribu/single-file-tests/core/test-runner.tautology.fixtures.cs, tools/dev-cli/endpoints/benchmark-measure.cs, tools/dev-cli/endpoints/benchmark-report.cs, tools/dev-cli/endpoints/working-set-sampler.cs; implement merges that commit and resolves (try 1 of 2) — 2026-12-27T11:37:23Z
+- 2026-12-27 — Review oracle, round 1: claude-opus-5-6, axis general, effort 3, reviewed 639e4f17f. 0 findings.
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session f1541279-c312-44f8-a15f-0ad035050469, max-turns 200, artifacts verdict.json — 2026-12-27T11:43:35Z
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
@@ -61,3 +67,11 @@ Removed the cross-framework hosts, command, report writer, comparison-only packa
 - Smoke with `./bin/dev benchmark run startup --base HEAD --samples 3 --warmup 1`. Expect a dev-benchmark/v1 verdict. Passed with noise against 4186ee5.
 - Run `dotnet artifacts/benchmarks/startup/head/jaribu-in-process.dll --metric <name>` for startup, volume-1k, volume-10k, parameterized, async-1k and fixtures. Expect positive ns= values. All six passed. Missing and unknown inputs exited 1 as expected.
 - `ganda repo audit --fix` passed 50 checks with zero failures. The written-paths advisory lists the existing `_Imports.cs` and `*.g.cs` patterns in .editorconfig.
+
+### Review disposition
+
+- Rounds: 1. Effort 3, roster general.
+- Findings: 0 bug, 0 suggestion, 0 nit. Open 0, fixed 0, wontfix 0.
+- Disposition: clean.
+- The restated goal matches the task. No misread.
+- Files: `review/review-framework.md`, `review/round-1/`.
