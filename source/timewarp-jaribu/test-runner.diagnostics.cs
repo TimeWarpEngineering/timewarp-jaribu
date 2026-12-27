@@ -98,7 +98,6 @@ public static partial class TestRunner
           nearMiss.Message,
           TestNodeState.Error,
           methodInfo: nearMiss.MethodInfo,
-          lookupMethod: false,
           uid: uid).ConfigureAwait(false);
       }
     }
@@ -118,8 +117,7 @@ public static partial class TestRunner
       testResultSink,
       results,
       invalidOperationException.Message,
-      TestNodeState.Error,
-      lookupMethod: false).ConfigureAwait(false);
+      TestNodeState.Error).ConfigureAwait(false);
   }
 
   private static bool IsNearMissTest(MethodInfo methodInfo)

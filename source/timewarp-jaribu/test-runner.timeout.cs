@@ -15,9 +15,7 @@ namespace TimeWarp.Jaribu;
 //
 // The active class budget is ambient so SessionFixture.GetAsync can read it
 // without a new argument. TimeProvider is process-wide so a test can replace
-// the clock. Failure marks travel on the exception instance so fixture
-// creation stays Error, and a fixture create timeout stays Timeout, without
-// a public exception type.
+// the clock.
 #endregion
 
 public static partial class TestRunner
@@ -99,41 +97,4 @@ public static partial class TestRunner
 
   internal static string TimeoutAfter(int milliseconds, string site)
     => $"Timeout after {milliseconds}ms in {site}";
-}
-
-internal static class FailureMark
-{
-  private const string KindKey = "TimeWarp.Jaribu.FailureKind";
-
-  internal const string FixtureCreation = "fixture-creation";
-  internal const string FixtureCreationTimeout = "fixture-creation-timeout";
-  internal const string HookTimeout = "hook-timeout";
-
-  internal static Exception Mark(Exception exception, string kind)
-  {
-    ArgumentNullException.ThrowIfNull(exception);
-    exception.Data[KindKey] = kind;
-    return exception;
-  }
-
-  internal static bool Is(Exception exception, string kind)
-  {
-    ArgumentNullException.ThrowIfNull(exception);
-    return exception.Data.Contains(KindKey) && Equals(exception.Data[KindKey], kind);
-  }
-
-  internal static TestNodeState StateFor(Exception exception, TestNodeState testNodeState)
-  {
-    if (Is(exception, HookTimeout) || Is(exception, FixtureCreationTimeout))
-    {
-      return TestNodeState.Timeout;
-    }
-
-    if (Is(exception, FixtureCreation))
-    {
-      return TestNodeState.Error;
-    }
-
-    return testNodeState;
-  }
 }

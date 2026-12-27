@@ -43,7 +43,7 @@ namespace TimeWarp.Jaribu;
 // CreateAsync uses the ambient hook timeout and is awaited as Task<T>.
 // A non-generic Task or a null result is a fixture-creation error.
 // The result is not read through reflection. A timeout or a create fault is
-// marked so the test node stays Timeout or Error. The timeout is not stored
+// reported to the enclosing invocation as Timeout or Error. The timeout is not stored
 // on the entry. A late instance is disposed. An orphan from a session that
 // ended during create is a fixture-creation error.
 //
@@ -109,7 +109,7 @@ public static partial class SessionFixture
 
       if (fixtureEntry.Exception is not null)
       {
-        ExceptionDispatchInfo.Capture(fixtureEntry.Exception).Throw();
+        TestRunner.ThrowFixtureFailure(new(TestRunner.InvocationKind.FixtureFailed, fixtureEntry.Exception));
       }
     }
 
@@ -125,13 +125,35 @@ public static partial class SessionFixture
 
         if (fixtureEntry.Exception is not null)
         {
-          ExceptionDispatchInfo.Capture(fixtureEntry.Exception).Throw();
+          TestRunner.ThrowFixtureFailure(new(TestRunner.InvocationKind.FixtureFailed, fixtureEntry.Exception));
         }
+      }
+
+      effectiveTokenCancellationToken.ThrowIfCancellationRequested();
+      TestRunner.InvocationOutcome invocationOutcome = await TestRunner.InvokeAsync(
+        fixtureEntry.MethodInfo, null, TestRunner.CurrentHookTimeoutMilliseconds,
+        TestRunner.InvocationSite.Fixture, effectiveTokenCancellationToken).ConfigureAwait(false);
+      if (invocationOutcome.InvocationKind == TestRunner.InvocationKind.Cancelled)
+      {
+        throw new OperationCanceledException(effectiveTokenCancellationToken);
+      }
+
+      if (invocationOutcome.InvocationKind == TestRunner.InvocationKind.TimedOut)
+      {
+        TestRunner.ThrowFixtureFailure(invocationOutcome);
       }
 
       try
       {
-        T created = await InvokeCreateAsync<T>(fixtureEntry.MethodInfo, effectiveTokenCancellationToken).ConfigureAwait(false);
+        if (invocationOutcome.Exception is Exception failureException)
+        {
+          ExceptionDispatchInfo.Capture(failureException).Throw();
+        }
+
+        Task<T> typed = (Task<T>)invocationOutcome.Task!;
+        T created = await typed.ConfigureAwait(false)
+          ?? throw new InvalidOperationException(
+            $"CreateAsync on '{fixtureType.FullName}' returned a null fixture instance.");
 
         bool sessionStillCurrent;
         lock (RegistryLock)
@@ -148,11 +170,9 @@ public static partial class SessionFixture
         if (!sessionStillCurrent)
         {
           await created.DisposeAsync().ConfigureAwait(false);
-          throw FailureMark.Mark(
-            new InvalidOperationException(
-              $"Test session ended while session fixture '{fixtureType.Name}' was being created. " +
-              "The orphaned instance was disposed."),
-            FailureMark.FixtureCreation);
+          throw new InvalidOperationException(
+            $"Test session ended while session fixture '{fixtureType.Name}' was being created. " +
+            "The orphaned instance was disposed.");
         }
 
         return created;
@@ -165,14 +185,13 @@ public static partial class SessionFixture
       {
         lock (RegistryLock)
         {
-          if (SessionIsOpen() &&
-              Generation == generation &&
-              !FailureMark.Is(exception, FailureMark.FixtureCreationTimeout))
+          if (SessionIsOpen() && Generation == generation)
           {
             fixtureEntry.Exception = exception;
           }
         }
 
+        TestRunner.ThrowFixtureFailure(new(TestRunner.InvocationKind.FixtureFailed, exception));
         throw;
       }
     }
@@ -324,86 +343,6 @@ public static partial class SessionFixture
     }
 
     return methodInfo;
-  }
-
-  private static async Task<T> InvokeCreateAsync<T>(MethodInfo methodInfo, CancellationToken cancellationToken)
-    where T : class, IAsyncDisposable
-  {
-    cancellationToken.ThrowIfCancellationRequested();
-    string site = methodInfo.DeclaringType?.Name ?? "session fixture";
-    object? invoked;
-    try
-    {
-      invoked = methodInfo.Invoke(null, null);
-    }
-    catch (TargetInvocationException targetInvocationException) when (targetInvocationException.InnerException is not null)
-    {
-      throw FailureMark.Mark(targetInvocationException.InnerException, FailureMark.FixtureCreation);
-    }
-
-    if (invoked is not Task task)
-    {
-      throw FailureMark.Mark(
-        new InvalidOperationException(
-          $"CreateAsync on '{methodInfo.DeclaringType?.FullName}' did not return a Task."),
-        FailureMark.FixtureCreation);
-    }
-
-    if (task is not Task<T> typed)
-    {
-      throw FailureMark.Mark(
-        new InvalidOperationException(
-          $"CreateAsync on '{methodInfo.DeclaringType?.FullName}' did not return Task<{typeof(T).Name}>."),
-        FailureMark.FixtureCreation);
-    }
-
-    try
-    {
-      TestRunner.WaitKind waitKind = await TestRunner.WaitForCompletionAsync(
-        typed,
-        TestRunner.CurrentHookTimeoutMilliseconds,
-        cancellationToken,
-        disposeAbandonedResult: true).ConfigureAwait(false);
-      if (waitKind == TestRunner.WaitKind.Cancelled)
-      {
-        throw new OperationCanceledException(cancellationToken);
-      }
-
-      if (waitKind == TestRunner.WaitKind.TimedOut)
-      {
-        int milliseconds = TestRunner.CurrentHookTimeoutMilliseconds ?? 0;
-        throw FailureMark.Mark(
-          new TimeoutException(TestRunner.TimeoutAfter(milliseconds, $"session fixture '{site}' CreateAsync")),
-          FailureMark.FixtureCreationTimeout);
-      }
-    }
-    catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-    {
-      throw;
-    }
-    catch (Exception exception) when (FailureMark.Is(exception, FailureMark.FixtureCreationTimeout))
-    {
-      throw;
-    }
-    catch (Exception exception) when (FailureMark.Is(exception, FailureMark.FixtureCreation))
-    {
-      throw;
-    }
-    catch (Exception exception)
-    {
-      throw FailureMark.Mark(exception, FailureMark.FixtureCreation);
-    }
-
-    T? result = await typed.ConfigureAwait(false);
-    if (result is null)
-    {
-      throw FailureMark.Mark(
-        new InvalidOperationException(
-          $"CreateAsync on '{methodInfo.DeclaringType?.FullName}' returned a null fixture instance."),
-        FailureMark.FixtureCreation);
-    }
-
-    return result;
   }
 
   private sealed class FixtureEntry

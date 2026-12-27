@@ -79,14 +79,13 @@ public static partial class TestRunner
       return results;
     }
 
-    if (classOnceState.Exception is not null)
+    if (classOnceState.SetupInvocationOutcome.Exception is Exception setupException)
     {
-      TestNodeState testNodeState = FailureMark.StateFor(classOnceState.Exception, TestNodeState.Failed);
       await ReportCasesFailedDueToHookAsync(
         type,
         cases,
-        classOnceState.Exception,
-        testNodeState,
+        setupException,
+        classOnceState.SetupInvocationOutcome.TestNodeState,
         testResultSink,
         results);
       return results;

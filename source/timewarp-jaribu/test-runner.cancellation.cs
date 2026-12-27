@@ -36,7 +36,7 @@ public static partial class TestRunner
 
   internal static CancellationToken AmbientCancellationToken => AmbientCancellationAsyncLocal.Value;
 
-  internal enum WaitKind
+  private enum WaitKind
   {
     Completed,
     Cancelled,
@@ -66,20 +66,21 @@ public static partial class TestRunner
     }
   }
 
-  internal static async Task<WaitKind> WaitForCompletionAsync(
+  private static async Task<WaitKind> WaitForCompletionAsync(
     Task task,
-    int? timeoutMilliseconds,
+    TimeSpan? remaining,
+    TimeProvider timeProvider,
     CancellationToken cancellationToken,
     bool disposeAbandonedResult = false)
   {
     ArgumentNullException.ThrowIfNull(task);
-    if (!cancellationToken.CanBeCanceled && timeoutMilliseconds is null)
+    if (!cancellationToken.CanBeCanceled && remaining is null)
     {
       await task.ConfigureAwait(false);
       return WaitKind.Completed;
     }
 
-    if (timeoutMilliseconds is null)
+    if (remaining is null)
     {
       try
       {
@@ -94,9 +95,14 @@ public static partial class TestRunner
       }
     }
 
-    using CancellationTokenSource cancellationTokenSource = new(
-      TimeSpan.FromMilliseconds(timeoutMilliseconds.Value),
-      TimeProvider);
+    if (remaining.Value <= TimeSpan.Zero)
+    {
+      return cancellationToken.IsCancellationRequested
+        ? MarkCancelled(task, disposeAbandonedResult)
+        : MarkTimedOut(task, disposeAbandonedResult);
+    }
+
+    using CancellationTokenSource cancellationTokenSource = new(remaining.Value, timeProvider);
     CancellationTokenRegistration timeoutRegistrationCancellationTokenRegistration = default;
     CancellationTokenRegistration callerRegistrationCancellationTokenRegistration = default;
     try

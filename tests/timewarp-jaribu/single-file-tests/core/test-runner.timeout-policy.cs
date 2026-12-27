@@ -42,6 +42,42 @@ namespace TestRunner_
     }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
+    public static async Task SynchronousBody_Should_TimeOutBeforeTheWait()
+    {
+      using ClockScope clockScope = new();
+      TimeoutPolicyCollectingSink timeoutPolicyCollectingSink = new();
+      await TestRunner.RunTestsAsync<SynchronousTimeoutFixture>(timeoutPolicyCollectingSink);
+
+      TestNodeInfo testNodeInfo = timeoutPolicyCollectingSink.Results.Single();
+      testNodeInfo.State.ShouldBe(TestNodeState.Timeout);
+      testNodeInfo.Message.ShouldBe("Timeout after 10ms");
+      clockScope.RecordingTimeProvider.TimerCount.ShouldBe(0);
+    }
+
+    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
+    public static async Task Setup_Should_ArmOnlyTheRemainingBudget()
+    {
+      using ClockScope clockScope = new();
+      TimeoutPolicyCollectingSink timeoutPolicyCollectingSink = new();
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<PartialBudgetFixture>(timeoutPolicyCollectingSink);
+
+      testRunStats.Success.ShouldBeTrue();
+      clockScope.RecordingTimeProvider.LastDueTime.ShouldBe(TimeSpan.FromMilliseconds(6));
+    }
+
+    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
+    public static async Task NullBodyTask_Should_ReportAnError()
+    {
+      TimeoutPolicyCollectingSink timeoutPolicyCollectingSink = new();
+      await TestRunner.RunTestsAsync<NullTaskFixture>(timeoutPolicyCollectingSink);
+
+      TestNodeInfo testNodeInfo = timeoutPolicyCollectingSink.Results.Single();
+      testNodeInfo.State.ShouldBe(TestNodeState.Error);
+      testNodeInfo.Exception.ShouldBeOfType<InvalidOperationException>();
+      testNodeInfo.Exception.Message.ShouldContain("did not return Task");
+    }
+
+    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task FastBody_Should_DisposeTheTimer()
     {
       using ClockScope clockScope = new();

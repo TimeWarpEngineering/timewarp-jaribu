@@ -58,6 +58,13 @@ sealed class RecordingTimeProvider : TimeProvider
   private readonly Lock Lock = new();
   private readonly List<RecordingTimer> StoredTimers = [];
 
+  private long Timestamp;
+
+  public override long TimestampFrequency => TimeSpan.TicksPerSecond;
+  public override long GetTimestamp() => Interlocked.Read(ref Timestamp);
+  public void Advance(TimeSpan elapsed) => Interlocked.Add(ref Timestamp, elapsed.Ticks);
+  public TimeSpan LastDueTime { get; private set; }
+
   public int TimerCount
   {
     get
@@ -90,6 +97,7 @@ sealed class RecordingTimeProvider : TimeProvider
     RecordingTimer recordingTimer = new(callback, state);
     lock (Lock)
     {
+      LastDueTime = dueTime;
       StoredTimers.Add(recordingTimer);
     }
 
@@ -205,6 +213,33 @@ sealed class LineListener : TraceListener
       Buffer += message;
     }
   }
+}
+
+public class SynchronousTimeoutFixture
+{
+  [Timeout(10)]
+  public static Task Only()
+  {
+    ((RecordingTimeProvider)TestRunner.TimeProvider).Advance(TimeSpan.FromMilliseconds(11));
+    return Task.CompletedTask;
+  }
+}
+
+[Timeout(10)]
+public class PartialBudgetFixture
+{
+  public static Task Setup()
+  {
+    ((RecordingTimeProvider)TestRunner.TimeProvider).Advance(TimeSpan.FromMilliseconds(4));
+    return Task.CompletedTask;
+  }
+
+  public static Task Only() => Task.CompletedTask;
+}
+
+public class NullTaskFixture
+{
+  public static Task Only() => null!;
 }
 
 public class FastTimeoutFixture
