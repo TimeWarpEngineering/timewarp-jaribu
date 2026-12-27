@@ -278,6 +278,8 @@ internal sealed class WorkflowCommand : ICommand<Unit>
       {
         Terminal.WriteLine($"  {Path.GetFileName(packagePath)}");
       }
+
+      await PackageConsumer.CheckAsync(artifactsDir, version, cancellationToken).ConfigureAwait(false);
     }
 
     private static IReadOnlyList<string> VerifyPackages
@@ -291,8 +293,35 @@ internal sealed class WorkflowCommand : ICommand<Unit>
         artifactsDir,
         [.. packableProjects.Select(packableProject => packableProject.PackageId)],
         version);
-      foreach (string packagePath in packagePaths)
+      foreach ((string packagePath, PackableProject packableProject) in packagePaths.Zip(packableProjects))
       {
+        string[] required = packableProject.PackageId switch
+        {
+          "TimeWarp.Jaribu" =>
+          [
+            "lib/net11.0/timewarp-jaribu.dll",
+            "analyzers/dotnet/cs/timewarp-jaribu-analyzers.dll",
+            "build/TimeWarp.Jaribu.targets",
+            "buildTransitive/TimeWarp.Jaribu.targets",
+            "tools/jaribu-instrument/timewarp-jaribu-instrument.dll",
+            "tools/jaribu-instrument/timewarp-jaribu-instrument.deps.json",
+            "tools/jaribu-instrument/timewarp-jaribu-instrument.runtimeconfig.json",
+            "tools/jaribu-instrument/Mono.Cecil.dll"
+          ],
+          "TimeWarp.Jaribu.TestingPlatform" =>
+          [
+            "lib/net11.0/timewarp-jaribu-testing-platform.dll",
+            "build/timewarp.jaribu.testingplatform.props",
+            "buildTransitive/timewarp.jaribu.testingplatform.targets"
+          ],
+          _ => throw new InvalidOperationException($"Unknown package {packableProject.PackageId}.")
+        };
+        IReadOnlyList<string> missing = NupkgLayoutCheck.FindMissing(packagePath, [.. required, "logo.png", "readme.md"]);
+        if (missing.Count > 0)
+        {
+          throw new InvalidOperationException($"{packagePath} is missing {string.Join(", ", missing)}.");
+        }
+
         ReleaseGate.RequirePackageGrantsNoInternals(packagePath);
       }
 

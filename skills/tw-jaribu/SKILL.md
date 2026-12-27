@@ -76,11 +76,19 @@ public static async Task Add_Should_ReturnTheSum()
 }
 ```
 
-Normal runs ignore `[Proves]`. Prove mode (`--prove`, `JARIBU_PROVE=1`) is a CI or pre-PR gate. It needs `JaribuInstrument=true` on the production project. That project references the package so the targets are imported:
+Normal runs ignore `[Proves]`. Prove mode (`--prove`, `JARIBU_PROVE=1`) is a CI or pre-PR gate. It needs `JaribuInstrument=true` on the production project. That project references the package so the targets are imported. On SDK 11.0.101, `ExcludeAssets="analyzers"` alone still lets the analyzer flag public static `Task` methods as tests. Remove the Jaribu analyzer before compilation in the production project:
 
 ```xml
-<PackageReference Include="TimeWarp.Jaribu" PrivateAssets="all" Condition="'$(JaribuInstrument)' == 'true'" />
+<ItemGroup>
+  <PackageReference Include="TimeWarp.Jaribu" PrivateAssets="all" ExcludeAssets="analyzers" Condition="'$(JaribuInstrument)' == 'true'" />
+</ItemGroup>
+<Target Name="ExcludeJaribuTestAnalyzer" BeforeTargets="CoreCompile" Condition="'$(JaribuInstrument)' == 'true'">
+  <ItemGroup>
+    <Analyzer Remove="@(Analyzer)" Condition="'%(Analyzer.Filename)' == 'timewarp-jaribu-analyzers'" />
+  </ItemGroup>
+</Target>
 ```
+why: task 116 keeps the test analyzer out of instrumented production projects
 
 `JaribuProbeAssembly` is the alternative when the reference is already satisfied another way. A test with no claim uses the most specific production method the test called directly: the direct call with the smallest set of callees, after `Dispose`/`DisposeAsync` and after a reset (`Reset`, `Clear…`, or a member called both before and after the other direct calls). A trailing getter is not that call when any other method was entered. The runner's wait for the test task, and the methods that wait calls, are not that call. `[KnownTautology("reason")]` is the escape hatch for a smoke, compile-only, or child-process test. Do not use it to hide a test that should assert a production result. The model is `documentation/tautology.md`.
 

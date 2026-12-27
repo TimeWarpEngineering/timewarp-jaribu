@@ -6,8 +6,8 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-build-release-03:** Nothing checks most of what the core package ships.
-- [ ] **RR-tautology-06:** Constructed: the documented setup makes the analyzer treat production methods as tests.
+- [x] **RR-build-release-03:** Nothing checks most of what the core package ships.
+- [x] **RR-tautology-06:** Constructed: the documented setup makes the analyzer treat production methods as tests.
 
 ## What to do
 

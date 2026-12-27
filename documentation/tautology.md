@@ -4,10 +4,17 @@ A test is **tautological** when it still passes after the production member it c
 
 ## Per-test coverage
 
-Build the production assembly with `JaribuInstrument=true`. The `TimeWarp.Jaribu` package carries that target and the instrumenter. NuGet imports the target only into a project that references the package, and `buildTransitive` does not flow into the production projects a test project depends on. The production project takes the reference itself and keeps it private:
+Build the production assembly with `JaribuInstrument=true`. The `TimeWarp.Jaribu` package carries that target and the instrumenter. NuGet imports the target only into a project that references the package, and `buildTransitive` does not flow into the production projects a test project depends on. The production project takes the reference itself and keeps it private. On SDK 11.0.101, `ExcludeAssets="analyzers"` alone still lets the analyzer flag public static `Task` methods as tests. Remove the Jaribu analyzer before compilation in the production project:
 
 ```xml
-<PackageReference Include="TimeWarp.Jaribu" PrivateAssets="all" Condition="'$(JaribuInstrument)' == 'true'" />
+<ItemGroup>
+  <PackageReference Include="TimeWarp.Jaribu" PrivateAssets="all" ExcludeAssets="analyzers" Condition="'$(JaribuInstrument)' == 'true'" />
+</ItemGroup>
+<Target Name="ExcludeJaribuTestAnalyzer" BeforeTargets="CoreCompile" Condition="'$(JaribuInstrument)' == 'true'">
+  <ItemGroup>
+    <Analyzer Remove="@(Analyzer)" Condition="'%(Analyzer.Filename)' == 'timewarp-jaribu-analyzers'" />
+  </ItemGroup>
+</Target>
 ```
 
 `JaribuProbeAssembly` points at an already built `TimeWarp.Jaribu` assembly when a package reference is not the right shape. The build inserts `TautologyProbe.Enter` at the start of each eligible method and `TautologyProbe.Leave` when it returns. Constructors are left alone. Compiler-generated types are left alone. Auto-property accessors are instrumented so a property claim can break them. A normal run never calls the probe. With coverage on, the runner records the production methods entered during the test body. The runner's wait for the test task, and the methods that wait calls, are not part of that record. Turning `JaribuInstrument` off rebuilds the assembly so a previous weave does not stay in `obj/`. When the instrumenter cannot read the PDB, it drops those symbols and the targets skip the symbol copy, so the build does not fail looking for a file the rewrite removed.
