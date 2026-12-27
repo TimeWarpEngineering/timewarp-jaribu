@@ -3,10 +3,6 @@
 #:project $(SourceDirectory)timewarp-jaribu-testing-platform/timewarp-jaribu-testing-platform.csproj
 #:project $(TestsDirectory)timewarp-jaribu/tautology-fixture/tautology-fixture.csproj
 #:include test-runner.tautology.fixtures.cs
-#:property IsTestingPlatformApplication=false
-#:property GenerateTestingPlatformEntryPoint=false
-#:property GenerateTestingPlatformConfigurationFile=false
-#:property GenerateSelfRegisteredExtensions=false
 
 #region Purpose
 // Proves coverage, prove mode, strict failures, known tautologies, and the analyzer pre-filter.

@@ -1,0 +1,11 @@
+<Project>
+  <Import Project="$(MSBuildThisFileDirectory)../Directory.Build.props" />
+
+  <PropertyGroup>
+    <!-- Each runfile supplies its own entry point, even when it references the MTP adapter. -->
+    <IsTestingPlatformApplication>false</IsTestingPlatformApplication>
+    <GenerateTestingPlatformEntryPoint>false</GenerateTestingPlatformEntryPoint>
+    <GenerateTestingPlatformConfigurationFile>false</GenerateTestingPlatformConfigurationFile>
+    <GenerateSelfRegisteredExtensions>false</GenerateSelfRegisteredExtensions>
+  </PropertyGroup>
+</Project>

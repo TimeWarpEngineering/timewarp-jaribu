@@ -1,6 +1,7 @@
 #!/usr/bin/env -S dotnet --
 #:project $(SourceDirectory)timewarp-jaribu/timewarp-jaribu.csproj
 #:project $(SourceDirectory)timewarp-jaribu-testing-platform/timewarp-jaribu-testing-platform.csproj
+#:include ../../../../tools/dev-cli/endpoints/release-gate.cs
 
 #region Purpose
 // MTP checks for sequence parameter text, missing-exception messages, real timing, PDB misses, and extension identity.

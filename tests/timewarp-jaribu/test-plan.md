@@ -10,12 +10,12 @@ This suite checks `TestRunner`, the sinks, and the pieces of the Microsoft.Testi
 | `tests/timewarp-jaribu/single-file-tests/api/` | Structured `TestRunStats` and multi-class registration |
 | `tests/timewarp-jaribu/single-file-tests/output/` | `TerminalSink` tables and reporting |
 | `tests/timewarp-jaribu/single-file-tests/mtp/` | MTP node identity and the packed-props transitive consumer |
-| `tests/timewarp-jaribu/multi-file-runners/` | `run-tests.cs`, `ci-runner/`, and `mtp-runner/` |
+| `tests/timewarp-jaribu/multi-file-runners/` | `ci-runner/` and `mtp-runner/` |
 | `tests/timewarp-jaribu/coverage-tool-fake/` | Stand-in for `dotnet-coverage` used by the runfile coverage tests |
 | `tests/timewarp-jaribu/coverage-muxer-host/` | `dotnet app.dll` host that proves the relaunch keeps the entry assembly |
 | `tests/timewarp-jaribu-mtp-validation/` | Samples with intentional failures for an out-of-process adapter check. `./bin/dev test` does not run this project |
 
-`tests/timewarp-jaribu/multi-file-runners/ci-safe-tests.props` is the compile set shared by the CI runner, the MTP runner, and `run-tests.cs`.
+`tests/timewarp-jaribu/multi-file-runners/ci-safe-tests.props` is the compile set shared by the CI runner and the MTP runner.
 
 Files are kebab-case `sut.action.cs`. A large behavior is split across a meta-test file and sibling fixtures that the meta-test includes. There is no `tests/TimeWarp.Jaribu.Tests/` tree.
 
