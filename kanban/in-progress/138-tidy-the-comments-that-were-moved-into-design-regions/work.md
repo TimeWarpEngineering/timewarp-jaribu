@@ -2,6 +2,7 @@
 
 - Implementation: 01a2b72b-d042-7fd3-ad3f-8a418fc90af0 (2026-12-27)
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T11:17:40Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 4ed748bc-f50e-41d0-8ec7-7bbcc970ef62, max-turns 120, artifacts verdict.json — 2026-12-27T11:19:30Z
 
 ## Goal (implementer restatement)
 
@@ -14,6 +15,10 @@
 - Change only what this card names. Stop before a release.
 - Leave the files that belong to prove mode alone.
 
+## Review
+
+- Round 1: Done
+
 ## Notes
 
 At b64f65aa9, the Design regions with a blank line before the moved comments contained 172 lines attributed to 7ff6e98 across 43 files. I checked those blocks against the current tree. Eight no longer needed edits.
@@ -25,6 +30,13 @@ At b64f65aa9, the Design regions with a blank line before the moved comments con
 ## Results
 
 Reviewed all 43 files from RR-x-03 and cleaned up Design comments in 35. Removed repeated steps and assertions. Tied the remaining explanations to the members that handle filtering, fixture lifetimes, coverage paths, MTP reporting and benchmark measurements. The C# changes affect only comments and blank lines.
+
+### Review
+
+- Round 1, effort 2, roster `general`, reviewed at 690489353b9d33046dfc806422bd7e2fd054e7be.
+- Findings: 0 bug, 0 suggestion, 0 nit. Open: 0.
+- Disposition: `clean`.
+- Trail: `review/review-framework.md` and `review/round-1/`.
 
 ### How to validate
 
