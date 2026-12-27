@@ -12,6 +12,8 @@
 // It restores the previous list before returning. RunAllTests and the MTP host
 // each hold their own snapshot, so the swap does not drop later classes.
 
+// Child-process probes under fixtures register their own classes outside the CI suite.
+
 // Attribute arguments cannot use the null-forgiving operator. Null is the value under test.
 #endregion
 
@@ -270,19 +272,56 @@ namespace TestRunner_
       MethodTagMissRejectionFixture.Runs.ShouldBe(2);
     }
 
-#if JARIBU_MULTI
-    public static async Task RegisteredSuites_Should_IncludeCiSafeMetaTests()
+    public static async Task CiLists_Should_IncludeEveryRegisteredSuite()
     {
-      string[] names = [.. TestRunner.RegisteredTestClasses.Select(type => type.Name)];
-      names.ShouldContain(nameof(MultiClassRegistration_Given_));
-      names.ShouldContain(nameof(Discovery_Given_));
-      names.ShouldContain(nameof(SkipExceptions_Given_));
-      names.ShouldContain(nameof(Parameterized_Given_));
-      names.ShouldContain(nameof(Edges_Given_));
-      names.ShouldContain(nameof(Reporting_Given_));
-      await Task.CompletedTask;
+      DirectoryInfo? directoryInfo = new(Directory.GetCurrentDirectory());
+      while (directoryInfo is not null && !File.Exists(Path.Combine(directoryInfo.FullName, "timewarp-jaribu.slnx")))
+      {
+        directoryInfo = directoryInfo.Parent;
+      }
+
+      directoryInfo.ShouldNotBeNull();
+      string tests = Path.Combine(directoryInfo.FullName, "tests", "timewarp-jaribu");
+      string runners = Path.Combine(tests, "multi-file-runners");
+      string[] lists =
+      [
+        Path.Combine(runners, "ci-safe-tests.props"),
+        Path.Combine(runners, "ci-runner", "Directory.Build.props"),
+        Path.Combine(runners, "mtp-runner", "timewarp-jaribu-tests-mtp.csproj")
+      ];
+      HashSet<string> compiled = [];
+      foreach (string list in lists)
+      {
+        string directory = Path.GetDirectoryName(list)!;
+        foreach (System.Xml.Linq.XElement xElement in System.Xml.Linq.XDocument.Load(list).Descendants("Compile"))
+        {
+          if ((string?)xElement.Attribute("Include") is string include)
+          {
+            string path = include.Replace("$(MSBuildThisFileDirectory)", directory + "/", StringComparison.Ordinal);
+            compiled.Add(Path.GetFullPath(path.Replace('\\', '/'), directory));
+          }
+        }
+      }
+
+      string suites = Path.Combine(tests, "single-file-tests");
+      List<string> missing = [];
+      foreach (string file in Directory.EnumerateFiles(suites, "*.cs", SearchOption.AllDirectories))
+      {
+        string relative = Path.GetRelativePath(suites, file);
+        if (relative.Split(Path.DirectorySeparatorChar).Contains("fixtures") || compiled.Contains(file))
+        {
+          continue;
+        }
+
+        string source = await File.ReadAllTextAsync(file);
+        if (source.Contains("RegisterTests<", StringComparison.Ordinal))
+        {
+          missing.Add(relative);
+        }
+      }
+
+      missing.ShouldBeEmpty();
     }
-#endif
   }
 
   public class OpenGenericDiscoveryFixture
