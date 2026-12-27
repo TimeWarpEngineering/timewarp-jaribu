@@ -62,6 +62,12 @@ public class DurationProbeAlpha
 
 public class DurationProbeBeta
 {
+  public static async Task Should_SkipAtRuntime()
+  {
+    await Task.CompletedTask.ConfigureAwait(false);
+    TestRunner.Skip("missing prerequisite");
+  }
+
   public static async Task Should_AlsoPass()
   {
     await Task.CompletedTask.ConfigureAwait(false);

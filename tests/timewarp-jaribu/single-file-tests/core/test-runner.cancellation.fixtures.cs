@@ -187,27 +187,31 @@ public class CleanUpHoldFixture
   public static CancellationTokenSource CancellationTokenSource = new();
   public static TaskCompletionSource TaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
   public static int Body;
-  public static int CleanUpFinished;
+  private static bool SkipBody;
 
-  public static void Bind(CancellationTokenSource cancellationTokenSource, TaskCompletionSource taskCompletionSource)
+  public static void Bind(CancellationTokenSource cancellationTokenSource, TaskCompletionSource taskCompletionSource, bool skip)
   {
     CancellationTokenSource = cancellationTokenSource;
     TaskCompletionSource = taskCompletionSource;
     Body = 0;
-    CleanUpFinished = 0;
+    SkipBody = skip;
   }
 
   public static async Task Body_Should_Run()
   {
     Body++;
+    if (SkipBody)
+    {
+      TestRunner.Skip("Prerequisite unavailable");
+    }
+
     await Task.CompletedTask;
   }
 
-  public static async Task CleanUp()
+  public static Task CleanUp()
   {
     CancellationTokenSource.Cancel();
-    await TaskCompletionSource.Task;
-    CleanUpFinished++;
+    return TaskCompletionSource.Task;
   }
 }
 

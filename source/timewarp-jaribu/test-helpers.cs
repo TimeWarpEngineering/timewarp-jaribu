@@ -36,12 +36,6 @@ public static partial class TestHelpers
     terminal.WriteLine($"  ✗ FAILED: {reason}");
   }
 
-  public static void TestSkipped(ITerminal terminal, string reason)
-  {
-    ArgumentNullException.ThrowIfNull(terminal);
-    terminal.WriteLine($"  ⚠ SKIPPED: {reason}");
-  }
-
   private static string SpacePascalCase(string name) =>
     PascalCaseRegex().Replace(name, " $1").Trim();
 

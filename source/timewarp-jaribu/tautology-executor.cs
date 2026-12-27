@@ -8,6 +8,7 @@ namespace TimeWarp.Jaribu;
 // The baseline attempt is the result a normal run would report. Prove mode then
 // breaks one claim at a time. A kill is a failing attempt. The following restore
 // attempt must pass. A test that still passes while the member throws is unproven.
+// A skipped baseline has no claim to score and gets no finding, just like [Skip].
 // No [Proves] uses the most specific production method the test called directly.
 // Dispose and a reset are set aside when another direct call remains.
 // KnownTautology skips the break and is not a strict failure.
@@ -38,6 +39,11 @@ internal static class TautologyExecutor
       methodInfo,
       brokenPrefixes: null,
       cancellationToken).ConfigureAwait(false);
+    if (baselineTestNodeInfo.State == TestNodeState.Skipped)
+    {
+      return baselineTestNodeInfo;
+    }
+
     List<TautologyProbe.Hit> production = ProductionHits(hits, methodInfo);
     int covered = DistinctCount(production);
     string location = TautologyLocation.Format(methodInfo);

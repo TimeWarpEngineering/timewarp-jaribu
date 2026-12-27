@@ -9,15 +9,17 @@ namespace TimeWarp.Jaribu;
 // method that blocks inside Task.Delay without the token is left running and
 // the node is Cancelled. Timeout stays Timeout unless the caller token has
 // also fired, in which case Cancelled wins. A method TimeoutAttribute limits
-// the body. Exceptions from the body, or from a Setup task, are Failed, sync
-// or async. Reflection failures that prevent Invoke of the body or of Setup
+// the body. TestRunner.Skip in the body yields Skipped with the reason and no
+// exception on the node. Other body exceptions and Setup exceptions (including
+// a skip) are Failed, sync or async.
+// Reflection failures that prevent Invoke of the body or of Setup
 // are Error. A bad Setup or CleanUp signature is Error before the body.
 // A rejected Jaribu attribute is Error before Setup. The message names it.
 // Fixture creation failures are Error, and a fixture create timeout
 // is Timeout.
 // The completed node keeps the parameter array passed to Invoke.
 // CleanUp still runs after a body outcome. A CleanUp interrupted by the same
-// token does not rewrite a failing body, and a passing body becomes Cancelled.
+// token does not rewrite a failing body, and a passing or skipped body becomes Cancelled.
 // CleanUp may overlap a body that is still running after the wait was cancelled.
 // That abandoned body task is observed.
 // The caller opens the jaribu.test span. Setup and CleanUp open child hook spans.
@@ -190,7 +192,7 @@ public static partial class TestRunner
       .ConfigureAwait(false);
     if (cleanupInvocationOutcome.InvocationKind == InvocationKind.Cancelled)
     {
-      return testNodeInfo.State == TestNodeState.Passed
+      return testNodeInfo.State is TestNodeState.Passed or TestNodeState.Skipped
         ? CancelledNode(Complete, stopwatch.Elapsed, cancellationToken)
         : testNodeInfo;
     }
@@ -211,7 +213,7 @@ public static partial class TestRunner
       string? message = exception is null || invocationOutcome.InvocationKind == InvocationKind.TimedOut
         ? exception?.Message
         : $"{exception.GetType().Name}: {exception.Message}";
-      return Complete(invocationOutcome.TestNodeState, stopwatch.Elapsed, exception, message);
+      return Complete(invocationOutcome.TestNodeState, stopwatch.Elapsed, exception, invocationOutcome.SkipReason ?? message);
     }
   }
 
