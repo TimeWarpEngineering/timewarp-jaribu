@@ -6,6 +6,8 @@
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T06:06:44Z
 - Conflict: verify found origin/master (17c6efb87) conflicting in tests/timewarp-jaribu/multi-file-runners/mtp-runner/timewarp-jaribu-tests-mtp.csproj, tests/timewarp-jaribu/single-file-tests/mtp/mtp-validation-harness.cs; implement merges that commit and resolves (try 1 of 2) — 2026-12-27T05:58:06Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session cc3977f2-bb88-45d1-b0e2-187c03e10eb1, max-turns 120, artifacts verdict.json, disposition.md — 2026-12-27T06:09:29Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T06:26:37Z
+- Conflict: ci found origin/master (6d31dc9ff) conflicting in tests/timewarp-jaribu/single-file-tests/mtp/mtp-validation-harness.cs; implement merges that commit and resolves (try 2 of 2) — 2026-12-27T06:20:01Z
 
 ## Goal (implementer restatement)
 
@@ -40,6 +42,16 @@
 The three MTP test files now share a launcher that builds the validation project once per runner process. Each of the 28 child tests (including the new session fixture test) uses `--no-build`, a four-minute deadline and explicit tag variables. The duration probe clears both inherited tag filters so its Suite-tagged fixture runs all input rows. Both legs of the Jaribu-filtered suite passed before integration with master.
 
 ### How to validate
+
+#### CI conflict fix
+
+Integrated origin/master at 0fa12fb, including 6d31dc9. The shared launcher still clears both inherited tags. The harness now compares every reported node, including any unexpected skipped node.
+
+- Smoke with `./bin/dev build` (passed), then `./bin/dev test tests/timewarp-jaribu/single-file-tests/mtp/mtp-validation-harness.cs tests/timewarp-jaribu/single-file-tests/mtp/mtp-node-identity.cs`.
+- Expect exact node tables and one near-miss warning with zero skipped nodes.
+- `mtp-validation-harness.cs` passed 6/6.
+- `mtp-node-identity.cs` passed 9/9.
+- `ganda repo audit --fix` passed 50 checks with 0 failures and one written-paths warning for three unmatched paths.
 
 #### Verify fix pass
 
