@@ -22,6 +22,7 @@ Correct the documents that no open question affects.
 - Round 1: Blocked — open M1, M2
 
 ## Notes
+Round 1 fixes M1 and M2 use absolute GitHub links so the distributed skill and NuGet README can reach the same references outside the checkout.
 
 The adapter project now grants internals to five test assemblies. Refer to the conditional project entries so the comment stays accurate when that list changes. Task 088's beta.23 example has advanced to beta.28 in `source/Directory.Build.props`.
 
@@ -40,3 +41,7 @@ Use the supported method filter in the README and link to one adapter option tab
   - `mtp-node-identity.cs` passed.
   - `mtp-review-cleanups.cs` passed.
 - `ganda repo audit --fix` passed 50 checks with no failures. The written-paths advisory lists three unchanged patterns in `.editorconfig` on lines 11, 14 and 19.
+- Fix pass M1 and M2 — `./bin/dev build` passed. No test files changed or were named by the findings.
+- Smoke — Check the four URLs against the GitHub master path and resolve each target in the checkout.
+- Expect — Both adapter links match the heading anchor and each record file declares the linked type. All four passed a local Python check.
+- Fix pass `ganda repo audit --fix` passed all 50 checks with the same written-paths warning.

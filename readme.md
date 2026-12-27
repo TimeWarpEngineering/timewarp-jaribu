@@ -396,7 +396,7 @@ dotnet run
 
 Standalone programs can use the adapter’s Jaribu options with `return await TestRunner.RunAllTests(TestRunOptions.FromArgs(args));`. Pass tags as separate arguments (`--filter-tag ci smoke`). Only environment variables split tags on commas. Unknown options and invalid argument counts throw `ArgumentException`.
 
-See the [Jaribu adapter options](documentation/architecture.md#microsofttestingplatform-adapter) for filters, signature checks, coverage and proof settings.
+See the [Jaribu adapter options](https://github.com/TimeWarpEngineering/timewarp-jaribu/blob/master/documentation/architecture.md#microsofttestingplatform-adapter) for filters, signature checks, coverage and proof settings.
 
 Tags are free-form. Jaribu does not define a vocabulary; each repository decides which tags it uses.
 
@@ -427,8 +427,8 @@ public enum TestNodeState
 }
 ```
 
-- [TestNodeInfo](source/timewarp-jaribu/test-node-info.cs) describes one test result, including timing and any tautology finding.
-- [TestRunStats](source/timewarp-jaribu/test-run-stats.cs) reports class totals, signature warnings and tautology findings. Failed, Error, Timeout and Cancelled count as failures. Skipped tests do not.
+- [TestNodeInfo](https://github.com/TimeWarpEngineering/timewarp-jaribu/blob/master/source/timewarp-jaribu/test-node-info.cs) describes one test result, including timing and any tautology finding.
+- [TestRunStats](https://github.com/TimeWarpEngineering/timewarp-jaribu/blob/master/source/timewarp-jaribu/test-run-stats.cs) reports class totals, signature warnings and tautology findings. Failed, Error, Timeout and Cancelled count as failures. Skipped tests do not.
 
 ### Sink-Based Architecture
 
