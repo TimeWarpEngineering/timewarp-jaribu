@@ -3,6 +3,8 @@
 - Implementation: Codex task-work (2026-12-27)
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Blocked — 2026-12-27T04:08:06Z
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T05:58:00Z
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T06:06:44Z
+- Conflict: verify found origin/master (17c6efb87) conflicting in tests/timewarp-jaribu/multi-file-runners/mtp-runner/timewarp-jaribu-tests-mtp.csproj, tests/timewarp-jaribu/single-file-tests/mtp/mtp-validation-harness.cs; implement merges that commit and resolves (try 1 of 2) — 2026-12-27T05:58:06Z
 
 ## Goal (implementer restatement)
 
