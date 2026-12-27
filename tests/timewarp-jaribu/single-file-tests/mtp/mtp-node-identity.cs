@@ -9,8 +9,8 @@
 #endregion
 
 #region Design
-// MtpSink is exercised in-process through InternalsVisibleTo for run-ci-tests,
-// mtp-node-identity, and the multi-file project timewarp-jaribu-tests-mtp.
+// MtpSink is exercised in-process through InternalsVisibleTo for run-ci-tests
+// and the standalone mtp-node-identity runfile.
 // Filter and list/run parity go through dotnet test on the validation assembly,
 // because those decisions live behind the MTP host. The validation project is
 // allowed to fail; assertions read its captured report. The child output is

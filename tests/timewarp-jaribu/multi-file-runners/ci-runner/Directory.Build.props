@@ -15,4 +15,14 @@
     <ProjectReference Include="$(MSBuildThisFileDirectory)..\..\..\..\source\timewarp-jaribu-testing-platform\timewarp-jaribu-testing-platform.csproj" />
     <PackageReference Include="TimeWarp.Amuru" />
   </ItemGroup>
+
+  <!-- Run these child-process suites once, including on platforms selected by their existing tags. -->
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)../../single-file-tests/mtp/mtp-node-identity.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)../../single-file-tests/mtp/testing-platform-props.transitive-consumer.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)../../single-file-tests/core/test-runner.tautology.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)../../single-file-tests/core/test-runner.durations.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)../../single-file-tests/core/test-runner.runfile-coverage.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)../../single-file-tests/mtp/mtp-validation-harness.cs" />
+  </ItemGroup>
 </Project>

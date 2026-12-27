@@ -243,7 +243,9 @@ Jaribu uses this pattern for its own test suite:
 
 - `tests/timewarp-jaribu/single-file-tests/` — test files following the dual-mode pattern
 - `tests/timewarp-jaribu/multi-file-runners/ci-runner/` — CI-safe runfile. `./bin/dev test` runs this and the MTP project below
-- `tests/timewarp-jaribu/multi-file-runners/mtp-runner/` — the same CI-safe compile set under `dotnet test`
+- `tests/timewarp-jaribu/multi-file-runners/mtp-runner/` — runs the shared tests under `dotnet test`
+
+Both runners compile `ci-safe-tests.props`. Only `ci-runner/Directory.Build.props` adds the six child-process suites.
 
 ### Code coverage
 
@@ -638,7 +640,9 @@ See the [architecture overview](documentation/architecture.md) for how the runne
 
 This repo's OS tags are `macos` and `windows`. A test carries one when its behavior branches on that OS. Ubuntu runs the full CI suite. Windows sets `JARIBU_FILTER_TAG=windows` to run only Windows-tagged tests.
 
-The separate [macos.yml](.github/workflows/macos.yml) workflow runs daily or on demand. It sets `JARIBU_FILTER_TAG=macos` to run only macOS-tagged tests and does not block publishing. Either filtered run fails if it executes no tests.
+The separate [macos.yml](.github/workflows/macos.yml) workflow runs daily or on demand. It sets `JARIBU_FILTER_TAG=macos` to run only macOS-tagged tests and does not block publishing.
+
+The CI runfile fails if no tests run. MTP also requires tests unless an include or exclude tag is active. A filter can match only the six suites that run exclusively in the CI runfile.
 
 ## Contributing
 
