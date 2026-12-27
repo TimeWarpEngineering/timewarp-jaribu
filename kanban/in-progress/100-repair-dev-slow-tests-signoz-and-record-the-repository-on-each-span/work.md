@@ -16,6 +16,7 @@ Repair `dev slow-tests --signoz`, and record the repository on each span
 
 Captured the live scalar response on 2026-12-27 from the configured SigNoz host using the original seven-day filters with a limit of five per query. Only JSON whitespace changed. Both queries returned aggregate names starting at `__result_0`. All three group columns also carried index zero, so column type matters. A second live query confirmed an empty window still has column metadata.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T00:58:12Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 35da6b9f-13c5-4893-806a-52c3bad9a623, max-turns 120, artifacts verdict.json — 2026-12-27T01:01:22Z
 
 ## Results
 
@@ -30,3 +31,11 @@ The slow-test report reads SigNoz aggregates by type and index, validates requir
 - Smoke with the SigNoz URL and API key configured after exporting tests. Run `./bin/dev slow-tests --signoz --since 30m --top 5`.
 - Expect this repository's tests ranked by p50. The live run showed 5 of 20 groups, including both targeted suites and a timeout fixture with 100% failure rate.
 - `ganda repo audit --fix` passed with 50 checks and no failures. The written-paths advisory lists three existing .editorconfig patterns for _Imports.cs, *.g.cs and **/bench-probe.g.cs.
+
+### Review
+
+- Round 1, 2026-12-27, effort 2, roster `general`, reviewed c6f20076dc05c9bcbb302c78b91dbb4bc2a8a890. Open: 1 bug (M1), 1 suggestion (M2). Fixed: 0. Wontfix: 0. Disposition: pending a fix pass. Findings are in `review/round-1/`.
+
+## Review
+
+- Round 1: Blocked — open M1, M2
