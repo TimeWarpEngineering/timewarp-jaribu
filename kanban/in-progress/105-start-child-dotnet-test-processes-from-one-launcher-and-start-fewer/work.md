@@ -1,6 +1,7 @@
 ## Session
 
 - Implementation: Codex task-work (2026-12-27)
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Blocked — 2026-12-27T04:08:06Z
 
 ## Goal (implementer restatement)
 
@@ -35,3 +36,7 @@ The three MTP test files now share a launcher that builds the validation project
 - Task 131 timing with `time ./bin/dev test --filter-tag Jaribu` before and after on this machine. Before took 13m05.431s (213 passed, 6 failed, 57 skipped). After took 9m34.989s (216 passed, 3 failed, 57 skipped). Both exited 1 after the runfile leg, so neither measures the full two-leg suite.
 - The remaining failures are all in `Durations_Given_`. MultiFile recorded 5 of 6 cases, SingleFile and DirectoryOverride each recorded 3 of 4. The separate `test-runner.durations.cs` launcher passes the outer Jaribu filter to the Suite-tagged Alpha fixture, collapsing its two input rows into one skip. Clearing both tag variables for that probe needs a separate fix or an expansion of this card's scope.
 - `ganda repo audit --fix` passed 50 checks with 0 failures and one advisory for three unmatched .editorconfig paths.
+
+## Blocked
+
+2026-12-27: Clear inherited tag filters in the separate test-runner.durations.cs probe launcher through a separate fix or an approved scope expansion, then rerun ./bin/dev test --filter-tag Jaribu.
