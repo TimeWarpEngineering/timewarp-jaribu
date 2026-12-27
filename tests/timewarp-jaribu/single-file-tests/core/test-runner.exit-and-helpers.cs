@@ -34,18 +34,16 @@ namespace TestRunner_
       await Task.CompletedTask;
     }
 
-    [Proves(typeof(TestHelpers), nameof(TestHelpers.TestSkipped))]
+    [Proves(typeof(TestHelpers), nameof(TestHelpers.TestPassed))]
     public static async Task StatusLines_Should_NameTheOutcome()
     {
       using TestTerminal testTerminal = new();
       TestHelpers.TestPassed(testTerminal);
       TestHelpers.TestFailed(testTerminal, "boom");
-      TestHelpers.TestSkipped(testTerminal, "later");
 
       string text = testTerminal.Output;
       text.ShouldContain("PASSED");
       text.ShouldContain("FAILED: boom");
-      text.ShouldContain("SKIPPED: later");
       await Task.CompletedTask;
     }
 

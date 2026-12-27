@@ -61,18 +61,16 @@ namespace TestRunner_
       });
     }
 
-    [Proves(typeof(TestHelpers), nameof(TestHelpers.TestSkipped))]
+    [Proves(typeof(TestHelpers), nameof(TestHelpers.TestFailed))]
     public static async Task StatusHelpers_Should_WriteToSuppliedTerminal()
     {
       using TestTerminal testTerminal = new();
 
       TestHelpers.TestPassed(testTerminal);
       TestHelpers.TestFailed(testTerminal, "because");
-      TestHelpers.TestSkipped(testTerminal, "later");
 
       testTerminal.Output.ShouldContain("PASSED");
       testTerminal.Output.ShouldContain("FAILED: because");
-      testTerminal.Output.ShouldContain("SKIPPED: later");
       await Task.CompletedTask;
     }
 

@@ -211,7 +211,7 @@ public static partial class TestRunner
       string? message = exception is null || invocationOutcome.InvocationKind == InvocationKind.TimedOut
         ? exception?.Message
         : $"{exception.GetType().Name}: {exception.Message}";
-      return Complete(invocationOutcome.TestNodeState, stopwatch.Elapsed, exception, message);
+      return Complete(invocationOutcome.TestNodeState, stopwatch.Elapsed, exception, invocationOutcome.SkipReason ?? message);
     }
   }
 

@@ -39,7 +39,7 @@ namespace TestRunner_
       File.Exists(path).ShouldBeTrue(commandOutput.Combined);
 
       List<RecordedCase> records = Read(path);
-      records.Count.ShouldBe(5);
+      records.Count.ShouldBe(6);
       RecordedCase passedRecordedCase = One(records, "Should_Pass", caseIndex: null);
       passedRecordedCase.Outcome.ShouldBe("passed");
       passedRecordedCase.DurationMilliseconds.ShouldNotBeNull();
@@ -49,6 +49,10 @@ namespace TestRunner_
       skippedRecordedCase.Outcome.ShouldBe("skipped");
       skippedRecordedCase.DurationMilliseconds.ShouldBeNull();
       skippedRecordedCase.Tags.ShouldBe(["Suite"]);
+
+      RecordedCase runtimeSkippedRecordedCase = One(records, "Should_SkipAtRuntime", caseIndex: null);
+      runtimeSkippedRecordedCase.Outcome.ShouldBe("skipped");
+      runtimeSkippedRecordedCase.DurationMilliseconds.ShouldBeNull();
 
       RecordedCase firstRecordedCase = One(records, "Should_Echo", caseIndex: 0);
       firstRecordedCase.Arguments.ShouldBe("\"one\"");

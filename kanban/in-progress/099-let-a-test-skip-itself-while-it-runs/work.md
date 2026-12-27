@@ -1,0 +1,40 @@
+## Session
+
+2026-12-27, task 099 in the claimed Jaribu worktree. Task 098's invocation helper is present.
+
+## Goal (implementer restatement)
+
+- Let a test skip itself while it runs.
+- RR-runner-09: Runtime skip. `TestSkipped` prints SKIPPED and the test passes.
+- Add `TestRunner.Skip(reason)`, which ends the test as Skipped through the outcome from task 098.
+- Delete `TestHelpers.TestSkipped`. It prints SKIPPED while the test passes.
+- A test that skips itself counts as Skipped in the node, the totals, and the durations record.
+- Throw a type the outcome mapping turns into Skipped.
+- Move the seven amuru sites to it (review T6, after T5 is released).
+- Check that each place still looks as described before changing it. The review read snapshot b64f65aa9.
+- Change only what this card names. Stop before a release.
+
+## Notes
+
+Confirmed the print-only helper at test-helpers.cs lines 39–43 and its two Jaribu test callers. The review's recommendations.md assigns the seven Amuru callers to T6 in timewarp-amuru after T5 is released. This card is T5.
+
+## Results
+
+`TestRunner.Skip(reason)` ends a synchronous or asynchronous test body and reports the reason on a Skipped node. Totals and the durations file now reflect the skip. CleanUp still runs and a cleanup failure makes the run fail. Removed the print-only `TestHelpers.TestSkipped` API. The new public `TestSkippedException` carries the reason through reflection and task completion.
+
+### How to validate
+
+Smoke with `./bin/dev build` (passed after correcting the exception declaration, comment placement and a nullable test assertion), then run the following command once (four files passed).
+
+```sh
+./bin/dev test tests/timewarp-jaribu/single-file-tests/core/test-runner.skip-exceptions.cs tests/timewarp-jaribu/single-file-tests/core/test-runner.durations.cs tests/timewarp-jaribu/single-file-tests/core/test-runner.exit-and-helpers.cs tests/timewarp-jaribu/single-file-tests/output/test-runner.diagnostic-terminal.cs
+```
+
+Expect these results.
+
+- `core/test-runner.skip-exceptions.cs` passed 7/7. The two runtime skips report both reasons, zero passes and zero failures. A separate cleanup failure reports Error.
+- `core/test-runner.durations.cs` passed 5/5. The runtime skip has outcome `skipped` and a null duration.
+- `core/fixtures/durations-probe.cs` has no `#if !JARIBU_MULTI` guard. The durations suite ran it as a child process, including the multi-class case.
+- `core/test-runner.exit-and-helpers.cs` passed 5/5, including pass and failure status text.
+- `output/test-runner.diagnostic-terminal.cs` passed 5/5, including output to the supplied terminal.
+- `ganda repo audit --fix` passed 50 checks with zero failures. One written-paths advisory lists existing .editorconfig patterns at lines 11, 14 and 19 for _Imports.cs and generated files.

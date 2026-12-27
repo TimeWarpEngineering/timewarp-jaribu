@@ -10,7 +10,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-runner-09:** Runtime skip; `TestSkipped` prints SKIPPED and the test passes.
+- [x] **RR-runner-09:** Runtime skip; `TestSkipped` prints SKIPPED and the test passes.
 
 ## What to do
 

@@ -48,6 +48,41 @@ namespace TestRunner_
     internal static void Register() => RegisterTests<SkipExceptions_Given_>();
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
+    public static async Task RuntimeSkip_Should_NotHideCleanupFailure()
+    {
+      SkipExceptionsCollectingSink skipExceptionsCollectingSink = new();
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<SkipCleanupFailureFixture>(skipExceptionsCollectingSink);
+
+      testRunStats.FailedCount.ShouldBe(1);
+      testRunStats.SkippedCount.ShouldBe(0);
+      TestNodeInfo testNodeInfo = skipExceptionsCollectingSink.Results.Single();
+      testNodeInfo.State.ShouldBe(TestNodeState.Error);
+      testNodeInfo.Message.ShouldNotBeNull();
+      testNodeInfo.Message.ShouldContain("cleanup failed");
+    }
+
+    [Proves(typeof(TestRunner), nameof(TestRunner.Skip))]
+    public static async Task RuntimeSkip_Should_EndTheBodyAndReportTheReason()
+    {
+      RuntimeSkipFixture.Cleanups = 0;
+      SkipExceptionsCollectingSink skipExceptionsCollectingSink = new();
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<RuntimeSkipFixture>(skipExceptionsCollectingSink);
+
+      testRunStats.SkippedCount.ShouldBe(2);
+      testRunStats.PassedCount.ShouldBe(0);
+      testRunStats.FailedCount.ShouldBe(0);
+      testRunStats.Success.ShouldBeTrue();
+      RuntimeSkipFixture.Cleanups.ShouldBe(2);
+      skipExceptionsCollectingSink.Results.Count.ShouldBe(2);
+      foreach (TestNodeInfo testNodeInfo in skipExceptionsCollectingSink.Results)
+      {
+        testNodeInfo.State.ShouldBe(TestNodeState.Skipped);
+        testNodeInfo.Message.ShouldBe(testNodeInfo.DisplayName);
+        testNodeInfo.Exception.ShouldBeNull();
+      }
+    }
+
+    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task SkipAttribute_Should_ReportReason()
     {
       SkipExceptionsFixture.Reset();
@@ -120,6 +155,41 @@ namespace TestRunner_
         testNodeInfo.DisplayName == nameof(SkipExceptionsFixture.PassingMethod_Should_NotBeAffectedBySkips));
       testNodeInfo.State.ShouldBe(TestNodeState.Passed);
       SkipExceptionsFixture.PassingRuns.ShouldBe(1);
+    }
+  }
+
+  public class SkipCleanupFailureFixture
+  {
+    public static Task CleanUp() => throw new InvalidOperationException("cleanup failed");
+
+    public static async Task SkipBody()
+    {
+      await Task.CompletedTask;
+      TestRunner.Skip("unavailable");
+    }
+  }
+
+  public class RuntimeSkipFixture
+  {
+    public static int Cleanups;
+
+    public static Task CleanUp()
+    {
+      Cleanups++;
+      return Task.CompletedTask;
+    }
+
+    public static Task Synchronous()
+    {
+      TestRunner.Skip(nameof(Synchronous));
+      return Task.CompletedTask;
+    }
+
+    public static async Task AfterAwait()
+    {
+      await Task.Yield();
+      TestRunner.Skip(nameof(AfterAwait));
+      throw new InvalidOperationException("The body continued after Skip.");
     }
   }
 
