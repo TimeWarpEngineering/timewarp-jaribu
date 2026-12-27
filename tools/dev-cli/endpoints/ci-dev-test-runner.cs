@@ -9,6 +9,7 @@
 // RunSuiteAsync calls CiTestSuite, the same call dev workflow makes in CI: the ci-runner
 // runfile, then the CI-safe MTP project with coverage. CiTestSuite throws
 // InvalidOperationException on a failed leg; the runner prints that message and returns 1.
+// Nuru.DevCli beta.31 calls WithFile. Adapt it to the Amuru beta.19 run target until the shared runner migrates.
 // RunFileAsync delegates to the shared JaribuDevTestRunner (`dotnet run --file` from the repo
 // root). Its suite runfile is the ci-runner path, but its RunSuiteAsync is never called.
 // SupportedDevTestOptions is the Jaribu runner's set, --filter-tag and --exclude-tag. Both suite
@@ -58,4 +59,10 @@ internal sealed class CiDevTestRunner : IDevTestRunner
 
   public ValueTask<int> RunFileAsync(string filePath, DevTestContext devTestContext, CancellationToken cancellationToken) =>
     FileJaribuDevTestRunner.RunFileAsync(filePath, devTestContext, cancellationToken);
+}
+
+internal static class DotNetRunBuilderExtensions
+{
+  internal static DotNetRunBuilder WithFile(this DotNetRunBuilder dotNetRunBuilder, string path) =>
+    dotNetRunBuilder.WithTarget(RunTarget.File(path));
 }

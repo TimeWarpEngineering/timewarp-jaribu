@@ -315,12 +315,6 @@ dotnet_diagnostic.TW0007.filename = global-usings.cs
 # shebang and no project global-usings.cs, so their usings stay in the file.
 # TimeWarp.SourceGenerators 1.0.0-beta.21 turned TW0007 on. A ';' starts a comment in
 # .editorconfig, so the key cannot hold a list; each section sets '*' for its own files.
-[tools/dev-cli/endpoints/{release-gate,slow-tests-report,slow-tests-signoz}.cs]
-dotnet_diagnostic.TW0007.excluded_files = *
-
-[tests/timewarp-jaribu/single-file-tests/core/{test-runner.runfile-coverage.deterministic,test-runner.runfile-coverage.static,test-runner.tautology.fixtures,test-runner.telemetry.fixtures,test-runner.timeout-policy.fixtures}.cs]
-dotnet_diagnostic.TW0007.excluded_files = *
-
 [benchmarks/generator/emit-*.cs]
 dotnet_diagnostic.TW0007.excluded_files = *
 

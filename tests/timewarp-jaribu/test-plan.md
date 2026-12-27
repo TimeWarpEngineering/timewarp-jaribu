@@ -49,4 +49,4 @@ Runfiles use `#!/usr/bin/env -S dotnet --`.
 
 ## Out of scope
 
-Performance comparison with other frameworks is task 040. Tautological-test detection is task 039. The .NET runfile cache is not a `TestRunner` responsibility.
+Tautological-test detection is task 039. The .NET runfile cache is not a `TestRunner` responsibility.

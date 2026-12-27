@@ -11,8 +11,6 @@
 
 namespace TestRunner_;
 
-using System.Diagnostics;
-
 sealed class TimeoutPolicyCollectingSink : ITestResultSink
 {
   public List<TestNodeInfo> Results { get; } = [];

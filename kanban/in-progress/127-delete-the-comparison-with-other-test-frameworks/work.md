@@ -8,15 +8,19 @@
 - Delete the generator's own search for the repository root (`generate-workloads.cs:92-112`).
 - This makes RR-benchmarks-04, RR-benchmarks-07, and RR-benchmarks-08 moot.
 - Check that each place still looks as described before changing it. Change only what this card names. Stop before a release.
+- Resume with the package compatibility fixes already on master, keep the deleted framework comparison and its package removals, and run the build, tests and audit.
 
 ## Session
 
 - 2026-12-27 — Implementer in the task 127 claim. Checked the current endpoints, generator, project and package references against the findings from task 094.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Blocked — 2026-12-27T09:24:00Z
+- 2026-12-27 — Resumed after the package update. Applied the compatibility changes from upstream f69cc56 without merging, as required by the implement oracle.
 
 ## Notes
 
 RR-benchmarks-10 concerns the deleted Markdown report. Removing its writer eliminates both the misleading commit header and the filename collision. The remaining command emits JSON to stdout.
+
+The earlier audit failed verify-build after updating package pins. Upstream moved the CLI and test imports to shared usings and adapted WithFile and Download. The first resumed build exposed TW0007 in test sources too. Used upstream's import changes and qualified the types in the tautology fixture that master deleted. Keep the upstream deletion when integrating master. No suppression was added.
 
 ## Results
 
@@ -24,10 +28,18 @@ Removed the cross-framework hosts, command, report writer, comparison-only packa
 
 ### How to validate
 
-- `./bin/dev build` passed after `dotnet run --file tools/dev-cli/dev.cs -- self-install` rebuilt the CLI.
-- No test files changed. Searching tests for the changed types found no covering runfiles.
-- Smoke with `./bin/dev benchmark list` and `./bin/dev --capabilities`. Expect six names and no framework comparison route. Both checks passed.
-- Smoke with `./bin/dev benchmark run startup --base HEAD --samples 3 --warmup 1`. Expect a dev-benchmark/v1 JSON verdict. Passed with noise against 0898aa0b.
-- Run `dotnet artifacts/benchmarks/startup/head/jaribu-in-process.dll --metric <name>` for startup, volume-1k, volume-10k, parameterized, async-1k and fixtures. Expect one positive ns= value each. All six passed. Missing arguments and an unknown name both exited 1 as expected.
-- `ganda repo audit --fix` failed verify-build after package-pin-currency updated the TimeWarp packages. The build and smoke results above precede those upgrades. The audit reported 49 passes, one failure and two warnings.
-- The upgraded TimeWarp.Nuru.DevCli 4.0.0-beta.31 shared jaribu-dev-test-runner.cs:77 and ci-test-suite.cs:76 call DotNetRunBuilder.WithFile, unavailable with Amuru.Tools 3.0.0-beta.19 (CS1061). Release-promotion.cs:116 passes a string where Download expects a long (CS1503). TW0007 also rejects file-level imports in release-gate.cs, slow-tests-report.cs and slow-tests-signoz.cs. Resume after the shared package compatibility and CLI migration are resolved, then repeat validation with the updated pins.
+- `dotnet run --file tools/dev-cli/dev.cs -- self-install` passed.
+- `./bin/dev build` passed after the test import fixes.
+- Ran `./bin/dev test <files>` sequentially with paths under `tests/timewarp-jaribu/single-file-tests/`. The deterministic and static coverage partial classes failed standalone compilation because their parent defines ProbeTimeoutMilliseconds. Ran the parent separately. Those partials and the three fixture files have no standalone guard and CI compiles them with their suites.
+- `core/release-gate.decisions.cs` passed.
+- `core/slow-tests.report.cs` passed.
+- `core/test-runner.durations.cs` passed.
+- `core/test-runner.tautology.cs` passed.
+- `core/test-runner.telemetry.cs` passed.
+- `core/test-runner.timeout-policy.cs` passed.
+- `mtp/mtp-review-cleanups.cs` passed.
+- `./bin/dev test tests/timewarp-jaribu/single-file-tests/core/test-runner.runfile-coverage.cs` passed all 17 tests, including both partials.
+- Smoke with `./bin/dev benchmark list` and `./bin/dev --capabilities`. Expect six workloads and no framework-compare command. Passed.
+- Smoke with `./bin/dev benchmark run startup --base HEAD --samples 3 --warmup 1`. Expect a dev-benchmark/v1 verdict. Passed with noise against 4186ee5.
+- Run `dotnet artifacts/benchmarks/startup/head/jaribu-in-process.dll --metric <name>` for startup, volume-1k, volume-10k, parameterized, async-1k and fixtures. Expect positive ns= values. All six passed. Missing and unknown inputs exited 1 as expected.
+- `ganda repo audit --fix` passed 50 checks with zero failures. The written-paths advisory lists the existing `_Imports.cs` and `*.g.cs` patterns in .editorconfig.

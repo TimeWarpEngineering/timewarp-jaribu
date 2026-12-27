@@ -14,10 +14,6 @@
 
 namespace DevCli.Commands;
 
-using System.Globalization;
-using System.Text;
-using System.Text.Json;
-
 internal static class SlowTestReport
 {
   internal const int DefaultTop = 20;
