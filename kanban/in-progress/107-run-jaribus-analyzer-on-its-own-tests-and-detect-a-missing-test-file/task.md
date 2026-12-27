@@ -10,8 +10,8 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-runner-tests-02:** The suite does not run Jaribu's own analyzer.
-- [ ] **RR-runner-tests-06:** A test file missing from the CI list is not noticed.
+- [x] **RR-runner-tests-02:** The suite does not run Jaribu's own analyzer.
+- [x] **RR-runner-tests-06:** A test file missing from the CI list is not noticed.
 
 ## What to do
 
