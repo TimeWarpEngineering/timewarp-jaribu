@@ -1,0 +1,21 @@
+{
+  "round": 1,
+  "reviewer": {
+    "profile": "reviewer-grok",
+    "model": "grok-4.7"
+  },
+  "result": {
+    "summary": "Round 1 review of bc5956664826f71bdeeaca1db1c8cb216f0c0fba (task 098, general, effort 3). The branch matches the task and the goal restatement: one invoke helper stamps the clock before Invoke, waits only on the time left, and is used for the body, hooks, and CreateAsync. A synchronous body that overruns its budget is Timeout, a missing Task is Error, and one InvocationOutcome maps to the node state. FailureMark and the hook lookup by name are gone, and the Design region still says a blocked thread cannot be interrupted. Recorded build, the eight named runfiles, and audit cover the change; those gates were not re-run. A small AsyncLocal probe checked whether a nested fixture invoke could hide a fixture failure from the enclosing catch; the caller context is restored after await, so the exception-identity map still classifies fixture failures as Error and create timeouts as Timeout. No findings. Disposition is clean, recorded in the kitchen Results and Session.",
+    "oracleResult": "Done",
+    "detail": "",
+    "headCommit": "bc5956664826f71bdeeaca1db1c8cb216f0c0fba",
+    "findings": [],
+    "axes": [
+      {
+        "axis": "general",
+        "prose": "Reviewed the runner diff from 29e7992d7dc653251f1b55f27492f73dfd416747 to bc5956664826f71bdeeaca1db1c8cb216f0c0fba against the task card and the goal restatement: test-runner.invocation.cs, the wait in test-runner.cancellation.cs, session-fixture GetAsync, hook and class-run call sites, single-test Finish, and the timeout-policy tests. The helper charges synchronous time before the wait, reports a null task as Error, and maps one closed outcome onto Passed, Failed, Error, Timeout, or Cancelled. Fixture failures stay Error and create timeouts stay non-sticky because ThrowFixtureFailure writes into the enclosing flow’s dictionary after the nested invoke returns. CleanUp after a pass stays Error; a failing or timed-out body keeps its state. The blocked-thread sentence remains in the invocation Design region. The recorded build, eight runfiles, and audit cover the change. No misread and no findings."
+      }
+    ],
+    "evidence": []
+  }
+}
