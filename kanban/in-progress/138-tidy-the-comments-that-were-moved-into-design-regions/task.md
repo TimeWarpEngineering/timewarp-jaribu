@@ -25,7 +25,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-x-03:** Documentation drift: one commit moved 172 comment lines into Design regions, away from their code.
+- [x] **RR-x-03:** Documentation drift: one commit moved 172 comment lines into Design regions, away from their code.
 
 ## What to do
 
