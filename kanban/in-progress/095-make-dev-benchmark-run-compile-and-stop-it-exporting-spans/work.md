@@ -25,7 +25,9 @@ The six lambdas still used `bench`. The runner still honored `JARIBU_DURATIONS=0
 
 ## Results
 
-All six named Jaribu benchmarks compile and run after renaming the workload lambda parameters to match the analyzer rule. The in-process host disables duration writes and clears the inherited OTLP endpoint before warmup or measurement. Framework comparison hosts also receive an empty endpoint.
+All six named Jaribu benchmarks compile and run after renaming the workload lambda parameters to match the analyzer rule. The in-process host disables duration writes and clears the inherited OTLP endpoint before warmup or measurement. Framework comparison hosts also receive an empty endpoint. The Jaribu MTP startup comparison exited 0 with no connections from either test host launch.
+
+No product change: Round 1 M1 requested evidence for the launched host. The smoke check confirmed the existing fix.
 
 ### How to validate
 
@@ -37,3 +39,10 @@ All six named Jaribu benchmarks compile and run after renaming the workload lamb
 - Smoke — run `dotnet artifacts/benchmarks/startup/head/jaribu-in-process.dll --metric <name>` with a listening loopback HTTP endpoint in `OTEL_EXPORTER_OTLP_ENDPOINT`, `JARIBU_DURATIONS=1` and a fresh durations path.
 - Expect — both startup and fixtures printed `ns=`, made zero connections to the listener and created no durations file.
 - `ganda repo audit --fix` passed with 50 checks, zero failures and one advisory for three unmatched existing .editorconfig patterns (lines 11, 14 and 19).
+
+#### Round 1 M1
+
+- Smoke — start an HTTP listener on loopback and run `OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:33343 ./bin/dev framework-compare --runs 1 --workloads startup --hosts jaribu-mtp --skip-in-process` with the listener on that port.
+- Expect — exit 0, one cold and one warm startup measurement in `benchmarks/results/latest.md`, and no connections from the measured host. Both launches passed on `79f5de43c071`.
+- Matched each client port in `/proc/net/tcp` and `/proc/net/tcp6` to its socket inode and process file descriptor. All four connections came from the report's `dotnet --version` query (PID 938376) and `./bin/dev` (PID 937122). Each sent one trace request and one metrics request. The payload service names were `dotnet-cli` and `timewarp-jaribu-dev`, respectively.
+- The fix pass `./bin/dev build` passed. `ganda repo audit --fix` passed with 50 checks, zero failures and one warning for three unmatched paths. M1 named no test file and this pass changed none.
