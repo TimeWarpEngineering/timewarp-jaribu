@@ -39,10 +39,10 @@
 // Step 4: Download the newest live Packages-* artifact among them
 // Step 5: The downloaded set is exactly the packable set at this version, with no grants
 // Step 6: Push the promoted bytes
-// GeneratePackageOnBuild is on, so a forced rebuild writes the package. An
-// incremental pack after the Release test build skips CoreCompile and keeps
-// the InternalsVisibleTo grants it compiled in; a clean followed by pack hits
-// NU5026 for the same reason. Rebuild with the grants off instead.
+// An incremental pack can reuse the Release test assembly with its grants.
+// Force a rebuild with grants off and keep that property on pack. PackJaribuAnalyzer
+// invokes Build, so --no-build would fail with NETSDK1085.
+// GeneratePackageOnBuild used to disable pack's build, causing NU5026 after clean.
 #endregion
 
 namespace DevCli.Commands;
@@ -230,7 +230,18 @@ internal sealed class WorkflowCommand : ICommand<Unit>
           .WithConfiguration("Release")
           .WithNoIncremental()
           .WithProperty("JaribuExposeInternals", "false")
-          .WithProperty("PackageOutputPath", artifactsDir + Path.DirectorySeparatorChar)
+          .WithWorkingDirectory(repoRoot)
+          .RunAsync(cancellationToken);
+
+        if (exitCode != 0)
+        {
+          throw new InvalidOperationException($"Rebuild {packableProject.PackageId} failed!");
+        }
+
+        exitCode = await DotNet.Pack(packableProject.ProjectPath)
+          .WithConfiguration("Release")
+          .WithProperty("JaribuExposeInternals", "false")
+          .WithOutput(artifactsDir)
           .WithWorkingDirectory(repoRoot)
           .RunAsync(cancellationToken);
 

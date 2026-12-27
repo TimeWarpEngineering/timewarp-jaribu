@@ -10,7 +10,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-build-release-07:** Evidence gap: every build also makes packages that nobody uses.
+- [x] **RR-build-release-07:** Evidence gap: every build also makes packages that nobody uses.
 
 ## What to do
 
