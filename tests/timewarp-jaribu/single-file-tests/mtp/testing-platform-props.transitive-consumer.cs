@@ -14,12 +14,9 @@
 // unless the marker is set. Microsoft.Testing.Platform
 // defaults an empty flag to true, so the targets assign false rather than leaving
 // the property unset.
-// Packing the adapter does not emit the TimeWarp.Jaribu nupkg for its project
-// reference into the -o directory. GeneratePackageOnBuild writes that package
-// to the repo package output. The test packs the core project into the feed so
-// sandbox restore resolves TimeWarp.Jaribu from the feed.
-// dotnet pack does not compile when GeneratePackageOnBuild is true and the
-// Release assembly is missing (NU5026). The test builds Release first.
+// Packing the adapter builds its TimeWarp.Jaribu project reference but does
+// not emit the referenced package. Pack core separately into the same feed
+// so the sandbox can restore both packages.
 // The sandbox has its own Directory.Build.props and Directory.Packages.props so
 // the repo's central package versions and analyzers do not apply. Packages restore
 // into the sandbox, not the global NuGet cache.
@@ -78,14 +75,6 @@ namespace TestingPlatformProps_
           "source",
           "timewarp-jaribu-testing-platform",
           "timewarp-jaribu-testing-platform.csproj");
-        CommandOutput releaseBuildCommandOutput = await RunDotNetAsync(
-          root,
-          "build",
-          project,
-          "-c",
-          "Release",
-          "--nologo");
-        releaseBuildCommandOutput.ExitCode.ShouldBe(0, releaseBuildCommandOutput.Combined);
 
         CommandOutput corePackCommandOutput = await RunDotNetAsync(
           root,

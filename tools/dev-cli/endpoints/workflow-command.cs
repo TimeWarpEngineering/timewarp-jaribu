@@ -22,8 +22,8 @@
 // The release tag must be "v" plus the version `dotnet msbuild -getProperty:Version`
 // evaluates for each packable project. A props string search is not used.
 // The shared check-version gate handles NuGet availability and published versions.
-// Pack deletes artifacts/packages first and rebuilds each packable project with
-// JaribuExposeInternals=false so the testing platform omits its test
+// Pack clears artifacts/packages and runs dotnet pack for each packable project.
+// With JaribuExposeInternals=false, pack compiles the testing platform without test
 // InternalsVisibleTo grants. Pack and release both require artifacts/packages to
 // hold exactly one nupkg per packable id at the evaluated version, and refuse any
 // packed lib assembly that still grants internals. Push sends that list, not a
@@ -39,10 +39,6 @@
 // Step 4: Download the newest live Packages-* artifact among them
 // Step 5: The downloaded set is exactly the packable set at this version, with no grants
 // Step 6: Push the promoted bytes
-// An incremental pack can reuse the Release test assembly with its grants.
-// Force a rebuild with grants off and keep that property on pack. PackJaribuAnalyzer
-// invokes Build, so --no-build would fail with NETSDK1085.
-// GeneratePackageOnBuild used to disable pack's build, causing NU5026 after clean.
 #endregion
 
 namespace DevCli.Commands;
@@ -226,19 +222,7 @@ internal sealed class WorkflowCommand : ICommand<Unit>
       {
         Terminal.WriteLine($"  Packing {packableProject.PackageId} {version}...");
 
-        int exitCode = await DotNet.Build(packableProject.ProjectPath)
-          .WithConfiguration("Release")
-          .WithNoIncremental()
-          .WithProperty("JaribuExposeInternals", "false")
-          .WithWorkingDirectory(repoRoot)
-          .RunAsync(cancellationToken);
-
-        if (exitCode != 0)
-        {
-          throw new InvalidOperationException($"Rebuild {packableProject.PackageId} failed!");
-        }
-
-        exitCode = await DotNet.Pack(packableProject.ProjectPath)
+        int exitCode = await DotNet.Pack(packableProject.ProjectPath)
           .WithConfiguration("Release")
           .WithProperty("JaribuExposeInternals", "false")
           .WithOutput(artifactsDir)

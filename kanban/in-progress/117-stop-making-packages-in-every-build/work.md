@@ -15,19 +15,24 @@
 - If the setting must stay, write the reason beside it. The time saved has not been measured.
 - Change only what this card names. Stop before a release.
 
+- M1 Remove the forced rebuild and explain how pack compiles with grants off.
+- M2 Remove the preliminary Release build and keep both packs and consumer assertions.
+- M3 Describe dotnet pack in the release guide.
+- M4 Remove both redundant source opt-outs and keep IsPackable=false.
+
 ## Review
 
-- Round 1: Blocked — open M1, M2, M3, M4
+- Fix pass 2 addressed M1 through M4. Pack now handles compilation in the workflow and test. The guide describes the command, and the analyzer and instrument retain only IsPackable=false for packaging.
 
 ## Notes
 
 - Confirmed the source packaging switch and the root output directory. The root setting still directs explicit packs to the local feed.
-- The first workflow smoke with the macos tag reached pack but failed with NETSDK1085. PackJaribuAnalyzer calls Build, so the final pack allows that target to run. Both the forced rebuild and pack set JaribuExposeInternals=false.
+- The first workflow smoke with the macos tag reached pack but failed with NETSDK1085. PackJaribuAnalyzer calls Build, so the final pack allows that target to run. The fix pass removed the forced rebuild because dotnet pack now compiles with JaribuExposeInternals=false.
 - No timing comparison or release was performed.
 
 ## Results
 
-Ordinary builds no longer generate NuGet packages. The CI pack step explicitly runs dotnet pack after rebuilding Release assemblies with test access disabled. The workflow verified both packages and ran the consumer smoke test.
+Ordinary builds no longer generate NuGet packages. The CI pack step runs dotnet pack with test access disabled for each Release package. The transitive consumer test packs both projects directly into its isolated feed. The workflow verified both packages and ran the consumer smoke test.
 
 ### How to validate
 
@@ -40,8 +45,16 @@ Ordinary builds no longer generate NuGet packages. The CI pack step explicitly r
 - Expect — Only step 3 creates packages in artifacts/packages. Confirmed exactly TimeWarp.Jaribu and TimeWarp.Jaribu.TestingPlatform at 1.0.0-beta.28, correct layouts, no InternalsVisibleTo grants and a passing consumer check.
 - `ganda repo audit --fix` — passed with 49 checks, 0 failures and 2 warnings (another live task and unmatched paths).
 
+#### Fix pass 2
+
+- Smoke — `./bin/dev build` passed. The existing package list and modification times were unchanged.
+- `./bin/dev test tests/timewarp-jaribu/single-file-tests/mtp/testing-platform-props.transitive-consumer.cs` — 1 passed without a preliminary build.
+- Smoke — `GITHUB_EVENT_NAME=push JARIBU_FILTER_TAG=Output ./bin/dev workflow --pack` passed without the forced rebuild.
+- Expect — The package gate accepted exactly TimeWarp.Jaribu and TimeWarp.Jaribu.TestingPlatform 1.0.0-beta.28 with no test grants. The consumer check passed.
+- `ganda repo audit --fix` — 50 passed, 0 failed, 1 written-paths warning for three unmatched paths.
+
 ### Review
 
-- Round 1 (effort 1, general): 0 bugs, 2 suggestions and 2 nits open (M1 to M4). Disposition pending a fix pass. The findings are in `review/round-1/`.
+- Round 1 (effort 1, general): 0 bugs, 2 suggestions and 2 nits open (M1 to M4). See fix pass 2 above. The findings are in `review/round-1/`.
 - Restatement check: it matches the task. No misread.
 - Targeted check for M1, in a temporary copy: built the testing platform in Release with grants on, then ran one incremental `dotnet pack` with `JaribuExposeInternals=false`. The packed assembly had no grants.
