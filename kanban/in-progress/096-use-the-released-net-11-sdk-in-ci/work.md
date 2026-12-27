@@ -23,7 +23,9 @@ All three locations still specified preview quality alongside `dotnet-version: '
 
 ## Results
 
-Removed the preview quality override from both CI/CD SDK setup steps and the benchmark workflow. All three keep the 11.0.x selector so setup-dotnet can install a released .NET 11 SDK.
+Removed the preview quality override from both SDK setup steps in `.github/workflows/workflow.yml` and the one in `.github/workflows/benchmark.yml`. All three keep the 11.0.x selector so setup-dotnet can install a released .NET 11 SDK. The benchmark workflow comment and `benchmarks/readme.md` now describe the released SDK and how to match the nightly run locally.
+
+Bumped `source/Directory.Build.props` to `1.0.0-beta.28` because `v1.0.0-beta.27` is already tagged, and updated `BannedSymbols.txt` to name the current `tw-amuru` skill.
 
 ### Review
 
@@ -37,3 +39,9 @@ Removed the preview quality override from both CI/CD SDK setup steps and the ben
 - Smoke — Open the pull request CI log and inspect the setup-dotnet installation output.
 - Expect — The installed SDK is 11.0.x with a numeric patch and no preview or RC suffix. The host opens the PR after implementation, so hosted confirmation is pending.
 - `ganda repo audit --fix` passed with 50 checks passed, 0 failures and one nonblocking written-paths warning for three unmatched paths.
+
+#### Round 1 fix pass
+
+- `./bin/dev build` passed. Neither finding named a test file and this pass changed only documentation and a workflow comment.
+- Python with PyYAML and json confirmed the parsed benchmark workflow is unchanged and the example pins a released 11.0 SDK with roll-forward disabled and Microsoft.Testing.Platform preserved.
+- `ganda repo audit --fix` passed 50 checks with 0 failures and one written-paths warning for three unmatched paths.

@@ -58,14 +58,14 @@ Projects are not in `timewarp-jaribu.slnx`. Pull-request `dev build` / `dev test
 
 Runs are serial. Framework versions are the pins in `Directory.Packages.props`, plus the Jaribu `Version` in `source/Directory.Build.props`. The report header copies them, plus the SDK (`dotnet --version`) and the test runtime (`BENCH runtime`).
 
-A `framework-compare` snapshot is one machine's numbers. It is not a gate and it is not committed. Compare two snapshots only when they used the same SDK band. The nightly workflow installs the `11.0.x` preview channel and pins `global.json` to the SDK that step installed (`rollForward` disable) for the `startup` plumbing smoke. The tracked root `global.json` sets `test.runner` to `Microsoft.Testing.Platform` and does not pin an SDK, so a machine with more than one SDK selects the newest. Keep `test.runner`. Replacing the file with an SDK-only `global.json` drops MTP mode, and the `jaribu-mtp`, `tunit`, and `xunit` hosts then fail or measure a different path.
+A `framework-compare` snapshot is one machine's numbers. It is not a gate and it is not committed. Compare two snapshots only when they used the same SDK band. The nightly workflow installs the newest released `11.0.x` SDK and pins `global.json` to the SDK that step installed (`rollForward` disable) for the `startup` plumbing smoke. The tracked root `global.json` sets `test.runner` to `Microsoft.Testing.Platform` and does not pin an SDK, so a machine with more than one SDK selects the newest. Keep `test.runner`. Replacing the file with an SDK-only `global.json` drops MTP mode, and the `jaribu-mtp`, `tunit`, and `xunit` hosts then fail or measure a different path.
 
-A local run on the nightly band adds an `sdk` block to that existing file for the duration of the run. Use the SDK `dotnet --version` prints when the newest installed SDK is the 11.0 RC (this repo was moved on `11.0.100-rc.3.26522.148`):
+To match a nightly run, find the `Selected SDK` line in the `Pin the benchmark SDK` step. Install that SDK locally and temporarily add an `sdk` block to the existing `global.json`. Replace the example version below with the version from the log.
 
 ```json
 {
   "sdk": {
-    "version": "11.0.100-rc.3.26522.148",
+    "version": "11.0.101",
     "rollForward": "disable"
   },
   "test": {
@@ -105,4 +105,4 @@ The table answers how Jaribu ranks against the other hosts. It is not a named be
 
 ## CI
 
-`.github/workflows/benchmark.yml` runs on `workflow_dispatch` and a nightly schedule. It installs SDK `11.0.x` at preview quality, merges an `sdk` block (`version` set to that install, `rollForward` `disable`) into the checked-out `global.json`, and keeps `test.runner`. The job fails when `dotnet --version` is not the installed SDK. It then runs `dev benchmark run startup --base HEAD` (a commit compared with itself) and uploads the JSON. Exit 0 covers `win`, `noise`, and `regression`. The job fails only when there is no verdict. It does not run on pull requests. The checkout edit is not pushed.
+`.github/workflows/benchmark.yml` runs on `workflow_dispatch` and a nightly schedule. It installs the newest released `11.0.x` SDK, merges an `sdk` block (`version` set to that install, `rollForward` `disable`) into the checked-out `global.json`, and keeps `test.runner`. The job fails when `dotnet --version` is not the installed SDK. It then runs `dev benchmark run startup --base HEAD` (a commit compared with itself) and uploads the JSON. Exit 0 covers `win`, `noise`, and `regression`. The job fails only when there is no verdict. It does not run on pull requests. The checkout edit is not pushed.
