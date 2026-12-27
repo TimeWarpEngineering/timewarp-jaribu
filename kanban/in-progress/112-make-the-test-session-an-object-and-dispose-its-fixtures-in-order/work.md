@@ -16,6 +16,11 @@ Make the test session an object, and dispose its fixtures in order
 
 Implementer pass for task 112 in the claimed worktree.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T05:12:33Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 2bf2f2df-7762-4712-9eef-b67c7b7c8491, max-turns 200, artifacts verdict.json — 2026-12-27T05:15:13Z
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4
 
 ## Notes
 
@@ -40,3 +45,7 @@ Smoke by running `./bin/dev build` (passed), then the following files in one seq
 - `tests/timewarp-jaribu/single-file-tests/output/test-runner.diagnostic-terminal.cs` passed 4/4.
 - `tests/timewarp-jaribu/single-file-tests/mtp/mtp-review-cleanups.cs` passed 10/10.
 - `ganda repo audit --fix` passed 50 checks with zero failures. The written-paths advisory lists three existing .editorconfig patterns for _Imports.cs and generated files.
+
+### Review
+
+- Round 1, effort 3, roster `general`: 1 bug, 2 suggestions and 1 nit, all open (M1 to M4). No disposition yet, a fix pass is needed. Details are in `review/round-1/`.
