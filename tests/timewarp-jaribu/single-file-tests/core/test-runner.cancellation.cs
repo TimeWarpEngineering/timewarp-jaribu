@@ -172,17 +172,22 @@ namespace TestRunner_
       }
     }
 
-    [Proves(typeof(TestRunner), nameof(TestRunner.RunTests))]
+    [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task SetupOnce_Should_SkipBodiesAndStillCleanUpOnce()
     {
+      CancellationCollectingSink cancellationCollectingSink = new();
       (CancellationTokenSource cancellationTokenSource, TaskCompletionSource taskCompletionSource) = Hold.Reset();
       SetupOnceHoldFixture.Bind(cancellationTokenSource, taskCompletionSource);
       try
       {
-        Task<int> run = TestRunner.RunTests<SetupOnceHoldFixture>(cancellationToken: cancellationTokenSource.Token);
-        int exitCode = await run.WaitAsync(TimeSpan.FromSeconds(5));
+        Task<TestRunStats> run = TestRunner.RunTestsAsync<SetupOnceHoldFixture>(
+          cancellationCollectingSink,
+          cancellationToken: cancellationTokenSource.Token);
+        TestRunStats testRunStats = await run.WaitAsync(TimeSpan.FromSeconds(5));
 
-        exitCode.ShouldBe(1);
+        testRunStats.Success.ShouldBeFalse();
+        testRunStats.FailedCount.ShouldBe(1);
+        cancellationCollectingSink.Results.Single().State.ShouldBe(TestNodeState.Cancelled);
         SetupOnceHoldFixture.Body.ShouldBe(0);
         SetupOnceHoldFixture.CleanUpOnceEntered.ShouldBe(1);
       }
