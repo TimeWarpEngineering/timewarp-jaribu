@@ -27,7 +27,7 @@ Delete build, release, and style settings that are redundant or do nothing.
 ## Review
 
 - Round 1: Blocked — open M1
-
+- Round 2: Done
 ## Notes
 
 - DevCli 4.0.0-beta.28 compares the tag ordinally to `v` plus the evaluated version. Its mode detector selects release only for the release event when no explicit mode is supplied.
@@ -41,6 +41,8 @@ Delete build, release, and style settings that are redundant or do nothing.
 Removed the ineffective clean steps from Release builds and CI. Only a release event selects package promotion, and the workflow uses DevCli for tag and version checks and .NET for attribute decoding. Removed inactive and duplicate style settings and unused paths, shortened the samples command, and pinned dotnet-coverage to 18.12.0.
 
 Round 1 M1 addressed. The release guide and agent.md now omit the removed clean step. The guide documents how DevCli handles HTTP 404 and quotes its tag mismatch message.
+
+Review disposition: clean after 2 rounds (effort 1 in round 2, general reviewer). Final counts are 0 open, 1 fixed (M1, suggestion) and 0 wontfix. The rounds are under `review/round-1/` and `review/round-2/`, and the budget is in `review/review-framework.md`.
 
 ### How to validate
 
