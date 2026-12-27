@@ -2,6 +2,7 @@
 
 - Implementation by Codex on 2026-12-27 in the task 095 claim.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T00:23:57Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 2b63680c-a50b-4df3-b301-21b80d439bbb, max-turns 80, artifacts verdict.json — 2026-12-27T00:25:46Z
 
 ## Goal (implementer restatement)
 
@@ -13,6 +14,10 @@
 - Clear the endpoint for launched hosts in `benchmark-measure.cs` as well.
 - Verify `dev benchmark run` completes for all six names. A `--base` commit from 286b71bc8 up to this fix still fails because the base side is built from its own files.
 - Check each place against the review snapshot, change only what this card names and stop before a release.
+
+## Review
+
+- Round 1: Blocked — open M1
 
 ## Notes
 
