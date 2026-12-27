@@ -19,7 +19,7 @@
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3
-
+- Round 2: Done
 ## Notes
 
 - Checked the named entry points after task 108. The class core resolved tags on every invocation and the summary resolved them again. TestCaseIdentity.EnumerateReportedCases already takes TagSelection.
@@ -73,6 +73,8 @@ Discovery, sink runs and terminal runs now accept `TestRunOptions`. Each runner 
 
 ### Review
 
-- Round 1 (effort 2, roster `general`) reviewed 28e24dc. Open: M1 bug, M2 suggestion, M3 nit. Disposition is pending the fix pass.
+- Round 1 (effort 2, roster `general`) reviewed 28e24dc. Open: M1 bug, M2 suggestion, M3 nit. All three were fixed in 7412677.
+- Round 2 (effort 1, roster `general`) reviewed 8c97701. M1, M2 and M3 are fixed. One new nit, M4, is wontfix: three Design comments outside the fix delta still use the old setting names.
+- Disposition: `accepted-exceptions`. Final counts: 0 open, 3 fixed (1 bug, 1 suggestion, 1 nit), 1 wontfix (nit).
 - The goal restatement matches the task. No misread.
-- Files: `review/review-framework.md` and `review/round-1/`.
+- Files: `review/review-framework.md`, `review/round-1/`, `review/round-2/` and `review/disposition.md`.
