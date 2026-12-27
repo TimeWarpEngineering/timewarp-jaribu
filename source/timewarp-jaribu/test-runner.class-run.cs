@@ -58,20 +58,11 @@ public static partial class TestRunner
   private static async Task<TestRunStats> RunTestsAsyncCore(
     Type type,
     ITestResultSink testResultSink,
-    string? filterTag = null,
-    string? methodNameContains = null,
-    Func<MethodInfo, bool>? methodPredicate = null,
-    Func<ReportedTestCase, bool>? casePredicate = null,
-    bool strictSignatures = false,
-    bool allowEmpty = false,
-    TautologyOptions? currentTautologyOptions = null,
-    IEnumerable<string>? filterTags = null,
-    string? excludeTag = null,
-    IEnumerable<string>? excludeTags = null,
-    CancellationToken cancellationToken = default)
+    TestRunOptions testRunOptions,
+    TagSelection tagSelection,
+    CancellationToken cancellationToken)
   {
-    int filterDepth = TautologyDepthAsyncLocal.Value;
-    TautologyOptions tautologyOptions = TautologyOptions.ForRun(currentTautologyOptions, filterDepth);
+    TautologyOptions tautologyOptions = TautologyOptions.ForRun(testRunOptions.TautologyOptions, ActiveRunDepth);
     using CancellationScope cancellationScope = new(cancellationToken);
     bool classAttributeRejected = JaribuAttributeRead.TryRejectClass(
       type,
@@ -119,13 +110,6 @@ public static partial class TestRunner
         }
       }
 
-      TagSelection tagSelection = TestFilter.Resolve(
-        filterTag,
-        filterTags,
-        excludeTag,
-        excludeTags,
-        filterDepth);
-
       string className = ReportedClassName(type);
       activity = JaribuTelemetry.StartClass(type);
 
@@ -136,9 +120,9 @@ public static partial class TestRunner
         foreach (ReportedTestCase reportedTestCase in TestFilter.SelectReportedCases(
           type,
           tagSelection,
-          methodNameContains,
-          methodPredicate,
-          casePredicate))
+          testRunOptions.MethodNameContains,
+          testRunOptions.MethodPredicate,
+          testRunOptions.CasePredicate))
         {
           if (cancellationToken.IsCancellationRequested)
           {
@@ -189,19 +173,19 @@ public static partial class TestRunner
       List<MethodInfo> testMethods = DiscoverTests(type).ToList();
       bool classHadTests = testMethods.Count > 0;
       bool selectionFilterActive =
-        methodNameContains is not null ||
-        methodPredicate is not null ||
-        casePredicate is not null;
-      bool predicateFilterActive = methodPredicate is not null || casePredicate is not null;
+        testRunOptions.MethodNameContains is not null ||
+        testRunOptions.MethodPredicate is not null ||
+        testRunOptions.CasePredicate is not null;
+      bool predicateFilterActive = testRunOptions.MethodPredicate is not null || testRunOptions.CasePredicate is not null;
 
-      if (methodNameContains is not null)
+      if (testRunOptions.MethodNameContains is not null)
       {
-        testMethods = [.. testMethods.Where(methodInfo => TestFilter.MethodNameMatches(methodInfo, methodNameContains))];
+        testMethods = [.. testMethods.Where(methodInfo => TestFilter.MethodNameMatches(methodInfo, testRunOptions.MethodNameContains))];
       }
 
-      if (methodPredicate is not null)
+      if (testRunOptions.MethodPredicate is not null)
       {
-        testMethods = [.. testMethods.Where(methodPredicate)];
+        testMethods = [.. testMethods.Where(testRunOptions.MethodPredicate)];
       }
 
       ClassMetadata classMetadata = GetClassMetadata(type);
@@ -229,7 +213,7 @@ public static partial class TestRunner
               type,
               methodInfo,
               classRejection,
-              casePredicate,
+              testRunOptions.CasePredicate,
               testResultSink));
         }
       }
@@ -246,7 +230,7 @@ public static partial class TestRunner
               type,
               methodInfo,
               methodRejection,
-              casePredicate,
+              testRunOptions.CasePredicate,
               testResultSink);
             if (rejected.Count > 0)
             {
@@ -259,7 +243,7 @@ public static partial class TestRunner
 
           List<ReportedTestCase> cases = SelectCases(
             TestCaseIdentity.EnumerateReportedCases(type, methodInfo, tagSelection),
-            casePredicate);
+            testRunOptions.CasePredicate);
           if (cases.Count == 0)
           {
             continue;
@@ -309,7 +293,7 @@ public static partial class TestRunner
               testResultSink,
               tagSelection,
               classOnceState,
-              casePredicate,
+              testRunOptions.CasePredicate,
               setupResolveHookResolveResult.MethodInfo,
               cleanUpResolveHookResolveResult.MethodInfo,
               tautologyOptions,
@@ -355,8 +339,8 @@ public static partial class TestRunner
         type,
         nearMisses,
         classHadTests,
-        strictSignatures,
-        allowEmpty,
+        testRunOptions.StrictSignatures,
+        testRunOptions.AllowEmpty,
         selectionFilterActive,
         predicateFilterActive,
         cancellationToken.IsCancellationRequested,

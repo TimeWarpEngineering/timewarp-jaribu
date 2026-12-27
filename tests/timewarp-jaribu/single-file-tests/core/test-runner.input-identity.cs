@@ -67,7 +67,7 @@ namespace TestRunner_
       string failingUid = $"{typeof(FailThenPassFixture).FullName}.Case[0]";
       TestRunStats testRunStats = await TestRunner.RunTestsAsync<FailThenPassFixture>(
         collectingSink,
-        casePredicate: reportedTestCase => reportedTestCase.Uid == failingUid);
+        new TestRunOptions { CasePredicate = reportedTestCase => reportedTestCase.Uid == failingUid });
 
       testRunStats.TotalTests.ShouldBe(1);
       testRunStats.FailedCount.ShouldBe(1);
@@ -99,11 +99,11 @@ namespace TestRunner_
       Type type = typeof(BadHookSkippedInputsFixture);
       List<string> discovered =
       [
-        .. TestRunner.DiscoverTestCases(type, filterTag).Select(reportedTestCase => reportedTestCase.Uid)
+        .. TestRunner.DiscoverTestCases(type, new TestRunOptions { IncludeTags = [filterTag] }).Select(reportedTestCase => reportedTestCase.Uid)
       ];
 
       CollectingSink currentCollectingSink = new();
-      TestRunStats currentTestRunStats = await TestRunner.RunTestsAsync(type, currentCollectingSink, filterTag);
+      TestRunStats currentTestRunStats = await TestRunner.RunTestsAsync(type, currentCollectingSink, new TestRunOptions { IncludeTags = [filterTag] });
       List<string> ran = [.. currentCollectingSink.Results.Select(testNodeInfo => testNodeInfo.Uid)];
 
       ran.ShouldBe(discovered);
@@ -128,8 +128,7 @@ namespace TestRunner_
       TestRunStats selectedStatsTestRunStats = await TestRunner.RunTestsAsync(
         type,
         selectedCollectingSink,
-        filterTag,
-        casePredicate: reportedTestCase => reportedTestCase.Uid == skippedUid);
+        new TestRunOptions { IncludeTags = [filterTag], CasePredicate = reportedTestCase => reportedTestCase.Uid == skippedUid });
       selectedStatsTestRunStats.TotalTests.ShouldBe(1);
       selectedStatsTestRunStats.FailedCount.ShouldBe(1);
       selectedCollectingSink.Results.Single().Uid.ShouldBe(skippedUid);
@@ -138,8 +137,7 @@ namespace TestRunner_
       TestRunStats expandedStatsTestRunStats = await TestRunner.RunTestsAsync(
         type,
         expandedCollectingSink,
-        filterTag,
-        casePredicate: reportedTestCase => reportedTestCase.Uid == $"{skippedUid}[0]");
+        new TestRunOptions { IncludeTags = [filterTag], CasePredicate = reportedTestCase => reportedTestCase.Uid == $"{skippedUid}[0]" });
       expandedStatsTestRunStats.TotalTests.ShouldBe(0);
       expandedCollectingSink.Results.ShouldBeEmpty();
     }

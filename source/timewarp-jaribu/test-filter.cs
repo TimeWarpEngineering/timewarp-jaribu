@@ -5,13 +5,12 @@ namespace TimeWarp.Jaribu;
 #endregion
 
 #region Design
-// Include and exclude are resolved once per class run. A null argument on a
+// Include and exclude are resolved once per run. A null argument on a
 // side reads that side's environment only when the run depth is 0, the same
 // moment tautology options decide. Inside a run, null stays off and does not
 // inherit the outer filter. A non-null argument suppresses that side's
-// environment read. filterTag and excludeTag are each one tag, including a
-// value that contains a comma. filterTags and excludeTags add more tags, and
-// each entry is one tag. JARIBU_FILTER_TAG and JARIBU_EXCLUDE_TAG are comma
+// environment read. Each entry is one tag, even with a comma.
+// JARIBU_FILTER_TAG and JARIBU_EXCLUDE_TAG are comma
 // lists: split, trim, drop blanks, and keep the first spelling of a repeat.
 // A blank explicit value adds nothing. Comparison is ordinal ignore-case
 // through Normalize, and tags include inherited attributes.
@@ -53,15 +52,10 @@ internal static class TestFilter
     return value.Trim();
   }
 
-  public static TagSelection Resolve(
-    string? filterTag,
-    IEnumerable<string>? filterTags,
-    string? excludeTag,
-    IEnumerable<string>? excludeTags,
-    int depth)
+  public static TagSelection Resolve(TestRunOptions testRunOptions, int depth)
   {
-    IReadOnlyList<string> include = ResolveSide(filterTag, filterTags, EnvironmentVariableName, depth);
-    IReadOnlyList<string> exclude = ResolveSide(excludeTag, excludeTags, ExcludeEnvironmentVariableName, depth);
+    IReadOnlyList<string> include = ResolveSide(testRunOptions.IncludeTags, EnvironmentVariableName, depth);
+    IReadOnlyList<string> exclude = ResolveSide(testRunOptions.ExcludeTags, ExcludeEnvironmentVariableName, depth);
     return new TagSelection(include, exclude);
   }
 
@@ -222,12 +216,11 @@ internal static class TestFilter
   }
 
   private static List<string> ResolveSide(
-    string? single,
-    IEnumerable<string>? many,
+    IEnumerable<string>? requestedTags,
     string environmentVariable,
     int depth)
   {
-    if (single is null && many is null)
+    if (requestedTags is null)
     {
       if (depth > 0)
       {
@@ -238,13 +231,9 @@ internal static class TestFilter
     }
 
     List<string> tags = [];
-    AddTag(tags, single);
-    if (many is not null)
+    foreach (string tag in requestedTags)
     {
-      foreach (string tag in many)
-      {
-        AddTag(tags, tag);
-      }
+      AddTag(tags, tag);
     }
 
     return tags;

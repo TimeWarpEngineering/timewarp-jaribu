@@ -44,7 +44,7 @@ Runfiles use `#!/usr/bin/env -S dotnet --`.
 - `Setup`, `CleanUp`, `SetupOnce`, and `CleanUpOnce` must be `public static Task` with no parameters. A near-miss hook fails the class.
 - A cleanup failure does not replace the body outcome. The run still fails.
 - Cancelled counts as a failing state.
-- An empty class fails unless `allowEmpty` is set.
+- An empty class fails unless `TestRunOptions.AllowEmpty` is set.
 - `NullSink`, `TerminalSink`, and `MtpSink` reject a null node, class name, stats object, or result list. `SkipAttribute` and `TestTagAttribute` reject a null reason or tag. `[Input(null)]` is one null argument. Empty and whitespace skip reasons and tags stay valid.
 
 ## Out of scope

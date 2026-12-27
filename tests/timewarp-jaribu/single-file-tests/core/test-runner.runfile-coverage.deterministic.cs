@@ -168,12 +168,12 @@ public partial class RunfileCoverage_Given_
           + "  return 3;" + Environment.NewLine
           + "}" + Environment.NewLine
           + Environment.NewLine
-          + "return await RunAllTests(" + Environment.NewLine
-          + "  allowEmpty: true," + Environment.NewLine
-          + "  coverage: new RunfileCoverageOptions" + Environment.NewLine
+          + "return await RunAllTests(new TestRunOptions {" + Environment.NewLine
+          + "  AllowEmpty = true," + Environment.NewLine
+          + "  RunfileCoverageOptions = new RunfileCoverageOptions" + Environment.NewLine
           + "  {" + Environment.NewLine
           + "    ResultsDirectory = \"" + resultsLiteral + "\"" + Environment.NewLine
-          + "  });" + Environment.NewLine);
+          + "  } });" + Environment.NewLine);
         return new ConsumerWorkspace(root, repoDirectory, resultsDirectory, probePath);
       }
 

@@ -69,7 +69,7 @@ namespace TestRunner_
       RuntimeSkipFixture.Cleanups = 0;
       SkipExceptionsCollectingSink skipExceptionsCollectingSink = new();
       TestRunStats testRunStats = await TestRunner.RunTestsAsync<RuntimeSkipFixture>(
-        skipExceptionsCollectingSink, tautology: new TautologyOptions(Prove: prove, Strict: prove));
+        skipExceptionsCollectingSink, new TestRunOptions { TautologyOptions = new TautologyOptions(Prove: prove, Strict: prove) });
 
       testRunStats.TautologyFindings.Count.ShouldBe(0);
 

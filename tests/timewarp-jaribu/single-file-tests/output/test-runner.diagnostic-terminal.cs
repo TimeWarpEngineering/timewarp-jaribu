@@ -40,7 +40,30 @@ namespace TestRunner_
         RegisterTests<DiagnosticPassingB>();
         using TestTerminal testTerminal = new();
 
-        int exitCode = await RunAllTests(terminal: testTerminal);
+        int includeReads = 0;
+        int excludeReads = 0;
+
+        IEnumerable<string> Includes()
+        {
+          includeReads++;
+          yield return "smoke";
+        }
+
+        IEnumerable<string> Excludes()
+        {
+          excludeReads++;
+          yield return "slow";
+        }
+
+        int exitCode = await RunAllTests(new TestRunOptions
+        {
+          Terminal = testTerminal,
+          IncludeTags = Includes(),
+          ExcludeTags = Excludes()
+        });
+
+        includeReads.ShouldBe(1);
+        excludeReads.ShouldBe(1);
 
         exitCode.ShouldBe(0);
         testTerminal.Output.ShouldContain("Grand Total");
@@ -54,7 +77,7 @@ namespace TestRunner_
       {
         using TestTerminal testTerminal = new();
 
-        int exitCode = await RunAllTests(terminal: testTerminal);
+        int exitCode = await RunAllTests(new TestRunOptions { Terminal = testTerminal });
 
         exitCode.ShouldBe(1);
         testTerminal.Output.ShouldContain("No test classes registered");
@@ -72,7 +95,7 @@ namespace TestRunner_
         try
         {
           using TestTerminal testTerminal = new();
-          int exitCode = await RunAllTests(terminal: testTerminal);
+          int exitCode = await RunAllTests(new TestRunOptions { Terminal = testTerminal });
 
           exitCode.ShouldBe(1);
           testTerminal.Output.ShouldContain("Session fixture dispose failed");

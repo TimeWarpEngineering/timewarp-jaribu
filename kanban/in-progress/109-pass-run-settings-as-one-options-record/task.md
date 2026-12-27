@@ -10,7 +10,7 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-runner-07:** One run options record instead of 13 positional settings.
+- [x] **RR-runner-07:** One run options record instead of 13 positional settings.
 
 ## What to do
 

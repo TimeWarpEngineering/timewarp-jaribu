@@ -225,7 +225,7 @@ namespace TestRunner_
       RunnerGuardsCollectingSink classSinkRunnerGuardsCollectingSink = new();
       TestRunStats classStatsTestRunStats = await TestRunner.RunTestsAsync<ClassTagMissRejectionFixture>(
         classSinkRunnerGuardsCollectingSink,
-        filterTag: "B");
+        new TestRunOptions { IncludeTags = ["B"] });
       classStatsTestRunStats.Success.ShouldBeFalse();
       classStatsTestRunStats.PassedCount.ShouldBe(0);
       classStatsTestRunStats.FailedCount.ShouldBe(1);
@@ -242,14 +242,14 @@ namespace TestRunner_
       classSkipTestNodeInfo.DisplayName.ShouldBe(nameof(ClassTagMissRejectionFixture.Sibling_Should_Skip));
       classSkipTestNodeInfo.Message.ShouldBe("No matching tag 'B'");
 
-      int classExit = await TestRunner.RunTests<ClassTagMissRejectionFixture>(filterTag: "B");
+      int classExit = await TestRunner.RunTests<ClassTagMissRejectionFixture>(new TestRunOptions { IncludeTags = ["B"] });
       classExit.ShouldBe(1);
       ClassTagMissRejectionFixture.Runs.ShouldBe(0);
 
       RunnerGuardsCollectingSink methodSinkRunnerGuardsCollectingSink = new();
       TestRunStats methodStatsTestRunStats = await TestRunner.RunTestsAsync<MethodTagMissRejectionFixture>(
         methodSinkRunnerGuardsCollectingSink,
-        filterTag: "B");
+        new TestRunOptions { IncludeTags = ["B"] });
       methodStatsTestRunStats.Success.ShouldBeFalse();
       methodStatsTestRunStats.PassedCount.ShouldBe(1);
       methodStatsTestRunStats.FailedCount.ShouldBe(1);
@@ -265,7 +265,7 @@ namespace TestRunner_
       TestNodeInfo methodPassTestNodeInfo = methodSinkRunnerGuardsCollectingSink.Results.Single(testNodeInfo => testNodeInfo.State == TestNodeState.Passed);
       methodPassTestNodeInfo.DisplayName.ShouldBe(nameof(MethodTagMissRejectionFixture.Sibling_Should_Pass));
 
-      int methodExit = await TestRunner.RunTests<MethodTagMissRejectionFixture>(filterTag: "B");
+      int methodExit = await TestRunner.RunTests<MethodTagMissRejectionFixture>(new TestRunOptions { IncludeTags = ["B"] });
       methodExit.ShouldBe(1);
       MethodTagMissRejectionFixture.Runs.ShouldBe(2);
     }

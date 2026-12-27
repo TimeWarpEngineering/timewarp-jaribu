@@ -30,13 +30,15 @@ string? moduleFilter = args.Length > 2 ? args[2] : null;
 
 if (mode == "api")
 {
-  return await RunAllTests(
-    allowEmpty: true,
-    coverage: new RunfileCoverageOptions
+  return await RunAllTests(new TestRunOptions
+  {
+    AllowEmpty = true,
+    RunfileCoverageOptions = new RunfileCoverageOptions
     {
       ResultsDirectory = resultsDirectory,
       ModuleFilter = moduleFilter
-    });
+    }
+  });
 }
 
-return await RunAllTests(allowEmpty: true);
+return await RunAllTests(new TestRunOptions { AllowEmpty = true });

@@ -71,7 +71,7 @@ namespace TestRunner_
       SilentNoOpsCollectingSink silentNoOpsCollectingSink = new();
       TestRunStats testRunStats = await TestRunner.RunTestsAsync<NearMissBesideRealFixture>(
         silentNoOpsCollectingSink,
-        strictSignatures: true);
+        new TestRunOptions { StrictSignatures = true });
 
       testRunStats.Success.ShouldBeFalse();
       testRunStats.PassedCount.ShouldBe(1);
@@ -93,7 +93,7 @@ namespace TestRunner_
       SilentNoOpsCollectingSink allowedSilentNoOpsCollectingSink = new();
       TestRunStats allowedStatsTestRunStats = await TestRunner.RunTestsAsync<OnlyNearMissFixture>(
         allowedSilentNoOpsCollectingSink,
-        allowEmpty: true);
+        new TestRunOptions { AllowEmpty = true });
       allowedStatsTestRunStats.Success.ShouldBeTrue();
       allowedStatsTestRunStats.TotalTests.ShouldBe(0);
       allowedSilentNoOpsCollectingSink.Results.ShouldBeEmpty();
@@ -102,8 +102,7 @@ namespace TestRunner_
       SilentNoOpsCollectingSink strictSilentNoOpsCollectingSink = new();
       TestRunStats strictStatsTestRunStats = await TestRunner.RunTestsAsync<OnlyNearMissFixture>(
         strictSilentNoOpsCollectingSink,
-        strictSignatures: true,
-        allowEmpty: true);
+        new TestRunOptions { StrictSignatures = true, AllowEmpty = true });
       strictStatsTestRunStats.Success.ShouldBeFalse();
       strictSilentNoOpsCollectingSink.Results.Single().State.ShouldBe(TestNodeState.Error);
       strictSilentNoOpsCollectingSink.Results.Single().DisplayName.ShouldBe(nameof(OnlyNearMissFixture.ReturnsTaskOfInt));
@@ -134,7 +133,7 @@ namespace TestRunner_
     public static async Task EmptyClassBadHook_Should_FailEvenWhenAllowEmpty()
     {
       SilentNoOpsCollectingSink silentNoOpsCollectingSink = new();
-      TestRunStats testRunStats = await TestRunner.RunTestsAsync<EmptyBadHookFixture>(silentNoOpsCollectingSink, allowEmpty: true);
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<EmptyBadHookFixture>(silentNoOpsCollectingSink, new TestRunOptions { AllowEmpty = true });
 
       testRunStats.Success.ShouldBeFalse();
       silentNoOpsCollectingSink.Results.Single().DisplayName.ShouldBe("HookSignature");
@@ -177,7 +176,7 @@ namespace TestRunner_
       SilentNoOpsCollectingSink silentNoOpsCollectingSink = new();
       TestRunStats testRunStats = await TestRunner.RunTestsAsync<FilterKeepsRealFixture>(
         silentNoOpsCollectingSink,
-        methodNameContains: "missing");
+        new TestRunOptions { MethodNameContains = "missing" });
 
       testRunStats.Success.ShouldBeTrue();
       testRunStats.TotalTests.ShouldBe(0);
@@ -232,13 +231,13 @@ namespace TestRunner_
       {
         TestRunner.ClearRegisteredTests();
         int emptyExit = await TestRunner.RunAllTests();
-        int allowedExit = await TestRunner.RunAllTests(filterTag: "", allowEmpty: true);
+        int allowedExit = await TestRunner.RunAllTests(new TestRunOptions { IncludeTags = [""], AllowEmpty = true });
         emptyExit.ShouldBe(1);
         allowedExit.ShouldBe(0);
 
         TestRunner.RegisterTests<EmptyRegistrationMarker>();
         int classExit = await TestRunner.RunAllTests();
-        int classAllowed = await TestRunner.RunAllTests(allowEmpty: true);
+        int classAllowed = await TestRunner.RunAllTests(new TestRunOptions { AllowEmpty = true });
         classExit.ShouldBe(1);
         classAllowed.ShouldBe(0);
       }
@@ -255,16 +254,16 @@ namespace TestRunner_
       try
       {
         TestRunner.ClearRegisteredTests();
-        int unregistered = await TestRunner.RunAllTests(filterTag: "macos", allowEmpty: true);
+        int unregistered = await TestRunner.RunAllTests(new TestRunOptions { IncludeTags = ["macos"], AllowEmpty = true });
         unregistered.ShouldBe(1);
 
         TestRunner.RegisterTests<TagFilterMissMarker>();
-        int missed = await TestRunner.RunAllTests(filterTag: "macos", allowEmpty: true);
+        int missed = await TestRunner.RunAllTests(new TestRunOptions { IncludeTags = ["macos"], AllowEmpty = true });
         missed.ShouldBe(1);
 
         TestRunner.ClearRegisteredTests();
         TestRunner.RegisterTests<TagFilterHitMarker>();
-        int hit = await TestRunner.RunAllTests(filterTag: "macos", allowEmpty: true);
+        int hit = await TestRunner.RunAllTests(new TestRunOptions { IncludeTags = ["macos"], AllowEmpty = true });
         hit.ShouldBe(0);
       }
       finally
