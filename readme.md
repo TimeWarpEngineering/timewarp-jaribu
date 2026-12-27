@@ -17,7 +17,7 @@ Jaribu (Swahili: test/trial) provides a convention-based TestRunner pattern that
 - **Tag Filtering**: Run specific test groups.
 - **Small dependency set**: Shouldly for assertions, TimeWarp.Terminal for console output, and TimeWarp.Amuru on the package graph for runfiles that shell out.
 - **Per-test traces**: One span per class and per test case, exported when `OTEL_EXPORTER_OTLP_ENDPOINT` is set. See [documentation/telemetry.md](documentation/telemetry.md).
-- **Slow-test report**: Every run writes `artifacts/jaribu/durations-<utc>.json` relative to the process working directory. `dev slow-tests` ranks the newest file under the repository root. The report is the input to deciding a PR-gate tag. Hand-tagging a test `slow` without this report is not the convention.
+- **Slow-test report**: Set `JARIBU_DURATIONS_PATH=artifacts/jaribu/` from the repository root to record case timings. `dev slow-tests` ranks the newest file under the repository root. The report is the input to deciding a PR-gate tag. Hand-tagging a test `slow` without this report is not the convention.
 - **Visual Studio Test Explorer integration** (M.T.P. Mode)
 - **VS Code Test Explorer integration** (M.T.P. Mode)
 - **`dotnet test` support** (M.T.P. Mode)
@@ -610,7 +610,9 @@ public static async Task CleanUpOnce()
 
 ## Slow-test report
 
-A run writes one JSON file, `artifacts/jaribu/durations-<utc-timestamp>.json`, with one record per executed case: class, method, case index, the argument text stored on the span, outcome, duration in milliseconds, and `[TestTag]` tags. A skipped case is `skipped` and has no duration. `JARIBU_DURATIONS=0` writes nothing. The default path is relative to the process working directory. `JARIBU_DURATIONS_PATH` replaces the file. When that value is an existing directory, or ends with a directory separator, the timestamped file is written inside it. This repository's `dev test` sets it to `artifacts/jaribu/` under the repository root, so the CI runfile and the MTP `dotnet test` both write `<repo>/artifacts/jaribu/durations-<utc>.json`. `dev slow-tests` reads the newest file in that directory. Pass `--file` when a run used another working directory and did not set the variable. Single-file and multi-file runs both write the file. A runner call from inside a test, including calls that run at the same time, stays out of that file.
+Set `JARIBU_DURATIONS_PATH` to a JSON file to collect durations. An unset or blank value disables collection. An existing directory or a path ending in a directory separator receives `durations-<utc-timestamp>.json`. Each record contains the class, method, case index, span argument text, outcome, duration in milliseconds, and `[TestTag]` tags. Skipped cases have a null duration. Filtered cases have no record.
+
+This repository's `dev test` sets it to `artifacts/jaribu/` under the repository root, so the CI runfile and the MTP `dotnet test` both write `<repo>/artifacts/jaribu/durations-<utc>.json`. `dev slow-tests` reads the newest file in that directory. Pass `--file` to read a specific file. Single-file and multi-file runs both write the file. A runner call from inside a test, including calls that run at the same time, stays out of that file.
 
 ```bash
 dev slow-tests
