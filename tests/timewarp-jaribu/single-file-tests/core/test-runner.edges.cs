@@ -98,12 +98,27 @@ namespace TestRunner_
       testRunStats.FailedCount.ShouldBe(1);
       TestNodeInfo testNodeInfo = edgesCollectingSink.Results.Single();
       testNodeInfo.State.ShouldBe(TestNodeState.Timeout);
+      EdgesTimeoutFixture.BodyCancellationToken.IsCancellationRequested.ShouldBeTrue();
       testNodeInfo.Exception.ShouldNotBeNull();
       testNodeInfo.Exception.ShouldBeOfType<TimeoutException>();
       testNodeInfo.Message.ShouldNotBeNull();
       testNodeInfo.Message.ShouldContain("Timeout");
       testNodeInfo.Duration.ShouldNotBeNull();
       testNodeInfo.Duration.Value.ShouldBeLessThan(TimeSpan.FromSeconds(1.5));
+    }
+
+    public static async Task TimedBody_Should_ObserveRunCancellation()
+    {
+      using CancellationTokenSource cancellationTokenSource = new();
+      CancellationToken outerCancellationToken = TestRunner.AmbientCancellationToken;
+      EdgesCollectingSink edgesCollectingSink = new();
+      EdgesRunCancellationFixture.CancellationTokenSource = cancellationTokenSource;
+      await TestRunner.RunTestsAsync<EdgesRunCancellationFixture>(
+        edgesCollectingSink, cancellationToken: cancellationTokenSource.Token);
+
+      edgesCollectingSink.Results.Single().State.ShouldBe(TestNodeState.Cancelled);
+      EdgesRunCancellationFixture.BodyCancellationToken.IsCancellationRequested.ShouldBeTrue();
+      TestRunner.AmbientCancellationToken.ShouldBe(outerCancellationToken);
     }
 
     public static async Task CancellationToken_Should_FailParameterCount()
@@ -201,16 +216,33 @@ namespace TestRunner_
 
   public class EdgesTimeoutFixture
   {
+    public static CancellationToken BodyCancellationToken;
+
     [Timeout(100)]
     public static async Task HangingTest_Should_Timeout()
     {
-      await Task.Delay(TimeSpan.FromSeconds(2));
+      BodyCancellationToken = TestRunner.AmbientCancellationToken;
+      await Task.Delay(TimeSpan.FromSeconds(2), BodyCancellationToken);
+    }
+  }
+
+  public class EdgesRunCancellationFixture
+  {
+    public static CancellationTokenSource CancellationTokenSource = null!;
+    public static CancellationToken BodyCancellationToken;
+
+    [Timeout(5000)]
+    public static async Task CancelRun()
+    {
+      await Task.Yield();
+      BodyCancellationToken = TestRunner.AmbientCancellationToken;
+      CancellationTokenSource.Cancel();
     }
   }
 
   public class EdgesCancellationFixture
   {
-    public static async Task CancellationToken_Should_BeSupported(CancellationToken cancellationToken = default)
+    public static async Task CancellationTokenParameter_Should_FailParameterCount(CancellationToken cancellationToken = default)
     {
       cancellationToken.ThrowIfCancellationRequested();
       await Task.CompletedTask;

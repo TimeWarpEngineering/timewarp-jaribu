@@ -190,7 +190,7 @@ public static async Task CleanUpOnce()
 - `CleanUpOnce` failure → synthetic failed node `{ClassFullName}.CleanUpOnce`; test results kept. When the caller token has fired, that throw is traced and the run still returns 1
 - `RunSingleTestAsync` bypasses class hooks (per-test `Setup`/`CleanUp` only)
 - Dispose shared fixtures explicitly in `CleanUpOnce` (no auto field scan)
-- A timed-out task is observed and its later fault is traced. It may still touch the fixture after dispose; prefer cooperative cancellation when the body must stop. why: task 045
+- A timed-out task is observed and its later fault is traced. It may still touch the fixture after dispose. For cooperative cancellation, pass `TestRunner.AmbientCancellationToken` to the operations you await in the test body. The token signals when the method’s `[Timeout]` expires or the run is cancelled. Jaribu does not inject a `CancellationToken` parameter. why: task 045 and task 135 review M2
 
 Use `Setup`/`CleanUp` for per-test state. Use `SetupOnce`/`CleanUpOnce` for shared hosts and other expensive fixtures that need deterministic teardown. Static/`Lazy` remains fine when no dispose is needed.
 
