@@ -27,7 +27,7 @@ namespace TimeWarp.Jaribu;
 // Same as IOException: the collect already finished.
 #endregion
 
-internal static partial class RunfileCoverage
+public static partial class RunfileCoverage
 {
   private readonly record struct StaticLaunch(
     string? OwnedArtifactsPath,
