@@ -91,7 +91,7 @@ public static partial class TestRunner
     ITerminal outputTerminal = terminal ?? new TimeWarpTerminal();
     try
     {
-      long clearEpoch = SessionFixture.BeginSession();
+      TestSession testSession = BeginTestSession();
       bool disposeFailed = false;
       int exitCode = 1;
       try
@@ -111,7 +111,7 @@ public static partial class TestRunner
       {
         try
         {
-          await SessionFixture.EndHostSessionAsync(clearEpoch, cancellationToken).ConfigureAwait(false);
+          await EndTestSessionAsync(testSession, cancellationToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {

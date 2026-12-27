@@ -1,12 +1,5 @@
 #region Purpose
-// Session-fixture dispose order, unbalanced host end, captured-epoch end, and overlapping begin/end.
-#endregion
-
-#region Design
-// Eight workers can nest a begin per iteration before a broken end returns.
-// A broken EndTestSessionAsync leaves the instance live and the host depth nested.
-// Dispose can throw after the instance is dropped; the next clear then succeeds.
-// The instance is already dropped. The next clear finishes the reset.
+// Session isolation, reverse disposal order and overlapping runs.
 #endregion
 
 namespace TestRunner_;
@@ -16,77 +9,37 @@ public partial class SessionFixture_Given_
   [Proves(typeof(TestRunner), nameof(TestRunner.EndTestSessionAsync))]
   public static async Task CreatedOrder_Should_DisposeNewestFirst()
   {
-    await ClearLiveSessionFixturesAsync();
     DisposeOrderLog.Reset();
-    TestRunner.RegisterSessionFixture<FirstOrderFixture>();
-    TestRunner.RegisterSessionFixture<SecondOrderFixture>();
-    TestRunner.RegisterSessionFixture<ThirdOrderFixture>();
-    TestRunner.BeginTestSession();
+    await using TestSession testSession = TestRunner.BeginTestSession();
     try
     {
       _ = await SessionFixture.GetAsync<ThirdOrderFixture>();
       _ = await SessionFixture.GetAsync<FirstOrderFixture>();
       _ = await SessionFixture.GetAsync<SecondOrderFixture>();
-      await TestRunner.EndTestSessionAsync();
+      await TestRunner.EndTestSessionAsync(testSession);
 
       string[] events = DisposeOrderLog.Snapshot();
-      events.ShouldBe(["dispose-second", "dispose-first", "dispose-third"]);
+      events.ShouldBe(["start-second", "dispose-second", "dispose-first", "dispose-third"]);
     }
     finally
     {
-      await EndIfHostOpenAsync();
-      TestRunner.ClearRegisteredSessionFixtures();
       DisposeOrderLog.Reset();
-    }
-  }
-
-  [Proves(typeof(TestRunner), nameof(TestRunner.EndTestSessionAsync))]
-  public static async Task EndWithoutBegin_Should_Throw()
-  {
-    await ClearLiveSessionFixturesAsync();
-    try
-    {
-      InvalidOperationException invalidOperationException = await Should.ThrowAsync<InvalidOperationException>(
-        async () => await TestRunner.EndTestSessionAsync());
-      invalidOperationException.Message.ShouldContain("no active host session");
-    }
-    finally
-    {
-      TestRunner.ClearRegisteredSessionFixtures();
-    }
-  }
-
-  [Proves(typeof(TestRunner), nameof(TestRunner.EndTestSessionAsync))]
-  public static async Task SecondEnd_Should_Throw()
-  {
-    await ClearLiveSessionFixturesAsync();
-    TestRunner.BeginTestSession();
-    await TestRunner.EndTestSessionAsync();
-    try
-    {
-      InvalidOperationException invalidOperationException = await Should.ThrowAsync<InvalidOperationException>(
-        async () => await TestRunner.EndTestSessionAsync());
-      invalidOperationException.Message.ShouldContain("no active host session");
-    }
-    finally
-    {
-      TestRunner.ClearRegisteredSessionFixtures();
     }
   }
 
   [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
   public static async Task ConcurrentRuns_Should_KeepTheFixtureUntilEveryRunEnds()
   {
+    TestSession sharedTestSession = TestRunner.BeginTestSession();
     LeaseOverlap.Reset();
     OverlapSessionFixture.Reset();
-    TestRunner.ClearRegisteredSessionFixtures();
-    TestRunner.RegisterSessionFixture<OverlapSessionFixture>();
     try
     {
       Task<TestRunStats> runA = TestRunner.RunTestsAsync<OverlapRunA>(new SessionFixtureCollectingSink());
       Task<TestRunStats> runB = TestRunner.RunTestsAsync<OverlapRunB>(new SessionFixtureCollectingSink());
       try
       {
+        await sharedTestSession.DisposeAsync();
         await runA.WaitAsync(TimeSpan.FromSeconds(5));
       }
       finally
@@ -103,51 +56,18 @@ public partial class SessionFixture_Given_
     }
     finally
     {
+      await sharedTestSession.DisposeAsync();
       LeaseOverlap.ReleaseATaskCompletionSource.TrySetResult();
       LeaseOverlap.AFinishedTaskCompletionSource.TrySetResult();
-      TestRunner.ClearRegisteredSessionFixtures();
       OverlapSessionFixture.Reset();
       LeaseOverlap.Reset();
     }
   }
 
   [Proves(typeof(TestRunner), nameof(TestRunner.EndTestSessionAsync))]
-  public static async Task CapturedEpoch_Should_EndQuietlyAfterClear()
-  {
-    await ClearLiveSessionFixturesAsync();
-    HostStressFixture.Reset();
-    TestRunner.RegisterSessionFixture<HostStressFixture>();
-    long clearEpoch = TestRunner.BeginTestSession();
-    try
-    {
-      TestRunner.ClearRegisteredSessionFixtures();
-      await TestRunner.EndTestSessionAsync(clearEpoch);
-
-      InvalidOperationException invalidOperationException = await Should.ThrowAsync<InvalidOperationException>(
-        async () => await TestRunner.EndTestSessionAsync());
-      invalidOperationException.Message.ShouldContain("no active host session");
-
-      TestRunner.RegisterSessionFixture<HostStressFixture>();
-      TestRunner.BeginTestSession();
-      _ = await SessionFixture.GetAsync<HostStressFixture>();
-      await TestRunner.EndTestSessionAsync();
-      HostStressFixture.CreateCount.ShouldBe(1);
-      HostStressFixture.DisposeCount.ShouldBe(1);
-    }
-    finally
-    {
-      await EndIfHostOpenAsync();
-      TestRunner.ClearRegisteredSessionFixtures();
-      HostStressFixture.Reset();
-    }
-  }
-
-  [Proves(typeof(TestRunner), nameof(TestRunner.EndTestSessionAsync))]
   public static async Task ConcurrentBeginEnd_Should_DisposeEachCreatedInstance()
   {
-    await ClearLiveSessionFixturesAsync();
     HostStressFixture.Reset();
-    TestRunner.RegisterSessionFixture<HostStressFixture>();
     try
     {
       TaskCompletionSource taskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -168,8 +88,6 @@ public partial class SessionFixture_Given_
     }
     finally
     {
-      await EndIfHostOpenAsync();
-      TestRunner.ClearRegisteredSessionFixtures();
       HostStressFixture.Reset();
     }
   }
@@ -177,9 +95,8 @@ public partial class SessionFixture_Given_
   [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
   public static async Task ConcurrentLoneRuns_Should_NotDisposeUnderALiveRun()
   {
+    using IDisposable disposable = TestSession.Enter(null);
     LoneStressFixture.Reset();
-    TestRunner.ClearRegisteredSessionFixtures();
-    TestRunner.RegisterSessionFixture<LoneStressFixture>();
     try
     {
       TaskCompletionSource taskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -202,11 +119,10 @@ public partial class SessionFixture_Given_
 
       LoneStressFixture.SawDisposed.ShouldBe(0);
       LoneStressFixture.CreateCount.ShouldBe(LoneStressFixture.DisposeCount);
-      LoneStressFixture.CreateCount.ShouldBeGreaterThan(0);
+      LoneStressFixture.CreateCount.ShouldBe(runs.Length);
     }
     finally
     {
-      TestRunner.ClearRegisteredSessionFixtures();
       LoneStressFixture.Reset();
     }
   }
@@ -216,7 +132,7 @@ public partial class SessionFixture_Given_
     for (int iteration = 0; iteration < 20; iteration++)
     {
       await Task.Yield();
-      TestRunner.BeginTestSession();
+      await using TestSession testSession = TestRunner.BeginTestSession();
       try
       {
         HostStressFixture hostStressFixture = await SessionFixture.GetAsync<HostStressFixture>();
@@ -225,49 +141,11 @@ public partial class SessionFixture_Given_
       }
       finally
       {
-        await TestRunner.EndTestSessionAsync();
+        await TestRunner.EndTestSessionAsync(testSession);
       }
     }
   }
 
-  private static async Task EndIfHostOpenAsync()
-  {
-    try
-    {
-      await TestRunner.EndTestSessionAsync();
-    }
-    catch (InvalidOperationException invalidOperationException) when (invalidOperationException.Message.Contains(
-      "no active host session",
-      StringComparison.Ordinal))
-    {
-    }
-  }
-
-  private static async Task ClearLiveSessionFixturesAsync()
-  {
-    for (int attempt = 0; attempt < 512; attempt++)
-    {
-      try
-      {
-        TestRunner.ClearRegisteredSessionFixtures();
-        return;
-      }
-      catch (InvalidOperationException invalidOperationException) when (invalidOperationException.Message.Contains(
-        "live instance",
-        StringComparison.Ordinal))
-      {
-        try
-        {
-          await TestRunner.EndTestSessionAsync();
-        }
-        catch (InvalidOperationException)
-        {
-        }
-      }
-    }
-
-    TestRunner.ClearRegisteredSessionFixtures();
-  }
 }
 
 public static class DisposeOrderLog
@@ -321,10 +199,11 @@ public sealed class SecondOrderFixture : IAsyncDisposable
     return Task.FromResult(new SecondOrderFixture());
   }
 
-  public ValueTask DisposeAsync()
+  public async ValueTask DisposeAsync()
   {
+    DisposeOrderLog.Add("start-second");
+    await Task.Yield();
     DisposeOrderLog.Add("dispose-second");
-    return ValueTask.CompletedTask;
   }
 }
 

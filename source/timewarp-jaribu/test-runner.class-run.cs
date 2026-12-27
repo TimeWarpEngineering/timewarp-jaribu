@@ -79,7 +79,8 @@ public static partial class TestRunner
     HookTimeoutScope? hookTimeoutScope = classAttributeRejected
       ? null
       : new HookTimeoutScope(type);
-    bool ownsSession = SessionFixture.TryBeginRunLease(out long runEpoch);
+    TestSession testSession = TestSession.BeginRun();
+    bool ownsSession = true;
 
     bool countedDepth = false;
     Activity? activity = null;
@@ -102,7 +103,7 @@ public static partial class TestRunner
           return;
         }
 
-        Exception? exception = await TryEndOwnedSessionAsync(runEpoch, cancellationToken)
+        Exception? exception = await TryEndOwnedSessionAsync(testSession, cancellationToken)
           .ConfigureAwait(false);
         ownsSession = false;
         if (exception is not null)
@@ -397,7 +398,7 @@ public static partial class TestRunner
 
       if (ownsSession)
       {
-        await EndOwnedSessionWithoutMaskingAsync(runEpoch, testResultSink, cancellationToken).ConfigureAwait(false);
+        await EndOwnedSessionWithoutMaskingAsync(testSession, testResultSink, cancellationToken).ConfigureAwait(false);
       }
 
       if (enteredClass)

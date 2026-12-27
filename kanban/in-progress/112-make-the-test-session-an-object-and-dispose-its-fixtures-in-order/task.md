@@ -10,9 +10,9 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-runner-06:** Session handle instead of four lifecycle counters.
-- [ ] **RR-runner-03:** Constructed: dependent session fixtures are disposed at the same time.
-- [ ] **RR-testing-platform-07:** Adapter code that has no effect can be deleted.
+- [x] **RR-runner-06:** Session handle instead of four lifecycle counters.
+- [x] **RR-runner-03:** Constructed: dependent session fixtures are disposed at the same time.
+- [x] **RR-testing-platform-07:** Adapter code that has no effect can be deleted.
 
 ## What to do
 

@@ -57,12 +57,12 @@ public static partial class TestRunner
   }
 
   private static async Task<Exception?> TryEndOwnedSessionAsync(
-    long clearEpoch,
+    TestSession testSession,
     CancellationToken cancellationToken)
   {
     try
     {
-      await SessionFixture.EndRunLeaseAsync(clearEpoch, cancellationToken).ConfigureAwait(false);
+      await testSession.ReleaseAsync(cancellationToken).ConfigureAwait(false);
       return null;
     }
     catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -78,13 +78,13 @@ public static partial class TestRunner
   }
 
   private static async Task EndOwnedSessionWithoutMaskingAsync(
-    long clearEpoch,
+    TestSession testSession,
     ITestResultSink testResultSink,
     CancellationToken cancellationToken)
   {
     try
     {
-      await SessionFixture.EndRunLeaseAsync(clearEpoch, cancellationToken).ConfigureAwait(false);
+      await testSession.ReleaseAsync(cancellationToken).ConfigureAwait(false);
     }
     catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
     {

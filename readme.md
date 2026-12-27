@@ -639,13 +639,12 @@ public static async Task CleanUpOnce()
 | **M.T.P. run** | CreateTestSession → CloseTestSession | Lazy on first `GetAsync` | All created in CloseTestSession |
 | **M.T.P. discovery** | Session still opens/closes | Never (no `GetAsync`) | No-op |
 | **`RunAllTests`** | Synthetic session wrap | Lazy across classes | After last registered class |
-| **Lone `RunTestsAsync`** | Run lease when no host session is active | Lazy within that class | When the last overlapping lease ends |
+| **Lone `RunTestsAsync`** | One session per call | Lazy within that class | When that run ends |
 
-- Disposal starts with the newest created fixture. A cancelled end still starts every fixture before it throws.
-- Overlapping lone `RunTestsAsync` calls share one session. Each call holds a lease, so the first call to finish does not dispose under the others. A call inside `BeginTestSession`, `RunAllTests`, or an M.T.P. session does not take a lease; the host ends the session.
-- `BeginTestSession` returns the clear epoch for that begin. Pass it to `EndTestSessionAsync(long)`. That end returns without throwing and without disposing when `ClearRegisteredSessionFixtures` has run since the begin.
-- The parameterless `EndTestSessionAsync` throws `InvalidOperationException` when no host session is active, including after a clear.
-- `ClearRegisteredSessionFixtures` is a process-wide reset for meta-tests. It drops every registration and sets host depth and run depth to zero. It does not dispose, and it throws when a created instance is still live.
+- Use `await using TestSession session = TestRunner.BeginTestSession();` to share fixtures across calls. Nested sessions own separate fixtures and restore the previous session on disposal. For cancellable cleanup, call `await TestRunner.EndTestSessionAsync(session, cancellationToken);`.
+- Each run keeps its session alive through cleanup. Overlapping calls share fixtures only when they enter the same session. Hosts with separate callbacks can create a `new TestSession()` and use `using IDisposable scope = TestSession.Enter(session);` in each callback. Entering `null` temporarily isolates standalone runs from an enclosing session.
+- The final release awaits each fixture in reverse creation order. Cancellation starts all remaining disposals and observes outstanding tasks without waiting.
+- Register fixture types once per process. Instances and creation failures belong to the session.
 - Double-registration of the same `T` fails fast.
 - Unregistered `GetAsync` throws a teaching error (not null).
 - Classes that never call `GetAsync` never create the fixture.
