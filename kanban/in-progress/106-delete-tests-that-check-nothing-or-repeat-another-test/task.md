@@ -10,8 +10,8 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-runner-tests-01:** Six tag-filter tests assert nothing, and a seventh passes without the filter.
-- [ ] **RR-runner-tests-09:** Several tests check the same behavior twice.
+- [x] **RR-runner-tests-01:** Six tag-filter tests assert nothing, and a seventh passes without the filter.
+- [x] **RR-runner-tests-09:** Several tests check the same behavior twice.
 
 ## What to do
 
