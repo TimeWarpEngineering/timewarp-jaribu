@@ -27,6 +27,12 @@ Custom runners can call `RunfileCoverage.TryRelaunchAsync()` before setup and re
 - M2 fixed. The direct-call test uses `[KnownTautology("child-process test")]` because the probe runs outside the prove process. All assertions remain in place.
 - M3 fixed. The Purpose and Design comments on `RunfileCoverageOptions` name both callers.
 
+### Review disposition
+
+- Outcome: clean after 2 rounds, effort 1, reviewer axis `general`.
+- Final counts: 0 open, 3 fixed (2 suggestions, 1 nit), 0 wontfix. Round 2 confirmed M1, M2 and M3 against commit 9b3f381 and raised nothing new.
+- Review files: `review/review-framework.md`, `review/round-1/merged.md`, `review/round-2/merged.md` (the host writes the round 2 files).
+
 ### How to validate
 
 - Smoke — `./bin/dev build` passed on the fix pass.
@@ -38,3 +44,4 @@ Custom runners can call `RunfileCoverage.TryRelaunchAsync()` before setup and re
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3
+- Round 2: Done
