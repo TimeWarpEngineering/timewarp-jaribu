@@ -26,7 +26,7 @@ Compared the adapter with b64f65aa9. The current JaribuTestFramework already set
 
 ## Results
 
-Jaribu now reports signature warnings through the output device alone. The validation harness compares every reported node. Removed the unused EnableJaribuRunner opt-in and its sandbox project, the private tree-filter capability marker, and slash escaping in filter paths. Direct package references still create test applications and transitive consumers stay libraries.
+Jaribu now reports signature warnings through the output device alone. The validation harness compares every reported node. Removed the unused EnableJaribuRunner opt-in and its sandbox project, the private tree-filter capability marker, and slash escaping in filter paths. Direct package references still create test applications and transitive consumers stay libraries. The Jaribu skill and agent guide now describe the same warning behavior.
 
 ### How to validate
 
@@ -36,3 +36,9 @@ Jaribu now reports signature warnings through the output device alone. The valid
   - `mtp-validation-harness.cs` passed 6 tests. Expect the reported nodes to match the tables without exceptions for signature warnings.
   - `testing-platform-props.transitive-consumer.cs` passed 1 test. Expect IsTestingPlatformApplication to be false on the library and true on the direct consumer.
 - `ganda repo audit --fix` passed 49 checks with 0 failures and 2 warnings. The report noted three unmatched written paths and a live walk on task 105.
+
+Round 1 M1 documentation fix
+
+- `./bin/dev build` passed. No test files changed or were named by M1.
+- Checked `agent.md` and `skills/tw-jaribu/SKILL.md` for the obsolete fallback and SDK claim. Neither remains. Expect both guides to describe warnings from `dotnet test` and failures in strict mode.
+- `ganda repo audit --fix` passed 49 checks with 0 failures and the same 2 warnings about unmatched paths and task 105.
