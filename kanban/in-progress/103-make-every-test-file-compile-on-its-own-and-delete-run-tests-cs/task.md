@@ -6,8 +6,8 @@ The repository review found the problems below. This task fixes them together.
 
 ## Checklist
 
-- [ ] **RR-testing-platform-01:** Two MTP test files do not compile when run on their own.
-- [ ] **RR-runner-tests-04:** Delete `run-tests.cs`, a second CI runner that nothing runs.
+- [x] **RR-testing-platform-01:** Two MTP test files do not compile when run on their own.
+- [x] **RR-runner-tests-04:** Delete `run-tests.cs`, a second CI runner that nothing runs.
 
 ## What to do
 

@@ -17,13 +17,7 @@ dev build
 
 ### Run tests
 ```bash
-# CI-safe multi-file runner (same compile set as ci-runner and mtp-runner)
-chmod +x tests/timewarp-jaribu/multi-file-runners/run-tests.cs
-cd tests/timewarp-jaribu/multi-file-runners && ./run-tests.cs
-
-# Run CI-safe tests only
-chmod +x tests/timewarp-jaribu/multi-file-runners/ci-runner/run-ci-tests.cs
-cd tests/timewarp-jaribu/multi-file-runners/ci-runner && ./run-ci-tests.cs
+dev test
 
 # Run via dotnet test (MTP mode, CI-safe set)
 dotnet test tests/timewarp-jaribu/multi-file-runners/mtp-runner/

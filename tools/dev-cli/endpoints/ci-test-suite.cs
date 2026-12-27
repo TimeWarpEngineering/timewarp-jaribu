@@ -74,7 +74,6 @@ internal static class CiTestSuite
       "run-ci-tests.cs");
     DotNetRunBuilder dotNetRunBuilder = DotNet.Run()
       .WithFile(ciTestRunner)
-      .WithProperty("ExperimentalFileBasedProgramEnableTransitiveDirectives", "true")
       .WithWorkingDirectory(repoRoot)
       .WithEnvironmentVariable("JARIBU_DURATIONS_PATH", durationsDirectory);
     foreach (KeyValuePair<string, string> environmentKeyValuePair in environment)
