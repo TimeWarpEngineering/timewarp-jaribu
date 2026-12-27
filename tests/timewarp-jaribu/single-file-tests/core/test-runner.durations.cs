@@ -176,6 +176,8 @@ namespace TestRunner_
       return DotNet.Builder()
         .WithArguments("run", probe, "--", mode)
         .WithWorkingDirectory(workingDirectory)
+        .WithEnvironmentVariable("JARIBU_FILTER_TAG", string.Empty)
+        .WithEnvironmentVariable("JARIBU_EXCLUDE_TAG", string.Empty)
         .WithEnvironmentVariable("JARIBU_DURATIONS", optOut ? "0" : string.Empty)
         .WithEnvironmentVariable("JARIBU_DURATIONS_PATH", durationsPath ?? string.Empty)
         .WithNoValidation()

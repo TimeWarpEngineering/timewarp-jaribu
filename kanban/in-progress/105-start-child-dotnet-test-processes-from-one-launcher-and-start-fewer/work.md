@@ -14,16 +14,19 @@
 - **Done when** `dev test --filter-tag Jaribu` passes. Record the time before and after, because task 131 needs it.
 - Check that each place still looks as described before changing it. The review read snapshot b64f65aa9.
 - Change only what this card names. Stop before a release.
+- Clear the inherited tag filters in the separate probe launcher `test-runner.durations.cs` as part of this card.
+- Rerun `./bin/dev test --filter-tag Jaribu` and the usual gates, remove the `## Blocked` section, commit, and go on.
 
 ## Notes
 
+- Resumed 2026-12-27 under the approved scope expansion. The implement oracle forbids merging, so default branch integration stays with Verify. No Blocked section remained in the kitchen.
 - Confirmed all 30 child calls before editing. The node identity launcher inherited both tags and lacked a deadline. The harness inherited the exclude tag.
 - Removed the duplicate Basic listing and two non-strict PassingPath runs. The exact harness tables remain, along with the checks for unrelated signature warnings and empty tests. The strict run, unknown class, row selection and CLI precedence exercise different cases.
 - Discarded an initial timing attempt because coverage recompiled edited sources. Restored the original tests and completed the baseline before reapplying the changes.
 
 ## Results
 
-The three MTP test files now share a launcher that builds the validation project once per runner process. Each of the 27 remaining child tests uses `--no-build`, a four-minute deadline and explicit tag variables. All 15 MTP tests pass under the Jaribu filter. Three pre-existing duration failures still stop the filtered suite before its second leg.
+The three MTP test files now share a launcher that builds the validation project once per runner process. Each of the 27 remaining child tests uses `--no-build`, a four-minute deadline and explicit tag variables. The duration probe clears both inherited tag filters so its Suite-tagged fixture runs all input rows. Both legs of the Jaribu-filtered suite pass.
 
 ### How to validate
 
@@ -33,6 +36,7 @@ The three MTP test files now share a launcher that builds the validation project
 - `mtp-tag-filter.cs` passed 1/1.
 - `mtp-validation-harness.cs` passed 5/5.
 - `mtp-validation-launcher.cs` has no standalone guard. All three runfiles include it and CI compiles it in the MTP runner.
-- Task 131 timing with `time ./bin/dev test --filter-tag Jaribu` before and after on this machine. Before took 13m05.431s (213 passed, 6 failed, 57 skipped). After took 9m34.989s (216 passed, 3 failed, 57 skipped). Both exited 1 after the runfile leg, so neither measures the full two-leg suite.
-- The remaining failures are all in `Durations_Given_`. MultiFile recorded 5 of 6 cases, SingleFile and DirectoryOverride each recorded 3 of 4. The separate `test-runner.durations.cs` launcher passes the outer Jaribu filter to the Suite-tagged Alpha fixture, collapsing its two input rows into one skip. Clearing both tag variables for that probe needs a separate fix or an expansion of this card's scope.
-- `ganda repo audit --fix` passed 50 checks with 0 failures and one advisory for three unmatched .editorconfig paths.
+- `JARIBU_FILTER_TAG=Jaribu JARIBU_EXCLUDE_TAG=Suite ./bin/dev test tests/timewarp-jaribu/single-file-tests/core/test-runner.durations.cs` passed 5/5. Expect all six multi-file cases and all four single-file cases even when the parent excludes Suite.
+- Task 131 timing with `time ./bin/dev test --filter-tag Jaribu` on this machine. Before the launcher change the runfile leg took 13m05.431s (213 passed, 6 failed, 57 skipped). After the launcher change it took 9m34.989s (216 passed, 3 duration failures, 57 skipped). Both attempts stopped before MTP.
+- After isolating the duration probe the same command passed in 17m22.026s across both legs. Runfile and MTP each reported 219 passed, 0 failed and 57 skipped. MTP reported 8m10.781s. The earlier attempts provide no two-leg baseline.
+- `ganda repo audit --fix` passed 50 checks with 0 failures and one written-paths warning for three unmatched paths.
