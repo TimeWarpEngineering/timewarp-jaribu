@@ -14,6 +14,9 @@
 - Check that each place still looks as described before changing it. The review read snapshot b64f65aa9.
 - Change only what this card names. Stop before a release.
 
+- M1 — Correct the descriptions of the publishing gates and the independent macOS schedule.
+- M2 — Add workflow_dispatch to macos.yml for on-demand branch testing.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2
@@ -26,17 +29,17 @@ The initial write of this goal failed because the shell glob included the new fi
 
 ## Results
 
-Ubuntu and Windows must both pass before CI publishes the package artifact. The macOS tests run daily at 06:17 UTC in macos.yml and report their own result and coverage. Release promotion still selects successful workflow.yml runs.
+Ubuntu and Windows must both pass before CI publishes the package artifact. The macOS tests run daily at 06:17 UTC or on demand in macos.yml and report their own result and coverage. Release promotion still selects successful workflow.yml runs.
 
 ### How to validate
 
 - `./bin/dev build` passed.
-- No production types or test files changed. No standalone test applies.
-- Python with PyYAML passed checks for both workflows, including the two required runners, unchanged publishing and release jobs, and scheduled macOS filtering and coverage.
-- Smoke — Inspect the next qualifying master push and the next scheduled macOS run in GitHub Actions.
+- Only comments changed in DevCli. No test files changed or were named in the findings. No standalone test applies.
+- Python with PyYAML passed checks for both workflows, including the two required runners, unchanged publishing and release jobs, and scheduled macOS filtering and coverage. The fix pass also verified that manual dispatch is the only change to macos.yml.
+- Smoke — Inspect the next qualifying master push in GitHub Actions. After merge, manually dispatch macos.yml for a selected branch.
 - Expect — Both Ubuntu and Windows must succeed before packages-prune runs. The independent macOS run tests the macos tag and uploads coverage on success without packing or publishing.
 - `ganda repo audit --fix` passed 50 checks with zero failures. The written-paths advisory covers three existing .editorconfig patterns at lines 11, 14 and 19.
 
 ### Review
 
-- Round 1, effort 1, roster general: 0 bugs, 2 suggestions open (M1 stale macOS CI wording, M2 no manual trigger in macos.yml). No disposition yet; a fix pass is needed. See `review/round-1/`.
+- Round 1, effort 1, roster general: 0 bugs, 2 suggestions open (M1 stale macOS CI wording, M2 no manual trigger in macos.yml). The fix pass corrected all four descriptions and added manual dispatch. See `review/round-1/`.

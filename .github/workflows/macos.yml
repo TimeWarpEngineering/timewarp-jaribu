@@ -2,6 +2,7 @@ name: macOS tests
 
 # Release promotion requires a successful workflow.yml run. Keep macOS independent.
 on:
+  workflow_dispatch:
   schedule:
     - cron: '17 6 * * *'
 
