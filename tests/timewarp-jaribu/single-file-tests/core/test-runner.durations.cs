@@ -41,7 +41,7 @@ namespace TestRunner_
       File.Exists(path).ShouldBeTrue(commandOutput.Combined);
 
       IReadOnlyList<DurationRow> records = SlowTestReport.Read(File.ReadAllText(path));
-      records.Count.ShouldBe(5);
+      records.Count.ShouldBe(6);
       DurationRow passedDurationRow = One(records, "Should_Pass", caseIndex: null);
       passedDurationRow.Outcome.ShouldBe("passed");
       passedDurationRow.DurationMilliseconds.ShouldNotBeNull();
@@ -51,6 +51,10 @@ namespace TestRunner_
       skippedDurationRow.Outcome.ShouldBe("skipped");
       skippedDurationRow.DurationMilliseconds.ShouldBeNull();
       skippedDurationRow.Tags.ShouldBe(["Suite"]);
+
+      DurationRow runtimeSkippedDurationRow = One(records, "Should_SkipAtRuntime", caseIndex: null);
+      runtimeSkippedDurationRow.Outcome.ShouldBe("skipped");
+      runtimeSkippedDurationRow.DurationMilliseconds.ShouldBeNull();
 
       DurationRow firstDurationRow = One(records, "Should_Echo", caseIndex: 0);
       firstDurationRow.Arguments.ShouldBe("\"one\"");

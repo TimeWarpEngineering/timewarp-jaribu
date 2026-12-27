@@ -16,6 +16,7 @@ Isolate the coverage tests' temp folder, and delete duplicates near them.
 
 - Implementation: task 102, 2026-12-27. Confirmed the shared directory, duplicate JSON reader, uncollected files and both forwarding methods in the claimed tree.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T02:09:21Z
+- Verify fix pass on 2026-12-27 resolved the durations test conflict with origin/master (b1f0c6d39). Kept task 099’s runtime skip assertions using DurationRow and retained the disposable workspace.
 
 ## Results
 
@@ -30,4 +31,5 @@ Each coverage manifest probe now puts its fake dotnet in its own disposable work
 - `test-runner.runfile-coverage.fake-dotnet.cs` ran through the coverage entry point. No standalone guard.
 - `test-runner.runfile-coverage.launch.cs` ran through the coverage entry point. No standalone guard.
 - `test-runner.runfile-coverage.manifest.cs` ran through the coverage entry point. No standalone guard.
-- `ganda repo audit --fix` passed with 50 checks, zero blocking failures and one advisory for three unmatched paths in the existing configuration.
+- `ganda repo audit --fix` passed on both the initial and resolved trees with 50 checks, zero blocking failures and one advisory for three unmatched paths in the existing configuration.
+- After conflict resolution, `./bin/dev test tests/timewarp-jaribu/single-file-tests/core/test-runner.durations.cs` passed 5/5. Expect six multi-file records, including a runtime skip with a null duration.

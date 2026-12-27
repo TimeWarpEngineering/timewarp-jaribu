@@ -31,6 +31,8 @@ The runner's `ActivitySource` is `TimeWarp.Jaribu`. Each class run is a `jaribu.
 
 `TestNodeState` is Discovered, InProgress, Passed, Failed, Skipped, Timeout, Error, or Cancelled. `TestRunStats.FailedCount` includes Failed, Error, Timeout, and Cancelled. Skipped does not fail the run.
 
+In a test body, `TestRunner.Skip(reason)` ends execution and records a Skipped node with that reason. `CleanUp` still runs and can change the outcome to Error. A skip from a hook or fixture fails the run.
+
 ## Attributes
 
 | Attribute | Role |

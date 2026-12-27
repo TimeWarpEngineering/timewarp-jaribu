@@ -39,7 +39,7 @@ public static partial class TestRunner
   {
     Exception cleanupException = invocationOutcome.Exception!;
     string cleanupText = $"{cleanupException.GetType().Name}: {cleanupException.Message}";
-    if (testNodeInfo.State is TestNodeState.Passed)
+    if (testNodeInfo.State is TestNodeState.Passed or TestNodeState.Skipped)
     {
       return testNodeInfo with
       {
