@@ -17,7 +17,7 @@
 ## Review
 
 - Round 1: Blocked — open M1, M2
-
+- Round 2: Done
 ## Notes
 
 All three locations still specified preview quality alongside `dotnet-version: '11.0.x'` under `actions/setup-dotnet@v6`.
@@ -30,7 +30,10 @@ Bumped `source/Directory.Build.props` to `1.0.0-beta.28` because `v1.0.0-beta.27
 
 ### Review
 
-- Round 1 (effort 1, general): the three deletions are correct. Fix pass requested for M1 (suggestion, stale preview SDK text) and M2 (nit, incomplete Results). Final disposition pending.
+- Round 1 (effort 1, general): the three deletions are correct. Fix pass requested for M1 (suggestion, stale preview SDK text) and M2 (nit, incomplete Results).
+- Round 2 (effort 1, general): M1 and M2 are fixed and there are no new findings. Final counts: 0 open, 2 fixed (1 suggestion, 1 nit), 0 wontfix.
+- Disposition: clean. Files: `review/review-framework.md`, `review/round-1/`, `review/round-2/`.
+- Still pending: the pull request CI log must show a released 11.0 SDK, which is the card's done condition.
 
 ### How to validate
 
