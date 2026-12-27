@@ -4,6 +4,8 @@
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T04:51:21Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 71f45e5d-473b-44ac-834f-d3c61b3059f6, max-turns 120, artifacts verdict.json — 2026-12-27T04:53:21Z
 - Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T05:00:35Z
+- Implement oracle: implement-fix-3 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-27T05:06:32Z
+- Conflict: ci found origin/master (3e98b3132) conflicting in tests/timewarp-jaribu/single-file-tests/api/test-runner.multi-class-registration.cs, tests/timewarp-jaribu/single-file-tests/core/test-runner.runner-guards.cs, tests/timewarp-jaribu/single-file-tests/core/test-runner.silent-no-ops.cs, tests/timewarp-jaribu/single-file-tests/core/test-runner.silent-no-ops.filters.cs; implement merges that commit and resolves (try 1 of 2) — 2026-12-27T05:03:53Z
 
 ## Goal (implementer restatement)
 
@@ -70,6 +72,19 @@ Discovery, sink runs and terminal runs now accept `TestRunOptions`. Each runner 
 - `tests/timewarp-jaribu/single-file-tests/mtp/mtp-node-identity.cs` passed (214.6s)
 - `tests/timewarp-jaribu/single-file-tests/output/test-runner.diagnostic-terminal.cs` passed (10.0s)
 - `ganda repo audit --fix` passed 50 checks with no failures and the existing written-paths warning for three unmatched paths.
+
+#### CI conflict resolution
+
+- Integrated origin/master (69c7385) to preserve task 111's shared sink, isolated registry and null registration test alongside task 109's options record.
+- Smoke with the focused command below. Expect registration state to be restored, strict signatures and filters to retain their behavior, and both tag sequences to be read once.
+- `./bin/dev build` passed.
+- `./bin/dev test tests/timewarp-jaribu/single-file-tests/api/test-runner.multi-class-registration.cs tests/timewarp-jaribu/single-file-tests/core/test-runner.runner-guards.cs tests/timewarp-jaribu/single-file-tests/core/test-runner.silent-no-ops.cs tests/timewarp-jaribu/single-file-tests/output/test-runner.diagnostic-terminal.cs` passed all four runfiles in sequence.
+- `tests/timewarp-jaribu/single-file-tests/api/test-runner.multi-class-registration.cs` passed.
+- `tests/timewarp-jaribu/single-file-tests/core/test-runner.runner-guards.cs` passed.
+- `tests/timewarp-jaribu/single-file-tests/core/test-runner.silent-no-ops.cs` passed.
+- `tests/timewarp-jaribu/single-file-tests/output/test-runner.diagnostic-terminal.cs` passed.
+- `tests/timewarp-jaribu/single-file-tests/core/test-runner.silent-no-ops.filters.cs` has no standalone guard. The silent-no-ops runfile included it and passed.
+- `ganda repo audit --fix` passed 50 checks with zero failures and one existing written-paths warning for three unmatched paths.
 
 ### Review
 
