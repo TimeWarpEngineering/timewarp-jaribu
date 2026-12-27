@@ -6,8 +6,8 @@
 // The fake records the command. A second directory named dotnet points at that
 // fake so manifest tests can hide the real dotnet-coverage without hiding the
 // SDK that compiles the probe.
-
-// The assertion already ran. A leftover temp directory is not a test failure.
+// ProbeRun.Dispose ignores cleanup I/O failures so a locked probe directory
+// cannot mask the test result.
 #endregion
 
 namespace TestRunner_;

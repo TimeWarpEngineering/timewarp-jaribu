@@ -11,8 +11,6 @@
 // A class tag miss leaves no nodes and runs no hooks.
 // JARIBU_FILTER_TAG is saved and restored. Inside this run a null filter does not read it.
 // A whitespace JARIBU_FILTER_TAG at depth 0 is covered by mtp-node-identity.cs.
-
-// mtp-node-identity.cs covers a whitespace JARIBU_FILTER_TAG at depth 0.
 #endregion
 
 #if !JARIBU_MULTI

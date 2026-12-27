@@ -7,10 +7,9 @@
 // /_/, the same PathMap ContinuousIntegrationBuild produces. The runfile
 // references this repo's Jaribu, so Amuru is loaded. The report must keep
 // Calc.cs and omit that dependency.
-
-// macOS temp roots sit behind symlinks (/var -> /private/var). Map the resolved spelling
-// too, so the compiler records /_/ whichever spelling it resolved the project path to.
-// The assertion already ran. A leftover temp directory is not a test failure.
+// ConsumerWorkspace.Create maps both /var and /private/var to /_/ because
+// the macOS compiler can resolve the temporary root through its symlink.
+// ConsumerWorkspace.Dispose ignores cleanup I/O failures so they cannot mask the test result.
 #endregion
 
 namespace TestRunner_;

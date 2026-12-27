@@ -14,9 +14,8 @@
 // Scenario fixtures live in a sibling file so each file stays within the line cap.
 // A single-file run includes that sibling. One fixture throws from CleanUpOnce
 // before it returns a task, after the body has cancelled the run.
-
-// The abandoned bodies finish after release. Wait for them so a late increment
-// cannot land after the next test resets the shared counters.
+// Hold.DrainAsync waits for abandoned bodies after release so a late increment
+// cannot change the counters after the next test resets them.
 #endregion
 
 #if !JARIBU_MULTI

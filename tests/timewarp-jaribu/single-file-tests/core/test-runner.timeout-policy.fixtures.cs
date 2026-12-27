@@ -5,8 +5,8 @@
 #region Design
 // The recording provider stores timers instead of waiting on the system clock.
 // The meta-test fires them. A class or DefaultHookTimeout is what creates a hook timer.
-
-// The wait already observed the stored fault and disposed the source.
+// RecordingTimer.Fire tolerates ObjectDisposedException when the wait has
+// already observed a fault and disposed the source during the callback race.
 #endregion
 
 namespace TestRunner_;

@@ -6,10 +6,8 @@
 // Amuru does not expose the child pid. The launch sets JARIBU_BENCH_TOKEN and this
 // sampler sums VmRSS of every process that inherited it. The interval is 15 ms.
 // A launch that exits between samples reports 0.
-
-// The loop ends on cancel.
-// The process exited between the listing and the read.
-// Another user's process. It does not carry our token.
+// Scan skips processes that exit between enumeration and the /proc read,
+// as well as entries the current user cannot read.
 #endregion
 
 namespace DevCli.Commands;

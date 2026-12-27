@@ -15,22 +15,8 @@
 // dev test copies the command span into the child's TRACEPARENT.
 // IncomingTraceContext restores TRACEPARENT before RunAsync because
 // TelemetryBehavior parents its span to Activity.Current.
-
-// ═══════════════════════════════════════════════════════════════════════════════
-// DEV CLI - timewarp-jaribu DEVELOPMENT TOOL
-// Usage:
-// As runfile:  dotnet run tools/dev-cli/dev.cs -- <command>
-// As AOT:      ./bin/dev <command>
-// Run `./bin/dev --help` for available commands.
-// Telemetry (tools/dev-cli/telemetry.md):
-// UseTelemetry service name is the literal "timewarp-jaribu-dev".
-// Export follows OTEL_EXPORTER_OTLP_ENDPOINT. Unset exports nothing.
-// TRACEPARENT / TRACESTATE join a parent process's trace.
-// dev test forwards the command span as the child's TRACEPARENT.
-// To bootstrap:
-// dotnet run tools/dev-cli/dev.cs -- self-install
-// direnv allow
-// dev --help
+// Bootstrap the CLI with dotnet run tools/dev-cli/dev.cs -- self-install.
+// Run ./bin/dev --help for the installed commands.
 #endregion
 
 NuruApp nuruApp = NuruApp.CreateBuilder()

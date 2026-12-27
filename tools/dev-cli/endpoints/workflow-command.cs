@@ -32,13 +32,6 @@
 // NuGet 7.6 and later read that variable, so the key is not a child-process argument.
 // OIDC Trusted Publishing supplies the key on the release job; GH_TOKEN there
 // lets gh list runs and download the artifact.
-
-// Step 1: Tag gate
-// Step 2: The shared check-version gate
-// Step 3: Successful CI runs of workflow.yml at the tagged commit
-// Step 4: Download the newest live Packages-* artifact among them
-// Step 5: The downloaded set is exactly the packable set at this version, with no grants
-// Step 6: Push the promoted bytes
 #endregion
 
 namespace DevCli.Commands;

@@ -44,14 +44,9 @@ namespace TimeWarp.Jaribu.TestingPlatform;
 // An exception that escapes the request publishes one Error node and then returns.
 // That node's uid is Jaribu.Error.{ExceptionType.FullName}. One request publishes
 // at most one such node, so the exception type is enough to keep the uid stable.
-
-// Snapshot so RegisterTests / ClearRegisteredTests during a class cannot tear the list.
-// Same helper and the same arguments as the run below, so the listed
-// nodes are the nodes the run will produce.
-// Selection filters omit methods (no Skipped nodes). Tag filters also omit non-matches.
-// MTP uid/tree filters select reported cases, including individual [Input] rows.
-// NopFilter stays null so a full run still fails an empty class.
-// The in-flight node is already Cancelled. Do not publish a synthetic Error.
+// ExecuteRequestAsync uses the same CasePredicate for discovery and execution
+// so a uid can select one [Input] row. NopFilter leaves CasePredicate null
+// so a full run still reports empty classes.
 #endregion
 
 internal sealed class JaribuTestFramework : ITestFramework, IDataProducer, IOutputDeviceDataProducer, IAsyncDisposable

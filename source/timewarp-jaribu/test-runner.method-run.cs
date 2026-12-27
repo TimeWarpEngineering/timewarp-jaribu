@@ -16,8 +16,6 @@ namespace TimeWarp.Jaribu;
 // can attach a source file while the span is current. Skip and attribute
 // rejection open that span too. The body, Setup, and CleanUp run under it.
 // The same completion writes one durations record. A skip stores no duration.
-
-// Lazy class-scoped SetupOnce immediately before first real execution path
 #endregion
 
 public static partial class TestRunner

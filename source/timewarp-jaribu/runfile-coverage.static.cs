@@ -15,16 +15,13 @@ namespace TimeWarp.Jaribu;
 // The build goes through Amuru's base DotNet.Builder, not DotNet.Build(), so the
 // command line stays `build <entry> --artifacts-path <dir> --nologo --verbosity minimal`.
 // DotNet.Build() emits --verbosity before --nologo, so it cannot keep that order (task 077).
-
-// Windows arm64 has a dynamic profiler. macOS arm64 and Linux arm do not.
-// The parent has already loaded this output. Instrumentation rewrites files
-// in place, which aborts that process after the child exits.
-// dotnet-coverage restricts instrumentation to the exact --include-files paths
-// and matches them against the paths the runtime loads modules from. macOS temp
-// directories sit behind symlinks (/var -> /private/var), so the loaded path can
-// differ from the spelled one and a module is silently left out of the report.
-// The report is already written. A leftover temp build is not a coverage failure.
-// Same as IOException: the collect already finished.
+// RequiresStaticInstrumentation allows the dynamic profiler on Windows arm64.
+// CopyLoadedHostLaunchAsync protects the running parent from in-place rewrites
+// of its loaded assemblies, which can abort the parent after the child exits.
+// NewOwnedDirectoryPath resolves symlinks because dotnet-coverage matches
+// --include-files against exact loaded paths (/private/var on macOS).
+// DeleteOwnedArtifacts treats cleanup as best effort so a locked temporary
+// file cannot turn a successful collection into a failure.
 #endregion
 
 public static partial class RunfileCoverage

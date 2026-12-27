@@ -8,8 +8,8 @@ namespace TimeWarp.Jaribu.Analyzers;
 // The containing type decides, not the method name. Shouldly (any type in the Shouldly namespace)
 // and Assert-style types (name ends in Assert: xUnit, NUnit, MSTest) are assertion APIs.
 // Jaribu ships no assertion types. A production method named Should... is a production call.
-
-// Overload resolution failed: an assertion only when every candidate is one.
+// IsAssertion treats an unresolved call as an assertion only when every
+// candidate belongs to an assertion API. A production overload makes the call ambiguous.
 #endregion
 
 internal readonly struct AssertionApi

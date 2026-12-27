@@ -9,8 +9,8 @@
 // That marginal value assumes linear per-test cost. A host that scales with class size
 // reports a class-size-dependent number. Time-to-first-test is the earlier of the captured
 // BENCH first line and the signal file's last write. The runtime line is the test process.
-
-// Sub-millisecond runner times round to 0.0 at one decimal place.
+// InProcessMs keeps three decimal places below one millisecond so short
+// runs remain distinguishable when one decimal place would show 0.0.
 #endregion
 
 namespace DevCli.Commands;
