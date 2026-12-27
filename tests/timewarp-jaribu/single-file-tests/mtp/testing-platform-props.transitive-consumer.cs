@@ -24,7 +24,7 @@
 // The apphost name branches on Windows, and a profiled child restore hangs there.
 // Windows: build servers can hold package dlls and the NuGet cache marks files read-only,
 // so a plain recursive delete throws UnauthorizedAccessException.
-// The MTP runner runs under dotnet-coverage, which exports profiler variables. Child dotnet
+// The CI runfile relaunches under dotnet-coverage, which exports profiler variables. Child dotnet
 // processes inherit them and restore hangs on Windows, so the children run without a profiler.
 // Each call also has a hard timeout so a hang fails fast with the captured output.
 #endregion

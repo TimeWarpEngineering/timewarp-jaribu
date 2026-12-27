@@ -15,7 +15,7 @@ This suite checks `TestRunner`, the sinks, and the pieces of the Microsoft.Testi
 | `tests/timewarp-jaribu/coverage-muxer-host/` | `dotnet app.dll` host that proves the relaunch keeps the entry assembly |
 | `tests/timewarp-jaribu-mtp-validation/` | Samples with intentional failures for an out-of-process adapter check. `./bin/dev test` does not run this project |
 
-`tests/timewarp-jaribu/multi-file-runners/ci-safe-tests.props` is the compile set shared by the CI runner and the MTP runner.
+`tests/timewarp-jaribu/multi-file-runners/ci-safe-tests.props` is the compile set shared by the CI runner and the MTP runner. Only `ci-runner/Directory.Build.props` adds the six child-process suites.
 
 Files are kebab-case `sut.action.cs`. A large behavior is split across a meta-test file and sibling fixtures that the meta-test includes. There is no `tests/TimeWarp.Jaribu.Tests/` tree.
 

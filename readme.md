@@ -243,7 +243,9 @@ Jaribu uses this pattern for its own test suite:
 
 - `tests/timewarp-jaribu/single-file-tests/` — test files following the dual-mode pattern
 - `tests/timewarp-jaribu/multi-file-runners/ci-runner/` — CI-safe runfile. `./bin/dev test` runs this and the MTP project below
-- `tests/timewarp-jaribu/multi-file-runners/mtp-runner/` — the same CI-safe compile set under `dotnet test`
+- `tests/timewarp-jaribu/multi-file-runners/mtp-runner/` — runs the shared tests under `dotnet test`
+
+Both runners compile `ci-safe-tests.props`. Only `ci-runner/Directory.Build.props` adds the six child-process suites.
 
 ### Code coverage
 
@@ -636,7 +638,7 @@ See the [architecture overview](documentation/architecture.md) for how the runne
 2. Run `dotnet build`.
 3. Run tests with `./bin/dev test`. That is the CI set: the CI-safe runfile at `tests/timewarp-jaribu/multi-file-runners/ci-runner/`, then `dotnet test` on `tests/timewarp-jaribu/multi-file-runners/mtp-runner/`. The MTP validation project is not a third pass/fail target. The harness inside the CI-safe suite runs it out of process and checks the expected node states.
 
-This repo's OS tags are `macos` and `windows`. A test carries one when its behavior branches on that OS. The ubuntu CI leg runs the full suite. The macOS leg sets `JARIBU_FILTER_TAG=macos` and the Windows leg sets `JARIBU_FILTER_TAG=windows`, so those legs run only tests tagged for that OS. A filtered leg that executes no test fails.
+This repo's OS tags are `macos` and `windows`. A test carries one when its behavior branches on that OS. The ubuntu CI leg runs the full suite. The macOS leg sets `JARIBU_FILTER_TAG=macos` and the Windows leg sets `JARIBU_FILTER_TAG=windows`, so those legs run only tests tagged for that OS. The CI runfile fails if no tests run. With an include or exclude tag, the MTP target may run zero tests because only the extra runfile suites may match.
 
 ## Contributing
 

@@ -8,6 +8,9 @@
 // JARIBU_FILTER_TAG is inherited. The workflow leaves it blank on ubuntu, sets
 // macos on the macOS leg, and sets windows on the Windows leg. A blank value
 // is not a filter. Both targets read the same variable.
+// The CI runfile covers the full set and fails an empty selection. With an
+// include or exclude tag, only its extra suites may match, so MTP can report
+// no tests (exit 8). An unfiltered MTP run must still execute tests.
 // The validation project is not a third target. Its intentional failures stay
 // inside the out-of-process harness that the CI-safe suite executes.
 // The CI runfile opts into RunAllTests coverage and writes
@@ -101,18 +104,29 @@ internal static class CiTestSuite
       "multi-file-runners",
       "mtp-runner",
       "timewarp-jaribu-tests-mtp.csproj");
+    bool HasTag(string name) =>
+      !string.IsNullOrWhiteSpace(environment.TryGetValue(name, out string? value)
+        ? value
+        : Environment.GetEnvironmentVariable(name));
+
+    List<string> arguments =
+    [
+      "--coverage",
+      "--coverage-output-format",
+      "cobertura",
+      "--coverage-output",
+      "coverage.cobertura.xml"
+    ];
+    if (HasTag("JARIBU_FILTER_TAG") || HasTag("JARIBU_EXCLUDE_TAG"))
+    {
+      arguments.AddRange(["--ignore-exit-code", "8"]);
+    }
+
     DotNetTestBuilder dotNetTestBuilder = DotNet.Test()
       .WithProject(mtpProject)
       .WithConfiguration("Release")
       .WithResultsDirectory("artifacts/coverage")
-      .WithArguments
-      (
-        "--coverage",
-        "--coverage-output-format",
-        "cobertura",
-        "--coverage-output",
-        "coverage.cobertura.xml"
-      )
+      .WithArguments([.. arguments])
       .WithWorkingDirectory(repoRoot)
       .WithEnvironmentVariable("JARIBU_DURATIONS_PATH", durationsDirectory);
     foreach (KeyValuePair<string, string> environmentKeyValuePair in environment)

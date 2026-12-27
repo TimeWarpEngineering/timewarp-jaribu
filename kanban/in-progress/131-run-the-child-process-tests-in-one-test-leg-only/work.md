@@ -1,5 +1,7 @@
 ## Session
 
+- 2026-12-27, implement-fix-2 addressed round 1 findings M1 and M2.
+
 - 2026-12-27, task 131 implementer in the claimed worktree.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T09:56:21Z
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 3c718763-b056-4a52-98e4-60f049e20efb, max-turns 80, artifacts verdict.json — 2026-12-27T09:58:13Z
@@ -26,7 +28,7 @@ Task 105 recorded 17m22.026s for both Jaribu-filtered legs after launcher and pr
 
 ## Results
 
-The CI runfile now owns the six child-process suites measured in RR-runner-tests-03. It still runs all 33 original entries with unchanged platform tags. The MTP adapter keeps the 27 shared entries and no longer compiles the five coverage partials included by the runfile. Coverage for the moved suites now comes from the runfile report alone.
+The CI runfile now owns the six child-process suites measured in RR-runner-tests-03. It still runs all 33 original entries with unchanged platform tags. The MTP adapter keeps the 27 shared entries and no longer compiles the five coverage partials included by the runfile. Coverage for the moved suites now comes from the runfile report alone. The CI runfile still fails an empty selection. When an include or exclude tag is active, MTP accepts exit 8 because only the six extra suites may match. Unfiltered MTP runs still require tests.
 
 ### How to validate
 
@@ -36,6 +38,19 @@ The CI runfile now owns the six child-process suites measured in RR-runner-tests
 - Expect CI to run the six suites only in the runfile leg when their existing tags match. The full two-leg run is left to CI.
 - `ganda repo audit --fix` passed with 49 checks, 0 failures and 2 warnings. The report noted three unmatched written paths and a separate live walk on task 130.
 
+### Fix pass validation
+
+- Reinstalled the CLI with `dotnet run --file tools/dev-cli/dev.cs -- self-install` and ran `./bin/dev build`. Both passed.
+- Ran `./bin/dev test tests/timewarp-jaribu/single-file-tests/mtp/mtp-node-identity.cs tests/timewarp-jaribu/single-file-tests/mtp/testing-platform-props.transitive-consumer.cs tests/timewarp-jaribu/single-file-tests/core/test-runner.silent-no-ops.cs` sequentially in one call.
+  - `mtp-node-identity.cs` passed 9/9.
+  - `testing-platform-props.transitive-consumer.cs` passed 1/1.
+  - `test-runner.silent-no-ops.cs` passed 16/16, including the empty tag selection failure.
+- Smoke the Release host directly on Linux with `host=tests/timewarp-jaribu/multi-file-runners/mtp-runner/bin/Release/net11.0/timewarp-jaribu-tests-mtp` and no inherited tag filters. Expect both OS filters to select zero and exit 0, and the unfiltered host to execute the shared tests.
+  - `JARIBU_FILTER_TAG=macos "$host" --ignore-exit-code 8` filtered out 208 and exited 0.
+  - `JARIBU_FILTER_TAG=windows "$host" --ignore-exit-code 8` filtered out 208 and exited 0.
+  - `"$host"` without filters or ignored exit codes passed 210/210 and exited 0.
+- `ganda repo audit --fix` passed 50 checks with zero failures and one written-paths warning for three unmatched paths.
+
 ### Review
 
-- Round 1 (effort 1, `general`): M1 bug open (the MTP target selects zero tests under `JARIBU_FILTER_TAG=macos` or `windows` and exits 8, so both CI legs fail) and M2 suggestion open (documentation and Design text still say both runners compile one set). Disposition pending a fix pass. Findings are under `review/round-1/`.
+- Round 1 (effort 1, `general`): M1 bug open (the MTP target selects zero tests under `JARIBU_FILTER_TAG=macos` or `windows` and exits 8, so both CI legs fail) and M2 suggestion open (documentation and Design text still say both runners compile one set). Fix pass M1 handles nonblank passed or inherited tag filters, with explicit values taking precedence. M2 corrects the runner documentation and source comments. Findings are under `review/round-1/`.

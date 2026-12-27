@@ -2,7 +2,8 @@
   <!--
     CI-safe single-file tests. Only the meta-test class in each file is ModuleInitializer-registered.
     Intentional failures live in nested fixtures driven by RunTestsAsync, so the suite exits 0.
-    Paths use MSBuildThisFileDirectory so every runner that imports this file compiles the same set.
+    Both runners resolve shared paths relative to MSBuildThisFileDirectory.
+    Only ci-runner/Directory.Build.props adds the six child-process suites.
   -->
   <ItemGroup>
     <Compile Include="$(MSBuildThisFileDirectory)../single-file-tests/core/test-runner.tag-filtering.cs" />
