@@ -15,6 +15,7 @@
 - 2026-12-27 — Implementer in the task 127 claim. Checked the current endpoints, generator, project and package references against the findings from task 094.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Blocked — 2026-12-27T09:24:00Z
 - 2026-12-27 — Resumed after the package update. Applied the compatibility changes from upstream f69cc56 without merging, as required by the implement oracle.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T11:37:19Z
 
 ## Notes
 
