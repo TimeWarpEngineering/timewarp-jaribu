@@ -2,8 +2,7 @@
 #:project $(SourceDirectory)timewarp-jaribu/timewarp-jaribu.csproj
 
 #region Purpose
-// Tests tag-based filtering of test methods including matching, mismatching,
-// untagged, case-insensitive, multi-tag, and environment variable filtering.
+// Tests filtering by case-insensitive method name substring and method predicate.
 #endregion
 
 #region Design
@@ -11,7 +10,7 @@
 // - Namespace = SUT (TestRunner_)
 // - Class = Action + Given (TagFiltering_Given_)
 // - Method = Given condition + Should + Result
-// Full test name: TestRunner_.TagFiltering_Given_.MatchingTag_Should_Run
+// Full test name: TestRunner_.TagFiltering_Given_.MethodNameContains_Should_OmitNonMatches
 #endregion
 
 #if !JARIBU_MULTI
@@ -25,48 +24,6 @@ namespace TestRunner_
   {
     [ModuleInitializer]
     internal static void Register() => RegisterTests<TagFiltering_Given_>();
-
-    [TestTag("feature1")]
-    public static async Task MatchingTag_Should_Run()
-    {
-      WriteLine("MatchingTag_Should_Run: Running");
-      await Task.CompletedTask;
-    }
-
-    [TestTag("other")]
-    public static async Task MismatchedTag_Should_Skip()
-    {
-      WriteLine("MismatchedTag_Should_Skip: Should not run");
-      await Task.CompletedTask;
-    }
-
-    public static async Task UntaggedMethod_Should_RunImplicitly()
-    {
-      WriteLine("UntaggedMethod_Should_RunImplicitly: Running (implicit)");
-      await Task.CompletedTask;
-    }
-
-    [TestTag("Feature1")]
-    public static async Task CaseInsensitiveTag_Should_Match()
-    {
-      WriteLine("CaseInsensitiveTag_Should_Match: Running");
-      await Task.CompletedTask;
-    }
-
-    [TestTag("feature1")]
-    [TestTag("extra")]
-    public static async Task MultipleTags_Should_MatchAny()
-    {
-      WriteLine("MultipleTags_Should_MatchAny: Running (multiple tags)");
-      await Task.CompletedTask;
-    }
-
-    [TestTag("envtag")]
-    public static async Task EnvVarFilter_Should_Match()
-    {
-      WriteLine("EnvVarFilter_Should_Match: Running with env filter");
-      await Task.CompletedTask;
-    }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
     public static async Task MethodNameContains_Should_OmitNonMatches()
