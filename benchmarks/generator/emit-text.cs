@@ -9,8 +9,8 @@ internal static class EmitText
   internal static string CaseName(int index) =>
     "Case" + index.ToString(CultureInfo.InvariantCulture).PadLeft(5, '0');
 
-  internal static string FixtureClassName(int index) =>
-    "FixtureClass" + index.ToString(CultureInfo.InvariantCulture).PadLeft(3, '0');
+  internal static string FixtureClassName(string prefix, int index) =>
+    prefix + index.ToString(CultureInfo.InvariantCulture).PadLeft(3, '0');
 
   internal static void WriteProbe(string directory)
   {

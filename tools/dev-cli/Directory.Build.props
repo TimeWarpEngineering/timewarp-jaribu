@@ -19,6 +19,7 @@
     <Compile Include="repo-root.cs" />
     <Compile Include="endpoints/**/*.cs" />
     <Compile Include="benchmarks/**/*.cs" />
+    <Compile Include="../../benchmarks/generator/workload-spec.cs" />
   </ItemGroup>
 
   <ItemGroup>

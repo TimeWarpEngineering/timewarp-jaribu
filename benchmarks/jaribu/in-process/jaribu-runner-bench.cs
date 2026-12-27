@@ -12,30 +12,20 @@ namespace Jaribu.InProcess;
 
 internal static class JaribuRunnerBench
 {
-  internal static Task StartupAsync() => RunAsync<StartupTests>(1);
-
-  internal static Task Volume1KAsync() => RunAsync<Volume1KTests>(1_000);
-
-  internal static Task Volume10KAsync() => RunAsync<Volume10KTests>(10_000);
-
-  internal static Task ParameterizedAsync() => RunAsync<ParameterizedTests>(5_000);
-
-  internal static Task Async1KAsync() => RunAsync<Async1KTests>(1_000);
-
-  internal static async Task FixturesAsync()
+  internal static async Task FixturesAsync(string prefix, int classes, int casesPerClass)
   {
     TestSession testSession = TestRunner.BeginTestSession();
     await using System.Runtime.CompilerServices.ConfiguredAsyncDisposable configuredAsyncDisposable = testSession.ConfigureAwait(false);
-    Assembly assembly = typeof(StartupTests).Assembly;
-    for (int index = 0; index < 100; index++)
+    Assembly assembly = typeof(JaribuRunnerBench).Assembly;
+    for (int index = 0; index < classes; index++)
     {
-      string name = "Jaribu.Benchmarks.FixtureClass" + index.ToString("000", CultureInfo.InvariantCulture);
+      string name = "Jaribu.Benchmarks." + prefix + index.ToString("000", CultureInfo.InvariantCulture);
       Type? type = assembly.GetType(name, throwOnError: true);
-      await RunAsync(type!, 10).ConfigureAwait(false);
+      await RunAsync(type!, casesPerClass).ConfigureAwait(false);
     }
   }
 
-  private static async Task RunAsync<T>(int expected) where T : class
+  internal static async Task RunAsync<T>(int expected) where T : class
   {
     await RunAsync(typeof(T), expected).ConfigureAwait(false);
   }

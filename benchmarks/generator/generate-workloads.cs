@@ -19,6 +19,7 @@ if (Directory.Exists(generated))
 }
 
 EmitText.WriteProbe(generated);
+JaribuEmit.WriteTable(generated);
 foreach (WorkloadSpec spec in WorkloadCatalog.All)
 {
   JaribuEmit.Write(Path.Combine(generated, spec.Id), spec);
