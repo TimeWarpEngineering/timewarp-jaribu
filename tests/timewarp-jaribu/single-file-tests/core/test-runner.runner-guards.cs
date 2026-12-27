@@ -1,5 +1,6 @@
 #!/usr/bin/env -S dotnet --
 #:project $(SourceDirectory)timewarp-jaribu/timewarp-jaribu.csproj
+#:include ../test-runner.helpers.cs
 
 #region Purpose
 // Covers discovery of open generics, the RunAllTests registration snapshot,
@@ -23,23 +24,6 @@ return await RunAllTests();
 
 namespace TestRunner_
 {
-  sealed class RunnerGuardsCollectingSink : ITestResultSink
-  {
-    public List<TestNodeInfo> Results { get; } = [];
-
-    public Task OnTestDiscoveredAsync(TestNodeInfo node) => Task.CompletedTask;
-    public Task OnTestStartedAsync(TestNodeInfo node) => Task.CompletedTask;
-
-    public Task OnTestCompletedAsync(TestNodeInfo node)
-    {
-      Results.Add(node);
-      return Task.CompletedTask;
-    }
-
-    public Task OnRunStartedAsync(string className, string? filterTag = null) => Task.CompletedTask;
-    public Task OnRunCompletedAsync(TestRunStats stats, IReadOnlyList<TestNodeInfo> results) => Task.CompletedTask;
-  }
-
   [TestTag("Jaribu")]
   public class RunnerGuards_Given_
   {
@@ -60,8 +44,8 @@ namespace TestRunner_
       names.ShouldNotContain(nameof(OpenGenericDiscoveryFixture.ValueTask_Should_NotRunUntilSupported));
       names.Count.ShouldBe(1);
 
-      RunnerGuardsCollectingSink runnerGuardsCollectingSink = new();
-      TestRunStats testRunStats = await TestRunner.RunTestsAsync<OpenGenericDiscoveryFixture>(runnerGuardsCollectingSink);
+      RunnerCollectingSink runnerCollectingSink = new();
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<OpenGenericDiscoveryFixture>(runnerCollectingSink);
       testRunStats.Success.ShouldBeTrue();
       testRunStats.PassedCount.ShouldBe(1);
       testRunStats.TotalTests.ShouldBe(1);
@@ -79,12 +63,10 @@ namespace TestRunner_
     [Proves(typeof(TestRunner), nameof(TestRunner.RunAllTests))]
     public static async Task RunAllTests_Should_IgnoreRegistrationEditsDuringRun()
     {
-      Type[] saved = [.. TestRunner.RegisteredTestClasses];
       RegistrationSnapshotSentinel.Runs = 0;
       RegistrationSnapshotOther.Runs = 0;
-      try
+      await RunnerTestHelper.WithIsolatedRegistryAsync(async () =>
       {
-        TestRunner.ClearRegisteredTests();
         TestRunner.RegisterTests<RegistrationSnapshotSentinel>();
         TestRunner.RegisterTests<RegistrationSnapshotMutator>();
 
@@ -93,17 +75,7 @@ namespace TestRunner_
         exitCode.ShouldBe(0);
         RegistrationSnapshotSentinel.Runs.ShouldBe(1);
         RegistrationSnapshotOther.Runs.ShouldBe(0);
-      }
-      finally
-      {
-        TestRunner.ClearRegisteredTests();
-        System.Reflection.MethodInfo methodInfo = typeof(TestRunner)
-          .GetMethod(nameof(TestRunner.RegisterTests))!;
-        foreach (Type type in saved)
-        {
-          methodInfo.MakeGenericMethod(type).Invoke(null, null);
-        }
-      }
+      });
     }
 
     [Proves(typeof(TestRunStats), nameof(TestRunStats.IsFailingState))]
@@ -170,27 +142,27 @@ namespace TestRunner_
     public static async Task RejectedAttribute_Should_FailTheRun()
     {
       RejectedAttributeFixture.GoodRuns = 0;
-      RunnerGuardsCollectingSink currentRunnerGuardsCollectingSink = new();
-      TestRunStats currentTestRunStats = await TestRunner.RunTestsAsync<RejectedAttributeFixture>(currentRunnerGuardsCollectingSink);
+      RunnerCollectingSink currentRunnerCollectingSink = new();
+      TestRunStats currentTestRunStats = await TestRunner.RunTestsAsync<RejectedAttributeFixture>(currentRunnerCollectingSink);
       currentTestRunStats.PassedCount.ShouldBe(1);
       currentTestRunStats.FailedCount.ShouldBe(2);
       currentTestRunStats.SkippedCount.ShouldBe(1);
       currentTestRunStats.Success.ShouldBeFalse();
       RejectedAttributeFixture.GoodRuns.ShouldBe(1);
 
-      TestNodeInfo timeoutErrorTestNodeInfo = currentRunnerGuardsCollectingSink.Results.Single(
+      TestNodeInfo timeoutErrorTestNodeInfo = currentRunnerCollectingSink.Results.Single(
         testNodeInfo => testNodeInfo.DisplayName == nameof(RejectedAttributeFixture.ZeroTimeout_Should_NotRun));
       timeoutErrorTestNodeInfo.State.ShouldBe(TestNodeState.Error);
       timeoutErrorTestNodeInfo.Message.ShouldNotBeNull();
       timeoutErrorTestNodeInfo.Message.ShouldContain(nameof(TimeoutAttribute));
 
-      TestNodeInfo skipErrorTestNodeInfo = currentRunnerGuardsCollectingSink.Results.Single(
+      TestNodeInfo skipErrorTestNodeInfo = currentRunnerCollectingSink.Results.Single(
         testNodeInfo => testNodeInfo.DisplayName == nameof(RejectedAttributeFixture.NullSkip_Should_NotRun));
       skipErrorTestNodeInfo.State.ShouldBe(TestNodeState.Error);
       skipErrorTestNodeInfo.Message.ShouldNotBeNull();
       skipErrorTestNodeInfo.Message.ShouldContain(nameof(SkipAttribute));
 
-      TestNodeInfo skippedTestNodeInfo = currentRunnerGuardsCollectingSink.Results.Single(testNodeInfo => testNodeInfo.State == TestNodeState.Skipped);
+      TestNodeInfo skippedTestNodeInfo = currentRunnerCollectingSink.Results.Single(testNodeInfo => testNodeInfo.State == TestNodeState.Skipped);
       skippedTestNodeInfo.DisplayName.ShouldBe(nameof(RejectedAttributeFixture.EmptySkip_Should_Skip));
       skippedTestNodeInfo.Message.ShouldBe(string.Empty);
 
@@ -206,13 +178,13 @@ namespace TestRunner_
       RejectedAttributeFixture.GoodRuns.ShouldBe(2);
 
       ClassTimeoutFixture.Runs = 0;
-      RunnerGuardsCollectingSink classSinkRunnerGuardsCollectingSink = new();
-      TestRunStats classStatsTestRunStats = await TestRunner.RunTestsAsync<ClassTimeoutFixture>(classSinkRunnerGuardsCollectingSink);
+      RunnerCollectingSink classSinkRunnerCollectingSink = new();
+      TestRunStats classStatsTestRunStats = await TestRunner.RunTestsAsync<ClassTimeoutFixture>(classSinkRunnerCollectingSink);
       classStatsTestRunStats.Success.ShouldBeFalse();
       classStatsTestRunStats.PassedCount.ShouldBe(0);
       classStatsTestRunStats.FailedCount.ShouldBe(1);
       ClassTimeoutFixture.Runs.ShouldBe(0);
-      TestNodeInfo classErrorTestNodeInfo = classSinkRunnerGuardsCollectingSink.Results.Single();
+      TestNodeInfo classErrorTestNodeInfo = classSinkRunnerCollectingSink.Results.Single();
       classErrorTestNodeInfo.State.ShouldBe(TestNodeState.Error);
       classErrorTestNodeInfo.Message.ShouldNotBeNull();
       classErrorTestNodeInfo.Message.ShouldContain(nameof(TimeoutAttribute));
@@ -224,9 +196,9 @@ namespace TestRunner_
     {
       ClassTagMissRejectionFixture.Runs = 0;
       MethodTagMissRejectionFixture.Runs = 0;
-      RunnerGuardsCollectingSink classSinkRunnerGuardsCollectingSink = new();
+      RunnerCollectingSink classSinkRunnerCollectingSink = new();
       TestRunStats classStatsTestRunStats = await TestRunner.RunTestsAsync<ClassTagMissRejectionFixture>(
-        classSinkRunnerGuardsCollectingSink,
+        classSinkRunnerCollectingSink,
         filterTag: "B");
       classStatsTestRunStats.Success.ShouldBeFalse();
       classStatsTestRunStats.PassedCount.ShouldBe(0);
@@ -234,13 +206,13 @@ namespace TestRunner_
       classStatsTestRunStats.SkippedCount.ShouldBe(1);
       ClassTagMissRejectionFixture.Runs.ShouldBe(0);
 
-      TestNodeInfo classErrorTestNodeInfo = classSinkRunnerGuardsCollectingSink.Results.Single(
+      TestNodeInfo classErrorTestNodeInfo = classSinkRunnerCollectingSink.Results.Single(
         testNodeInfo => testNodeInfo.DisplayName == nameof(ClassTagMissRejectionFixture.ZeroTimeout_Should_NotRun));
       classErrorTestNodeInfo.State.ShouldBe(TestNodeState.Error);
       classErrorTestNodeInfo.Message.ShouldNotBeNull();
       classErrorTestNodeInfo.Message.ShouldContain(nameof(TimeoutAttribute));
 
-      TestNodeInfo classSkipTestNodeInfo = classSinkRunnerGuardsCollectingSink.Results.Single(testNodeInfo => testNodeInfo.State == TestNodeState.Skipped);
+      TestNodeInfo classSkipTestNodeInfo = classSinkRunnerCollectingSink.Results.Single(testNodeInfo => testNodeInfo.State == TestNodeState.Skipped);
       classSkipTestNodeInfo.DisplayName.ShouldBe(nameof(ClassTagMissRejectionFixture.Sibling_Should_Skip));
       classSkipTestNodeInfo.Message.ShouldBe("No matching tag 'B'");
 
@@ -248,9 +220,9 @@ namespace TestRunner_
       classExit.ShouldBe(1);
       ClassTagMissRejectionFixture.Runs.ShouldBe(0);
 
-      RunnerGuardsCollectingSink methodSinkRunnerGuardsCollectingSink = new();
+      RunnerCollectingSink methodSinkRunnerCollectingSink = new();
       TestRunStats methodStatsTestRunStats = await TestRunner.RunTestsAsync<MethodTagMissRejectionFixture>(
-        methodSinkRunnerGuardsCollectingSink,
+        methodSinkRunnerCollectingSink,
         filterTag: "B");
       methodStatsTestRunStats.Success.ShouldBeFalse();
       methodStatsTestRunStats.PassedCount.ShouldBe(1);
@@ -258,13 +230,13 @@ namespace TestRunner_
       methodStatsTestRunStats.SkippedCount.ShouldBe(0);
       MethodTagMissRejectionFixture.Runs.ShouldBe(1);
 
-      TestNodeInfo methodErrorTestNodeInfo = methodSinkRunnerGuardsCollectingSink.Results.Single(
+      TestNodeInfo methodErrorTestNodeInfo = methodSinkRunnerCollectingSink.Results.Single(
         testNodeInfo => testNodeInfo.DisplayName == nameof(MethodTagMissRejectionFixture.ZeroTimeout_Should_NotRun));
       methodErrorTestNodeInfo.State.ShouldBe(TestNodeState.Error);
       methodErrorTestNodeInfo.Message.ShouldNotBeNull();
       methodErrorTestNodeInfo.Message.ShouldContain(nameof(TimeoutAttribute));
 
-      TestNodeInfo methodPassTestNodeInfo = methodSinkRunnerGuardsCollectingSink.Results.Single(testNodeInfo => testNodeInfo.State == TestNodeState.Passed);
+      TestNodeInfo methodPassTestNodeInfo = methodSinkRunnerCollectingSink.Results.Single(testNodeInfo => testNodeInfo.State == TestNodeState.Passed);
       methodPassTestNodeInfo.DisplayName.ShouldBe(nameof(MethodTagMissRejectionFixture.Sibling_Should_Pass));
 
       int methodExit = await TestRunner.RunTests<MethodTagMissRejectionFixture>(filterTag: "B");

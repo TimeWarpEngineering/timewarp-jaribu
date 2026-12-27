@@ -1,5 +1,6 @@
 #!/usr/bin/env -S dotnet --
 #:project $(SourceDirectory)timewarp-jaribu/timewarp-jaribu.csproj
+#:include ../test-runner.helpers.cs
 
 #region Purpose
 // Checks that runner diagnostics and real node timestamps use the supplied terminal and clock.
@@ -34,7 +35,7 @@ namespace TestRunner_
     [Proves(typeof(TestRunner), nameof(TestRunner.RunAllTests))]
     public static async Task TwoClasses_Should_WriteGrandTotalToSuppliedTerminal()
     {
-      await WithIsolatedRegistryAsync(async () =>
+      await RunnerTestHelper.WithIsolatedRegistryAsync(async () =>
       {
         RegisterTests<DiagnosticPassingA>();
         RegisterTests<DiagnosticPassingB>();
@@ -50,7 +51,7 @@ namespace TestRunner_
     [Proves(typeof(TestRunner), nameof(TestRunner.RunAllTests))]
     public static async Task EmptyRegistry_Should_WriteWarningAndReturnOne()
     {
-      await WithIsolatedRegistryAsync(async () =>
+      await RunnerTestHelper.WithIsolatedRegistryAsync(async () =>
       {
         using TestTerminal testTerminal = new();
 
@@ -64,7 +65,7 @@ namespace TestRunner_
     [Proves(typeof(TestRunner), nameof(TestRunner.RunAllTests))]
     public static async Task OutermostDisposeFailure_Should_WriteToSuppliedTerminal()
     {
-      await WithIsolatedRegistryAsync(async () =>
+      await RunnerTestHelper.WithIsolatedRegistryAsync(async () =>
       {
         ClearRegisteredSessionFixtures();
         RegisterSessionFixture<DiagnosticDisposeFixture>();
@@ -88,11 +89,11 @@ namespace TestRunner_
     [Proves(typeof(TestRunner), nameof(TestRunner.RunSingleTestAsync))]
     public static async Task PassingNode_Should_CarryStartAndEnd()
     {
-      DiagnosticCollectingSink diagnosticCollectingSink = new();
-      TestRunStats testRunStats = await RunTestsAsync<DiagnosticPassingA>(diagnosticCollectingSink);
+      RunnerCollectingSink runnerCollectingSink = new();
+      TestRunStats testRunStats = await RunTestsAsync<DiagnosticPassingA>(runnerCollectingSink);
       testRunStats.Success.ShouldBeTrue();
 
-      TestNodeInfo nodeTestNodeInfo = diagnosticCollectingSink.Results.Single();
+      TestNodeInfo nodeTestNodeInfo = runnerCollectingSink.Results.Single();
       DateTimeOffset start = nodeTestNodeInfo.StartTime.ShouldNotBeNull();
       DateTimeOffset end = nodeTestNodeInfo.EndTime.ShouldNotBeNull();
       TimeSpan duration = nodeTestNodeInfo.Duration.ShouldNotBeNull();
@@ -106,44 +107,6 @@ namespace TestRunner_
       TimeSpan singleDuration = singleTestNodeInfo.Duration.ShouldNotBeNull();
       (singleEnd - singleStart).ShouldBe(singleDuration);
     }
-
-    private static async Task WithIsolatedRegistryAsync(Func<Task> body)
-    {
-      Type[] saved = [.. RegisteredTestClasses];
-      try
-      {
-        ClearRegisteredTests();
-        await body();
-      }
-      finally
-      {
-        ClearRegisteredTests();
-        MethodInfo methodInfo = typeof(TestRunner).GetMethod(nameof(RegisterTests))!;
-        foreach (Type type in saved)
-        {
-          methodInfo.MakeGenericMethod(type).Invoke(null, null);
-        }
-      }
-    }
-  }
-
-  sealed class DiagnosticCollectingSink : ITestResultSink
-  {
-    public List<TestNodeInfo> Results { get; } = [];
-
-    public Task OnTestDiscoveredAsync(TestNodeInfo node) => Task.CompletedTask;
-
-    public Task OnTestStartedAsync(TestNodeInfo node) => Task.CompletedTask;
-
-    public Task OnTestCompletedAsync(TestNodeInfo node)
-    {
-      Results.Add(node);
-      return Task.CompletedTask;
-    }
-
-    public Task OnRunStartedAsync(string className, string? filterTag = null) => Task.CompletedTask;
-
-    public Task OnRunCompletedAsync(TestRunStats stats, IReadOnlyList<TestNodeInfo> results) => Task.CompletedTask;
   }
 
   public sealed class DiagnosticDisposeFixture : IAsyncDisposable

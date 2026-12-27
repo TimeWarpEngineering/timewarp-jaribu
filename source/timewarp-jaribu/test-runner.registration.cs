@@ -6,9 +6,12 @@ namespace TimeWarp.Jaribu;
 
 public static partial class TestRunner
 {
-  public static void RegisterTests<T>()
+  public static void RegisterTests<T>() => RegisterTests(typeof(T));
+
+  public static void RegisterTests(Type testType)
   {
-    Type testType = typeof(T);
+    ArgumentNullException.ThrowIfNull(testType);
+
     lock (RegistrationGate)
     {
       if (!InternalRegisteredTestClasses.Contains(testType))
