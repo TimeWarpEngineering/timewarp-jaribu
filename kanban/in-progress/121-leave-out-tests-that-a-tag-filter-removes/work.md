@@ -2,6 +2,7 @@
 
 - Implementation by Codex in the task 121 claim, 2026-12-27.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T08:05:46Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session f670f40f-0d48-47a3-871b-3b7f2b230e38, max-turns 120, artifacts verdict.json — 2026-12-27T08:08:04Z
 
 ## Goal (implementer restatement)
 
@@ -14,6 +15,10 @@
 - RR-run-artifacts-02 — Stop sending a span for each test the filter removed, and put a skipped count on the class span.
 - Raise the queue limit as well, for suites with many fast tests.
 - Check that each place still looks as described since snapshot b64f65aa9. Change only what this card names. Stop before a release.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4, M5
 
 ## Notes
 
@@ -43,3 +48,9 @@ Discovery and execution now omit methods removed by tag filters. Runs report one
   - `tests/timewarp-jaribu/single-file-tests/mtp/mtp-validation-harness.cs` passed.
   - `tests/timewarp-jaribu/single-file-tests/output/test-runner.reporting-cleanup.cs` passed.
 - `ganda repo audit --fix` passed 50 checks with zero failures. One advisory flagged existing unmatched `.editorconfig` patterns for `_Imports.cs`, `*.g.cs` and `**/bench-probe.g.cs`.
+
+### Review
+
+- Round 1 reviewed commit `a0ff6dc` on the `general` axis at effort 2. The goal restatement matches the task, so no misread was recorded.
+- Open after round 1: 2 bugs (M1, M2), 2 suggestions (M3, M4) and 1 nit (M5). There is no disposition yet. A fix pass is needed.
+- The findings are in `review/round-1/`.
