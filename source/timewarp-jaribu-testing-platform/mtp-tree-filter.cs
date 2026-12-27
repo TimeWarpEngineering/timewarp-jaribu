@@ -7,8 +7,7 @@ namespace TimeWarp.Jaribu.TestingPlatform;
 #region Design
 // The path is /Assembly/Namespace/Type/Method. Assembly is the simple name.
 // Type keeps nested names with '+' and drops the namespace, matching the
-// method-identifier property. A slash inside a segment is percent-encoded so
-// it cannot open another level. '+' stays literal because filters write it that way.
+// method-identifier property.
 // The bag carries TestTag for each class and method tag. TestTag exists only
 // in the filter bag; MtpSink does not publish it. jaribu.parameter.N uses the
 // same key prefix and the same MtpNodeMetadata text MtpSink publishes.
@@ -52,13 +51,13 @@ internal static class MtpTreeFilter
     string namespaceName = type.Namespace ?? string.Empty;
     return string.Concat(
       "/",
-      EncodeSegment(assemblyName),
+      assemblyName,
       "/",
-      EncodeSegment(namespaceName),
+      namespaceName,
       "/",
-      EncodeSegment(MtpNodeMetadata.MetadataTypeName(type)),
+      MtpNodeMetadata.MetadataTypeName(type),
       "/",
-      EncodeSegment(methodInfo.Name));
+      methodInfo.Name);
   }
 
   public static PropertyBag BuildProperties(Type type, ReportedTestCase reportedTestCase)
@@ -97,15 +96,5 @@ internal static class MtpTreeFilter
 
       propertyBag.Add(new TestMetadataProperty(TestTagKey, testTagAttribute.Tag));
     }
-  }
-
-  private static string EncodeSegment(string segment)
-  {
-    if (segment.IndexOf('/', StringComparison.Ordinal) < 0)
-    {
-      return segment;
-    }
-
-    return segment.Replace("/", "%2F", StringComparison.Ordinal);
   }
 }

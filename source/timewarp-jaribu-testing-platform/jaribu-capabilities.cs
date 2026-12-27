@@ -6,8 +6,7 @@ namespace TimeWarp.Jaribu.TestingPlatform;
 
 #region Design
 // Tree-node filtering is supported. TestingPlatformBuilderHook registers
-// AddTreeNodeFilterService, MtpTreeFilter matches /Assembly/Namespace/Type/Method,
-// and this collection carries TreeNodeFilterCapability.
+// AddTreeNodeFilterService and MtpTreeFilter matches /Assembly/Namespace/Type/Method.
 // MTP's ITestNodesTreeFilterTestFrameworkCapability is internal to the platform
 // assembly, so a framework outside that assembly cannot implement it. The host
 // logs that interface and still sends TreeNodeFilter when the option is registered.
@@ -21,19 +20,5 @@ namespace TimeWarp.Jaribu.TestingPlatform;
 
 internal sealed class JaribuCapabilities : ITestFrameworkCapabilities
 {
-  private static readonly ITestFrameworkCapability[] Declared =
-  [
-    TreeNodeFilterCapability.InstanceTreeNodeFilterCapability
-  ];
-
-  public IReadOnlyCollection<ITestFrameworkCapability> Capabilities => Declared;
-
-  internal sealed class TreeNodeFilterCapability : ITestFrameworkCapability
-  {
-    public static readonly TreeNodeFilterCapability InstanceTreeNodeFilterCapability = new();
-
-    private TreeNodeFilterCapability()
-    {
-    }
-  }
+  public IReadOnlyCollection<ITestFrameworkCapability> Capabilities => [];
 }
