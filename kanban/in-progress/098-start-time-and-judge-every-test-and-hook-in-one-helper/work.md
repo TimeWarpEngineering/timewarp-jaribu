@@ -17,6 +17,7 @@ Start, time, and judge every test and hook in one helper
 ## Session
 
 - 2026-12-27 · Implement task 098 after #91 (097).
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T01:07:51Z
 
 ## Notes
 
