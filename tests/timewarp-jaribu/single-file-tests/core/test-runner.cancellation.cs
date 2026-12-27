@@ -176,7 +176,7 @@ namespace TestRunner_
     }
 
     [Proves(typeof(TestRunner), nameof(TestRunner.RunTestsAsync))]
-    public static async Task SetupOnce_Should_SkipBodiesAndStillCleanUpOnce()
+    public static async Task SetupOnce_Should_CancelBothRowsOfFirstMethodAndCleanUpOnce()
     {
       RunnerCollectingSink runnerCollectingSink = new();
       (CancellationTokenSource cancellationTokenSource, TaskCompletionSource taskCompletionSource) = Hold.Reset();
@@ -187,10 +187,13 @@ namespace TestRunner_
           runnerCollectingSink,
           cancellationToken: cancellationTokenSource.Token);
         TestRunStats testRunStats = await run.WaitAsync(TimeSpan.FromSeconds(5));
-
         testRunStats.Success.ShouldBeFalse();
-        testRunStats.FailedCount.ShouldBe(1);
-        runnerCollectingSink.Results.Single().State.ShouldBe(TestNodeState.Cancelled);
+        testRunStats.FailedCount.ShouldBe(2);
+        List<ReportedTestCase> discovered = [.. TestRunner.DiscoverTestCases(typeof(SetupOnceHoldFixture))];
+        discovered.Count.ShouldBe(4);
+        runnerCollectingSink.Results.Select(testNodeInfo => testNodeInfo.Uid)
+          .ShouldBe(discovered.Take(2).Select(reportedTestCase => reportedTestCase.Uid));
+        runnerCollectingSink.Results.ShouldAllBe(testNodeInfo => testNodeInfo.State == TestNodeState.Cancelled);
         SetupOnceHoldFixture.Body.ShouldBe(0);
         SetupOnceHoldFixture.CleanUpOnceEntered.ShouldBe(1);
       }
