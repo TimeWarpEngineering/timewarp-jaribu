@@ -21,7 +21,7 @@ Correct the documents that no open question affects.
 ## Review
 
 - Round 1: Blocked — open M1, M2
-
+- Round 2: Done
 ## Notes
 Round 1 fixes M1 and M2 use absolute GitHub links so the distributed skill and NuGet README can reach the same references outside the checkout.
 
@@ -30,6 +30,12 @@ The adapter project now grants internals to five test assemblies. Refer to the c
 ## Results
 
 Use the supported method filter in the README and link to one adapter option table and the runner record definitions. Correct the runner and adapter comments, package description and CI guidance. The release guide incorporates task 088 and explains when the beta version advances, which build runs the tests and how the release job selects and publishes CI packages.
+
+### Review disposition
+
+- Disposition: `clean` after 2 rounds, effort 1, roster `general`.
+- Final counts: bug 1 fixed (M1), suggestion 1 fixed (M2), 0 open, 0 wontfix.
+- Artifacts: `review/review-framework.md`, `review/round-1/`, `review/round-2/`.
 
 ### How to validate
 
