@@ -6,6 +6,8 @@
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T09:12:29Z
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-27T09:29:21Z
 - Conflict: verify found origin/master (671d51dd2) conflicting in source/timewarp-jaribu-testing-platform/jaribu-test-framework.cs, source/timewarp-jaribu/test-runner.class-run.cs, source/timewarp-jaribu/test-runner.summary.cs, tests/timewarp-jaribu/single-file-tests/core/test-runner.edges.cs, tests/timewarp-jaribu/single-file-tests/core/test-runner.filter-parity.cs, tests/timewarp-jaribu/single-file-tests/core/test-runner.tag-filter.cs, tests/timewarp-jaribu/single-file-tests/core/test-runner.telemetry.cs, tests/timewarp-jaribu/single-file-tests/output/test-runner.reporting-cleanup.cs; implement merges that commit and resolves (try 1 of 2) — 2026-12-27T09:12:36Z
+- Review oracle round 1: reviewer, Claude Code, model claude-opus-5-6, effort 3, axis general, Done, 2026-12-27.
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session fd0a029d-2aee-4db3-8160-ee4e13a7bcf9, max-turns 200, artifacts verdict.json, disposition.md — 2026-12-27T09:31:35Z
 
 ## Goal (implementer restatement)
 
@@ -43,6 +45,13 @@ The repository trial found one unproven case caused by nested instrumentation an
 The audit upgraded package pins and broke CLI compilation. The CLI now uses Amuru’s file target and numeric run ID, with a local WithFile adapter for the Nuru.DevCli beta.31 runner. Shared imports moved to CLI global usings and test build settings to resolve TW0007.
 
 Tag filters still omit unmatched tests and report the filtered count in the runner and MTP. Discovery and execution share task 122’s class plan. Each selected case runs directly without the retired proof wrapper.
+
+### Review disposition
+
+- One round, effort 3, roster `general`. Reviewed e448d3a against merge base 25a5607.
+- Final counts: 0 bugs, 0 suggestions, 1 nit (`wontfix`), 0 open.
+- Disposition: `accepted-exceptions`. M1: the runner no longer reads `[KnownTautology]`, so a null reason is no longer reported as an Error node, while `documentation/architecture.md` still states that rule for every attribute. Constructed trigger. No test here passes null.
+- Files: `review/review-framework.md`, `review/round-1/merged.md`, `review/disposition.md`.
 
 ### How to validate
 
@@ -113,3 +122,7 @@ Tag filters still omit unmatched tests and report the filtered count in the runn
   - `tests/timewarp-jaribu/single-file-tests/output/test-runner.reporting-cleanup.cs` passed.
 - `tests/timewarp-jaribu/single-file-tests/core/test-runner.cancellation.fixtures.cs` has no standalone guard. CI compiles it in the combined suite.
 - `ganda repo audit --fix` passed 50 checks with zero failures and one written-paths warning for three unmatched paths.
+
+## Review
+
+- Round 1: Done
