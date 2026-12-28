@@ -71,12 +71,13 @@ why: task 123 removed runtime proof checks after the repository trial
 
 ## Test Methods
 
-- Must be `public static async Task`
+- Tests must be `public static` and return `Task`. For a synchronous test, omit `async` and end with `return Task.CompletedTask;`.
 - Tests declared on a base class do not run on the derived class. `CleanUpOnce` never runs if the hierarchy has no `SetupOnce`. Both cases and near-miss test signatures warn by default and fail the run with `new TestRunOptions { StrictSignatures = true }` or MTP `--strict-signatures`. `dotnet test` prints the warning. Overloaded near-miss names each become an Error in strict mode. A method predicate or case predicate that selects nothing omits those Error nodes. A method-name filter still reports them
 why: task 136 review round 1 M2, document skipped base tests and unpaired cleanup
 why: task 044 review round 2
 why: task 113 review round 1 M1 removed the obsolete skipped-node fallback
-- Ordinary `void` helpers are ignored
+- A `public static void` method named `X_Should_Y` never runs as a test, even with parameters or when declared on a base class. Jaribu warns once per near-miss method by default and fails the run under strict signatures. It ignores other ordinary `void` helpers.
+why: task 141 review round 1 M1
 - A class with no discoverable tests fails unless `TestRunOptions.AllowEmpty` or MTP `--allow-empty` is set. The same flag opts out of the failure when `RunAllTests` has no registered classes, unless a tag filter is resolved. A method, method-predicate, or case filter skips that empty-class node
 why: task 044 review round 1; task 075 review round 1
 - The reported class name drops one trailing `Tests` when the name is longer than that suffix
