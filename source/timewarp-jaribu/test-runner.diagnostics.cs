@@ -7,7 +7,8 @@ namespace TimeWarp.Jaribu;
 #region Design
 // A discoverable test is public static non-generic Task and is not a lifecycle hook.
 // Task<T>, ValueTask, ValueTask<T>, async void, and open generic Task are near-misses.
-// Ordinary void stays silent. Tests declared on a base class are near-misses
+// Ordinary void warns only for X_Should_Y names, including on base classes.
+// Tests declared on a base class are near-misses
 // because selecting a derived class runs only its own tests.
 // ResolveHook validates hook signatures. We report a valid CleanUpOnce as a
 // near-miss when the hierarchy has no SetupOnce. An invalid SetupOnce keeps
@@ -45,23 +46,11 @@ public static partial class TestRunner
   private static List<NearMiss> DescribeNearMissTests(Type type, ClassMetadata classMetadata)
   {
     List<NearMiss> nearMisses = [];
-    foreach (MethodInfo methodInfo in type.GetMethods(BindingFlags.Public | BindingFlags.Static))
-    {
-      if (!IsNearMissTest(methodInfo))
-      {
-        continue;
-      }
-
-      string declaringType = methodInfo.DeclaringType?.FullName ?? type.FullName ?? type.Name;
-      string returned = DescribeNearMissReturn(methodInfo);
-      nearMisses.Add(new NearMiss(
-        methodInfo,
-        $"Near-miss test '{declaringType}.{methodInfo.Name}' returns '{returned}'. " +
-        "Tests must be public static non-generic Task."));
-    }
+    AddSignatureWarnings(type, nearMisses, baseClass: false);
 
     for (Type? baseType = type.BaseType; baseType is not null && baseType != typeof(object); baseType = baseType.BaseType)
     {
+      AddSignatureWarnings(baseType, nearMisses, baseClass: true);
       foreach (MethodInfo methodInfo in DiscoverTests(baseType))
       {
         nearMisses.Add(new NearMiss(
@@ -141,16 +130,43 @@ public static partial class TestRunner
       TestNodeState.Error).ConfigureAwait(false);
   }
 
-  private static bool IsNearMissTest(MethodInfo methodInfo)
+  private static void AddSignatureWarnings(Type type, List<NearMiss> nearMisses, bool baseClass)
+  {
+    foreach (MethodInfo methodInfo in type.GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly))
+    {
+      if (!IsNearMissTest(methodInfo, baseClass))
+      {
+        continue;
+      }
+
+      string declaringType = methodInfo.DeclaringType?.FullName ?? type.FullName ?? type.Name;
+      string returned = DescribeNearMissReturn(methodInfo);
+      nearMisses.Add(new NearMiss(
+        methodInfo,
+        $"Near-miss test '{declaringType}.{methodInfo.Name}' returns '{returned}'. " +
+        "Tests must be public static non-generic methods that return Task."));
+    }
+  }
+
+  private static bool IsNearMissTest(MethodInfo methodInfo, bool baseClass)
   {
     if (methodInfo.IsSpecialName || !methodInfo.IsPublic || !methodInfo.IsStatic || IsHookName(methodInfo.Name))
     {
       return false;
     }
 
-    if (IsAsyncVoid(methodInfo))
+    if (methodInfo.ReturnType == typeof(void))
     {
-      return true;
+      const string Separator = "_Should_";
+      string name = methodInfo.Name;
+      bool testName = name.Length > Separator.Length + 1 &&
+        name.AsSpan(1, name.Length - 2).Contains(Separator, StringComparison.Ordinal);
+      return testName || (!baseClass && IsAsyncVoid(methodInfo));
+    }
+
+    if (baseClass)
+    {
+      return false;
     }
 
     if (methodInfo.ReturnType == typeof(Task))
@@ -185,9 +201,9 @@ public static partial class TestRunner
 
   private static string DescribeNearMissReturn(MethodInfo methodInfo)
   {
-    if (IsAsyncVoid(methodInfo))
+    if (methodInfo.ReturnType == typeof(void))
     {
-      return "async void";
+      return IsAsyncVoid(methodInfo) ? "async void" : "void";
     }
 
     if (methodInfo.IsGenericMethodDefinition && methodInfo.ReturnType == typeof(Task))

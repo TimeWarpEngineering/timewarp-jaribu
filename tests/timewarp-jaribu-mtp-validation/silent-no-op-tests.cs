@@ -1,7 +1,7 @@
 namespace TimeWarp.Jaribu.MtpValidation;
 
 #region Purpose
-// A real test beside a near-miss, so a default MTP run reports the near-miss as skipped.
+// A real test beside two near-misses exercises MTP warning output and strict mode.
 #endregion
 
 [TestTag("SignatureWarning")]
@@ -15,6 +15,8 @@ public class SignatureWarningTests
   {
     await Task.CompletedTask;
   }
+
+  public static void Void_Should_Warn() { }
 
   public static Task<int> ReturnsTaskOfInt() => Task.FromResult(1);
 }

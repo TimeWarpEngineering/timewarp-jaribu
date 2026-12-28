@@ -10,7 +10,7 @@
 #region Design
 // Fixtures are not ModuleInitializer-registered. The suite restores RegisteredTestClasses
 // after it mutates the list. Near-miss return types warn by default and fail when
-// strictSignatures is set. Ordinary void stays silent. allowEmpty opts out of the
+// strictSignatures is set. Ordinary void helpers stay silent. allowEmpty opts out of the
 // empty-run failure only when no tag filter is resolved. A tag filter that
 // executes no test still fails, including when no classes are registered.
 // why: task 044, task 075

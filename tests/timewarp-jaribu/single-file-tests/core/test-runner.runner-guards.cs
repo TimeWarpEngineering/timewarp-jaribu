@@ -56,7 +56,32 @@ namespace TestRunner_
         .ShouldBeTrue();
       testRunStats.SignatureWarnings.Any(warning =>
         warning.Contains(nameof(OpenGenericDiscoveryFixture.NonQualifyingMethod_Should_BeSkipped), StringComparison.Ordinal))
-        .ShouldBeFalse();
+        .ShouldBeTrue();
+    }
+
+    public static async Task VoidTests_Should_WarnOnceAndFailWhenStrict()
+    {
+      using TimeWarp.Terminal.TestTerminal testTerminal = new();
+      using TerminalSink terminalSink = new(testTerminal);
+      TestRunStats testRunStats = await TestRunner.RunTestsAsync<VoidSignatureFixture>(terminalSink);
+      testRunStats.Success.ShouldBeTrue();
+      testRunStats.PassedCount.ShouldBe(1);
+      testRunStats.SignatureWarnings.Count.ShouldBe(2);
+      foreach (string warning in testRunStats.SignatureWarnings)
+      {
+        testTerminal.Output.ShouldContain(warning);
+      }
+
+      RunnerCollectingSink runnerCollectingSink = new();
+      TestRunStats strictTestRunStats = await TestRunner.RunTestsAsync<VoidSignatureFixture>(
+        runnerCollectingSink, new TestRunOptions { StrictSignatures = true });
+      strictTestRunStats.Success.ShouldBeFalse();
+      strictTestRunStats.FailedCount.ShouldBe(2);
+      foreach (string name in new[] { nameof(VoidSignatureFixture.Input_Should_Run), nameof(VoidSignatureBase.Base_Should_Run) })
+      {
+        testRunStats.SignatureWarnings.Count(warning => warning.Contains(name, StringComparison.Ordinal)).ShouldBe(1);
+        runnerCollectingSink.Results.Single(testNodeInfo => testNodeInfo.DisplayName == name).State.ShouldBe(TestNodeState.Error);
+      }
     }
 
     public static async Task RunAllTests_Should_IgnoreRegistrationEditsDuringRun()
@@ -286,6 +311,20 @@ namespace TestRunner_
 
       missing.ShouldBeEmpty();
     }
+  }
+
+  public class VoidSignatureBase
+  {
+    public static void Base_Should_Run() { }
+  }
+
+  public class VoidSignatureFixture : VoidSignatureBase
+  {
+    public static Task Real() => Task.CompletedTask;
+    public static void Input_Should_Run(int value) => ArgumentOutOfRangeException.ThrowIfNegative(value);
+    public static void Helper() { }
+    public static void Missing_Should_() { }
+    public static void _Should_Missing() { }
   }
 
   public class OpenGenericDiscoveryFixture

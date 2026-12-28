@@ -306,6 +306,7 @@ namespace Mtp_
       warnedCommandOutput.ExitCode.ShouldBe(0, warnedText);
       warnedText.ShouldContain("Near-miss");
       warnedText.ShouldContain("ReturnsTaskOfInt");
+      warnedText.ShouldContain("Void_Should_Warn");
       int nearMissSentences = Regex.Count
       (
         warnedText,
@@ -324,6 +325,7 @@ namespace Mtp_
       string strictText = Normalize(strictCommandOutput.Combined);
       strictCommandOutput.ExitCode.ShouldNotBe(0, strictText);
       strictText.ShouldContain("ReturnsTaskOfInt");
+      strictText.ShouldContain("Void_Should_Warn");
       SummaryCount(strictText, "failed").ShouldBeGreaterThan(0);
       SummaryCount(strictText, "skipped").ShouldBe(0);
 

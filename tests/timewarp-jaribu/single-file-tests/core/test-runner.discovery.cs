@@ -73,6 +73,10 @@ namespace TestRunner_
       testRunStats.PassedCount.ShouldBe(3);
       testRunStats.FailedCount.ShouldBe(1);
       testRunStats.TotalTests.ShouldBe(4);
+      string warning = testRunStats.SignatureWarnings.Single();
+      warning.ShouldContain(nameof(DiscoveryLifecycleFixture.NonAsyncVoidMethod_Should_BeSkipped));
+      warning.ShouldContain("returns 'void'");
+      warning.ShouldContain("return Task");
       DiscoveryLifecycleFixture.SetupCount.ShouldBe(4);
       DiscoveryLifecycleFixture.CleanUpCount.ShouldBe(4);
       DiscoveryLifecycleFixture.PassingCount.ShouldBe(3);

@@ -10,7 +10,7 @@ Jaribu discovers public static `Task` methods and reports each one through an `I
 - Standalone programs can call `TestRunner.RunAllTests(TestRunOptions.FromArgs(args))`. If class or method filters select no tests across all classes, the runner exits 1 even with `--allow-empty`. Skipped tests count as matches.
 - `RunTestsAsync` takes the sink, the filters, and a `CancellationToken`.
 - `RegisterTests<T>` records a class. `RegisteredTestClasses` returns a snapshot.
-- Discovery runs public static non-generic `Task` tests declared on the selected class. Tests declared on a base class do not run on the derived class. `CleanUpOnce` never runs if the hierarchy has no `SetupOnce`. Both cases and near-miss test signatures warn by default and fail the run under strict signatures. Ordinary `void` methods are ignored.
+- Discovery runs public static non-generic `Task` tests declared on the selected class. Tests declared on a base class do not run on the derived class. `CleanUpOnce` never runs if the hierarchy has no `SetupOnce`. Both cases and near-miss test signatures warn by default and fail the run under strict signatures. Ordinary public static `void` methods warn only when their names have text on both sides of `_Should_`, including on base classes.
 - A class with no discoverable tests fails unless `TestRunOptions.AllowEmpty` is set. A method or case filter that selects nothing skips that empty-class node.
 
 Lifecycle hooks are `Setup`, `CleanUp`, `SetupOnce`, and `CleanUpOnce`. Each must be `public static Task` with no parameters. An invalid hook signature fails the class. `SetupOnce` runs before the first test that executes. `CleanUpOnce` runs afterward only when setup was attempted.

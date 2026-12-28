@@ -113,6 +113,8 @@ namespace TestRunner_
       currentTestRunStats.PassedCount.ShouldBe(0);
       currentTestRunStats.ClassName.ShouldBe(nameof(ReportingEmptyClassFixture));
       currentReportingCollectingSink.Results.Single().DisplayName.ShouldBe("NoTests");
+      currentTestRunStats.SignatureWarnings.ShouldContain(warning =>
+        warning.Contains(nameof(ReportingEmptyClassFixture.NonQualifyingMethod_Should_BeSkipped), StringComparison.Ordinal));
       currentTestRunStats.SignatureWarnings.Any(warning =>
         warning.Contains(nameof(ReportingEmptyClassFixture.ValueTask_Should_NotRunUntilSupported), StringComparison.Ordinal))
         .ShouldBeTrue();

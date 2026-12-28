@@ -14,13 +14,13 @@ This happened in timewarp-ganda task 955: `LiveQueuedJson_Should_ReadTheJob` and
 
 ## Checklist
 
-- [ ] A `public static void X_Should_Y()` method on a test class is reported as a near-miss. The message names the method and says to return `Task`.
-- [ ] The same method with parameters, and one declared on a base class, are reported once.
-- [ ] A `void` method without that name form, and the lifecycle hooks, are still not reported.
-- [ ] The warning can be seen in the output of a runfile and of `dotnet test`. If it is only stored on `TestRunStats.SignatureWarnings`, print it.
-- [ ] Strict signatures turn it into an Error node, as for the other near misses.
-- [ ] Update the Design region of `test-runner.diagnostics.cs` ("Ordinary void stays silent") and the user documentation.
-- [ ] Jaribu's own fixtures that are `void` on purpose (`NonAsyncVoidMethod_Should_BeSkipped`, `NonQualifyingMethod_Should_BeSkipped` twice) still pass with the new expectation.
+- [x] A `public static void X_Should_Y()` method on a test class is reported as a near-miss. The message names the method and says to return `Task`.
+- [x] The same method with parameters, and one declared on a base class, are reported once.
+- [x] A `void` method without that name form, and the lifecycle hooks, are still not reported.
+- [x] The warning can be seen in the output of a runfile and of `dotnet test`. If it is only stored on `TestRunStats.SignatureWarnings`, print it.
+- [x] Strict signatures turn it into an Error node, as for the other near misses.
+- [x] Update the Design region of `test-runner.diagnostics.cs` ("Ordinary void stays silent") and the user documentation.
+- [x] Jaribu's own fixtures that are `void` on purpose (`NonAsyncVoidMethod_Should_BeSkipped`, `NonQualifyingMethod_Should_BeSkipped` twice) still pass with the new expectation.
 
 ## Where
 
