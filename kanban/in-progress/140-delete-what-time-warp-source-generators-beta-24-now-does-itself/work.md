@@ -42,6 +42,7 @@ Preflight found both Jaribu copies and the TW0007 option for benchmark emitters.
 
 The benchmark generator has its own Directory.Build.props with RunAnalyzers disabled. The build passed without a replacement severity setting.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-28T06:47:17Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 1c8668d3-1a47-4be1-9474-2492824cce9f, max-turns 120, artifacts verdict.json — 2026-12-28T06:48:43Z
 
 ## Results
 
@@ -97,3 +98,15 @@ The following matches lack the `#if !JARIBU_MULTI` guard. CI covers these throug
 - `tests/timewarp-jaribu/single-file-tests/test-runner.helpers.cs`
 
 - `ganda repo audit --fix` passed with 50 checks passing and zero failures. The written-paths advisory covers existing .editorconfig patterns `[_Imports.cs]` and `[*.g.cs]`. The released-version fix advanced beta.29 to beta.30. No package was published.
+
+### Review disposition
+
+- Round 1, effort 2, roster: general. Reviewed commit 57bd4e311bb320cb270d13561a25d33ed44d469b.
+- Final counts: 0 open, 0 fixed, 1 wontfix (nit). Disposition: accepted-exceptions.
+- M1 (nit, wontfix): the Results text above says 24 annotations. There are 27 uses on 24 lines, because three lines in `test-case-identity.cs` carry two each. The reviewer compared all 27 before and after, and only the namespace differs. This note is the correction; no product change is needed.
+- The review ran no build, test or audit. It relied on the recorded results above.
+- Review files: `review/review-framework.md` and `review/round-1/`.
+
+## Review
+
+- Round 1: Done
