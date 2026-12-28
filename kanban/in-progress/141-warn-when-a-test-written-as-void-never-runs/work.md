@@ -1,0 +1,34 @@
+## Session
+
+Task 141 implementation in the claimed worktree.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-28T07:30:34Z
+
+## Goal (implementer restatement)
+
+Warn when a test written as void never runs
+- A `public static void X_Should_Y()` method on a test class is reported as a near-miss. The message names the method and says to return `Task`.
+- The same method with parameters, and one declared on a base class, are reported once.
+- A `void` method without that name form, and the lifecycle hooks, are still not reported.
+- The warning can be seen in the output of a runfile and of `dotnet test`. If it is only stored on `TestRunStats.SignatureWarnings`, print it.
+- Strict signatures turn it into an Error node, as for the other near misses.
+- Update the Design region of `test-runner.diagnostics.cs` ("Ordinary void stays silent") and the user documentation.
+- Jaribu's own fixtures that are `void` on purpose (`NonAsyncVoidMethod_Should_BeSkipped`, `NonQualifyingMethod_Should_BeSkipped` twice) still pass with the new expectation.
+- Change Jaribu only. The other repositories fix their own tests when they take the next version. Stop before a release.
+
+## Results
+
+Jaribu now warns when a public static void method has text on both sides of `_Should_`. The warning names the method and explains that tests must return Task. Parameterized methods and methods declared on base classes each warn once. Strict signatures report each as an Error node. Ordinary helpers and lifecycle hooks keep their existing behavior.
+
+### How to validate
+
+Smoke the default and strict runs with the following gates. Expect the runfile terminal and dotnet test to show the warning, a valid companion test to pass, and strict mode to fail on the void methods.
+
+- `./bin/dev build` passed after fixing a TWA0023 lambda parameter name.
+- `./bin/dev test tests/timewarp-jaribu/single-file-tests/{core/test-runner.discovery.cs,core/test-runner.runner-guards.cs,core/test-runner.silent-no-ops.cs,output/test-runner.reporting-cleanup.cs,mtp/mtp-node-identity.cs}` passed all five files in one sequential run.
+  - `core/test-runner.discovery.cs` passed 3 tests.
+  - `core/test-runner.runner-guards.cs` passed 8 tests, including terminal output and strict Error nodes.
+  - `core/test-runner.silent-no-ops.cs` passed 19 tests.
+  - `output/test-runner.reporting-cleanup.cs` passed 4 tests.
+  - `mtp/mtp-node-identity.cs` passed 9 tests, including dotnet test warning and strict output.
+  - `tests/timewarp-jaribu-mtp-validation/silent-no-op-tests.cs` has no `#if !JARIBU_MULTI` guard. The MTP test above exercised it through the validation assembly. CI runs it as part of that project.
+- `ganda repo audit --fix` passed 50 checks with zero failures. The written-paths advisory concerns the existing `_Imports.cs` and `*.g.cs` patterns in .editorconfig.
