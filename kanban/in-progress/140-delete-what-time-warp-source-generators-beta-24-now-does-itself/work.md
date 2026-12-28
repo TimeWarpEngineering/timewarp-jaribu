@@ -41,6 +41,7 @@ Release: none. This wave publishes no package: do not bump <Version> for this ch
 Preflight found both Jaribu copies and the TW0007 option for benchmark emitters. All other listed conditions already held. Both projects inherit TimeWarp.SourceGenerators 1.0.0-beta.24 from Directory.Build.props and Directory.Packages.props. Its OptOutAttributes.g.cs declares the attribute in TimeWarp.SourceGenerators, so the qualified uses need that namespace.
 
 The benchmark generator has its own Directory.Build.props with RunAnalyzers disabled. The build passed without a replacement severity setting.
+- Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-28T06:47:17Z
 
 ## Results
 
