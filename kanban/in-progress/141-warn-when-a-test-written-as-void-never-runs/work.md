@@ -2,6 +2,8 @@
 
 Task 141 implementation in the claimed worktree.
 - Implement oracle: implemented by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-28T07:30:34Z
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-6, response model claude-opus-5-6), session 24061baa-6358-4428-8781-41494696e231, max-turns 80, artifacts verdict.json — 2026-12-28T07:32:00Z
+- Implement oracle: implement-fix-2 by implementer-codex (codex, vendor openai, model gpt-6.3-astra), session not reported, max-turns 500, Done — 2026-12-28T07:33:50Z
 
 ## Goal (implementer restatement)
 
@@ -17,7 +19,7 @@ Warn when a test written as void never runs
 
 ## Results
 
-Jaribu now warns when a public static void method has text on both sides of `_Should_`. The warning names the method and explains that tests must return Task. Parameterized methods and methods declared on base classes each warn once. Strict signatures report each as an Error node. Ordinary helpers and lifecycle hooks keep their existing behavior.
+Jaribu now warns when a public static void method has text on both sides of `_Should_`. The warning names the method and explains that tests must return Task. Parameterized methods and methods declared on base classes each warn once. Strict signatures report each as an Error node. Ordinary helpers and lifecycle hooks keep their existing behavior. The tw-jaribu skill explains how to write a synchronous test that Jaribu discovers.
 
 ### How to validate
 
@@ -32,3 +34,21 @@ Smoke the default and strict runs with the following gates. Expect the runfile t
   - `mtp/mtp-node-identity.cs` passed 9 tests, including dotnet test warning and strict output.
   - `tests/timewarp-jaribu-mtp-validation/silent-no-op-tests.cs` has no `#if !JARIBU_MULTI` guard. The MTP test above exercised it through the validation assembly. CI runs it as part of that project.
 - `ganda repo audit --fix` passed 50 checks with zero failures. The written-paths advisory concerns the existing `_Imports.cs` and `*.g.cs` patterns in .editorconfig.
+
+#### Round 1 fix for M1
+
+- `./bin/dev build` passed. No test files changed or were named in M1.
+- `ganda repo audit --fix` passed all 50 checks with the existing written-paths warning for two unmatched paths.
+- Smoke check the Test Methods section in `skills/tw-jaribu/SKILL.md` against the README near-miss guidance. Expect the same warning and strict behavior for parameterized and inherited methods, and a synchronous example ending in `return Task.CompletedTask;`.
+
+### Review
+
+- Round 1, effort 1, roster `general`, reviewed commit 12e82999eecf06a9595859d88a8e8bffc57480e1.
+- Counts: 0 bugs, 1 suggestion open (M1), 0 nits.
+- M1: `skills/tw-jaribu/SKILL.md:79` does not tell test authors that a `void` method named `X_Should_Y` now warns.
+- Disposition: Fixed M1 in the Test Methods section. It now explains the warning, strict failure and synchronous return type.
+- Files: `review/review-framework.md`, `review/round-1/`.
+
+## Review
+
+- Round 1: Blocked — open M1
