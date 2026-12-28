@@ -47,8 +47,11 @@ Smoke the default and strict runs with the following gates. Expect the runfile t
 - Counts: 0 bugs, 1 suggestion open (M1), 0 nits.
 - M1: `skills/tw-jaribu/SKILL.md:79` does not tell test authors that a `void` method named `X_Should_Y` now warns.
 - Disposition: Fixed M1 in the Test Methods section. It now explains the warning, strict failure and synchronous return type.
-- Files: `review/review-framework.md`, `review/round-1/`.
+- Round 2, effort 1, roster `general`, reviewed commit fa598745e99c6b324c9e0790f8c852ad5eb92412: M1 fixed, no new findings.
+- Final counts: 0 open, 1 fixed (suggestion M1), 0 wontfix. Disposition: clean.
+- Files: `review/review-framework.md`, `review/round-1/`, `review/round-2/`.
 
 ## Review
 
 - Round 1: Blocked — open M1
+- Round 2: Done
