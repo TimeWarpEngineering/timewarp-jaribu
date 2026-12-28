@@ -28,8 +28,8 @@ namespace TimeWarp.Jaribu;
 public static partial class TestRunner
 {
   public static Task<TestNodeInfo> RunSingleTestAsync(
-    [global::TimeWarp.Jaribu.TypeStemIdentifier("Shipped name")] Type testClass,
-    [global::TimeWarp.Jaribu.TypeStemIdentifier("Shipped name")] MethodInfo method,
+    [global::TimeWarp.SourceGenerators.TypeStemIdentifier("Shipped name")] Type testClass,
+    [global::TimeWarp.SourceGenerators.TypeStemIdentifier("Shipped name")] MethodInfo method,
     object?[]? parameters = null,
     int? inputOrdinal = null,
     CancellationToken cancellationToken = default)

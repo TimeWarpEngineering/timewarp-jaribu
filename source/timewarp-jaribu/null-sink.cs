@@ -6,7 +6,7 @@ namespace TimeWarp.Jaribu;
 
 public sealed class NullSink : ITestResultSink
 {
-  [global::TimeWarp.Jaribu.TypeStemIdentifier("Shipped name")]
+  [global::TimeWarp.SourceGenerators.TypeStemIdentifier("Shipped name")]
   public static readonly NullSink Instance = new();
 
   private NullSink() { }

@@ -7,7 +7,7 @@ namespace TimeWarp.Jaribu;
 public static partial class TestRunner
 {
   public static Task<TestRunStats> RunTestsAsync<T>(
-    [global::TimeWarp.Jaribu.TypeStemIdentifier("Shipped name")] ITestResultSink sink,
+    [global::TimeWarp.SourceGenerators.TypeStemIdentifier("Shipped name")] ITestResultSink sink,
     TestRunOptions? testRunOptions = null,
     CancellationToken cancellationToken = default) where T : class
   {
@@ -15,8 +15,8 @@ public static partial class TestRunner
   }
 
   public static Task<TestRunStats> RunTestsAsync(
-    [global::TimeWarp.Jaribu.TypeStemIdentifier("Shipped name")] Type testClass,
-    [global::TimeWarp.Jaribu.TypeStemIdentifier("Shipped name")] ITestResultSink sink,
+    [global::TimeWarp.SourceGenerators.TypeStemIdentifier("Shipped name")] Type testClass,
+    [global::TimeWarp.SourceGenerators.TypeStemIdentifier("Shipped name")] ITestResultSink sink,
     TestRunOptions? testRunOptions = null,
     CancellationToken cancellationToken = default)
   {

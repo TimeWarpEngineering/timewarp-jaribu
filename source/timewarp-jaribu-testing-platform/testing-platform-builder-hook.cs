@@ -13,7 +13,7 @@ public static class TestingPlatformBuilderHook
 {
   public static void AddExtensions
   (
-    [global::TimeWarp.Jaribu.TestingPlatform.TypeStemIdentifier("Shipped name")] ITestApplicationBuilder builder,
+    [global::TimeWarp.SourceGenerators.TypeStemIdentifier("Shipped name")] ITestApplicationBuilder builder,
     string[] args
   )
   {

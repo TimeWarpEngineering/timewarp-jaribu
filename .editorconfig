@@ -311,13 +311,6 @@ csharp_style_prefer_primary_constructors = false
 # A later file section hides it from global-usings-analyzer.
 dotnet_diagnostic.TW0007.filename = global-usings.cs
 
-# TW0007 excluded_files for files a runfile brings in with #:include. Those files have no
-# shebang and no project global-usings.cs, so their usings stay in the file.
-# TimeWarp.SourceGenerators 1.0.0-beta.21 turned TW0007 on. A ';' starts a comment in
-# .editorconfig, so the key cannot hold a list; each section sets '*' for its own files.
-[benchmarks/generator/emit-*.cs]
-dotnet_diagnostic.TW0007.excluded_files = *
-
 [ganda.audit]
 # IDE0005 requires GenerateDocumentationFile; not enabled for this package
 dotnet_diagnostic.IDE0005.severity = none
