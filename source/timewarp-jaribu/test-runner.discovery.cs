@@ -13,7 +13,7 @@ namespace TimeWarp.Jaribu;
 
 public static partial class TestRunner
 {
-  public static IEnumerable<MethodInfo> DiscoverTests([global::TimeWarp.Jaribu.TypeStemIdentifier("Shipped name")] Type testClass)
+  public static IEnumerable<MethodInfo> DiscoverTests([global::TimeWarp.SourceGenerators.TypeStemIdentifier("Shipped name")] Type testClass)
   {
     ArgumentNullException.ThrowIfNull(testClass);
 
@@ -28,7 +28,7 @@ public static partial class TestRunner
   }
 
   public static IEnumerable<ReportedTestCase> DiscoverTestCases(
-    [global::TimeWarp.Jaribu.TypeStemIdentifier("Shipped name")] Type testClass,
+    [global::TimeWarp.SourceGenerators.TypeStemIdentifier("Shipped name")] Type testClass,
     TestRunOptions? testRunOptions = null)
   {
     ArgumentNullException.ThrowIfNull(testClass);

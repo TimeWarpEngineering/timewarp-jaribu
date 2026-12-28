@@ -25,7 +25,7 @@ public static class TestCaseIdentity
 
   private static readonly FrozenSet<string> EmptyOverloadedNameFrozenSet = [];
 
-  public static string MethodUid([global::TimeWarp.Jaribu.TypeStemIdentifier("Shipped name")] Type testClass, [global::TimeWarp.Jaribu.TypeStemIdentifier("Shipped name")] MethodInfo method)
+  public static string MethodUid([global::TimeWarp.SourceGenerators.TypeStemIdentifier("Shipped name")] Type testClass, [global::TimeWarp.SourceGenerators.TypeStemIdentifier("Shipped name")] MethodInfo method)
   {
     ArgumentNullException.ThrowIfNull(testClass);
     ArgumentNullException.ThrowIfNull(method);
@@ -38,15 +38,15 @@ public static class TestCaseIdentity
     return string.Concat(stem, "(", FormatParameterSignature(method), ")");
   }
 
-  public static string InputUid([global::TimeWarp.Jaribu.TypeStemIdentifier("Shipped name")] Type testClass, [global::TimeWarp.Jaribu.TypeStemIdentifier("Shipped name")] MethodInfo method, int inputOrdinal)
+  public static string InputUid([global::TimeWarp.SourceGenerators.TypeStemIdentifier("Shipped name")] Type testClass, [global::TimeWarp.SourceGenerators.TypeStemIdentifier("Shipped name")] MethodInfo method, int inputOrdinal)
   {
     string ordinal = inputOrdinal.ToString(CultureInfo.InvariantCulture);
     return $"{MethodUid(testClass, method)}[{ordinal}]";
   }
 
   public static string CaseUid(
-    [global::TimeWarp.Jaribu.TypeStemIdentifier("Shipped name")] Type testClass,
-    [global::TimeWarp.Jaribu.TypeStemIdentifier("Shipped name")] MethodInfo method,
+    [global::TimeWarp.SourceGenerators.TypeStemIdentifier("Shipped name")] Type testClass,
+    [global::TimeWarp.SourceGenerators.TypeStemIdentifier("Shipped name")] MethodInfo method,
     int? inputOrdinal,
     IReadOnlyList<object?>? parameters)
   {
@@ -64,8 +64,8 @@ public static class TestCaseIdentity
   }
 
   public static string FormatReportedName(
-    [global::TimeWarp.Jaribu.TypeStemIdentifier("Shipped name")] Type testClass,
-    [global::TimeWarp.Jaribu.TypeStemIdentifier("Shipped name")] MethodInfo method,
+    [global::TimeWarp.SourceGenerators.TypeStemIdentifier("Shipped name")] Type testClass,
+    [global::TimeWarp.SourceGenerators.TypeStemIdentifier("Shipped name")] MethodInfo method,
     IReadOnlyList<object?>? parameters)
   {
     ArgumentNullException.ThrowIfNull(testClass);
@@ -84,7 +84,7 @@ public static class TestCaseIdentity
     return $"{methodName}({FormatArgumentList(parameters)})";
   }
 
-  public static IReadOnlyList<ReportedTestCase> ExpandInputs([global::TimeWarp.Jaribu.TypeStemIdentifier("Shipped name")] Type testClass, [global::TimeWarp.Jaribu.TypeStemIdentifier("Shipped name")] MethodInfo method)
+  public static IReadOnlyList<ReportedTestCase> ExpandInputs([global::TimeWarp.SourceGenerators.TypeStemIdentifier("Shipped name")] Type testClass, [global::TimeWarp.SourceGenerators.TypeStemIdentifier("Shipped name")] MethodInfo method)
   {
     ArgumentNullException.ThrowIfNull(testClass);
     ArgumentNullException.ThrowIfNull(method);

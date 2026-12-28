@@ -8,12 +8,12 @@ public record TestNodeInfo
 (
   string Uid,
   string DisplayName,
-  [global::TimeWarp.Jaribu.TypeStemIdentifier("Shipped name")] TestNodeState State,
+  [global::TimeWarp.SourceGenerators.TypeStemIdentifier("Shipped name")] TestNodeState State,
   TimeSpan? Duration = null,
   Exception? Exception = null,
   string? Message = null,
   IReadOnlyList<object?>? Parameters = null,
-  [global::TimeWarp.Jaribu.TypeStemIdentifier("Shipped name")] MethodInfo? Method = null,
+  [global::TimeWarp.SourceGenerators.TypeStemIdentifier("Shipped name")] MethodInfo? Method = null,
   DateTimeOffset? StartTime = null,
   DateTimeOffset? EndTime = null
 );

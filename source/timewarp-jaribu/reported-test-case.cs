@@ -5,7 +5,7 @@ namespace TimeWarp.Jaribu;
 #endregion
 
 public readonly record struct ReportedTestCase(
-  [global::TimeWarp.Jaribu.TypeStemIdentifier("Shipped name")] MethodInfo Method,
+  [global::TimeWarp.SourceGenerators.TypeStemIdentifier("Shipped name")] MethodInfo Method,
   int? InputOrdinal,
   string Uid,
   string DisplayName,
