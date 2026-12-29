@@ -37,17 +37,16 @@ internal static class ReleasePromotion
 
     string headSha = headResultCommandOutput.Stdout.Trim();
 
-    CommandOutput runListResultCommandOutput;
+    GhRunListResult ghRunListResult;
     try
     {
-      runListResultCommandOutput = await Gh.Run().List()
+      ghRunListResult = await Gh.Run().List()
         .WithWorkflow("workflow.yml")
         .WithCommit(headSha)
         .WithStatus("success")
-        .WithJson("databaseId", "event", "headSha", "createdAt")
         .WithWorkingDirectory(repoRoot)
         .WithNoValidation()
-        .CaptureAsync(cancellationToken)
+        .ListRunsAsync(cancellationToken)
         .ConfigureAwait(false);
     }
     catch (System.ComponentModel.Win32Exception win32Exception)
@@ -57,13 +56,12 @@ internal static class ReleasePromotion
         win32Exception);
     }
 
-    if (runListResultCommandOutput.ExitCode != 0)
+    if (ghRunListResult.Output.ExitCode != 0)
     {
-      throw new InvalidOperationException($"gh run list failed: {runListResultCommandOutput.Stderr.Trim()}");
+      throw new InvalidOperationException($"gh run list failed: {ghRunListResult.Output.Stderr.Trim()}");
     }
 
-    List<CiRunSummary>? runs = JsonSerializer.Deserialize(runListResultCommandOutput.Stdout, DevCliJsonContext.Default.ListCiRunSummary);
-    IReadOnlyList<CiRunSummary> candidateRuns = CiRunPromotion.OrderCandidateRuns(runs ?? [], headSha);
+    IReadOnlyList<CiRunSummary> candidateRuns = CiRunLookup.Candidates(ghRunListResult.Runs, headSha);
     if (candidateRuns.Count == 0)
     {
       throw new InvalidOperationException(

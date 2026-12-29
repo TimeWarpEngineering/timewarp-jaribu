@@ -8,7 +8,7 @@ root = true
 #### Core EditorConfig Options ####
 
 # So code cleanup will not run on save.
-[_Imports.cs]
+[_Imports.razor]
 generated_code = true
 
 [*.g.cs]
@@ -293,9 +293,6 @@ dotnet_diagnostic.RCS1249.severity = warning # Unnecessary null-forgiving operat
 dotnet_diagnostic.RCS9001.severity = none # Use predefined type
 dotnet_diagnostic.RCS9002.severity = none # Use property instead of field.name
 dotnet_diagnostic.RCS9003.severity = none # Unnecessary conditional access
-
-# TWA002: Move XML documentation to markdown file
-dotnet_diagnostic.TWA002.severity = silent
 
 # IDE0290: Use primary constructor - disabled per project preference
 dotnet_diagnostic.IDE0290.severity = none
