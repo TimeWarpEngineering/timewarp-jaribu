@@ -14,11 +14,11 @@ Version: set <Version> in source/Directory.Build.props from 1.0.0-beta.31 to 1.0
 
 ## Results
 
-Updated the central TimeWarp.Amuru and TimeWarp.Amuru.Tools pins to 3.0.0-beta.23 and set Jaribu to 1.0.0-beta.32 for the wave release after merge. Both dependencies flow through the library to consumers.
+Updated the central TimeWarp.Amuru and TimeWarp.Amuru.Tools pins to 3.0.0-beta.23 and set Jaribu to 1.0.0-beta.32 for the wave release after merge. Both dependencies flow through the library to consumers. The audit also updated TimeWarp.Nuru and TimeWarp.Nuru.DevCli to 4.0.0-beta.35.
 
 ### How to validate
 
-- Smoke — `./bin/dev build` passed.
+- Smoke — `./bin/dev build` passed before and after the audit updated the Nuru pins.
 - Expect — verified that `source/timewarp-jaribu/obj/project.assets.json` lists both Amuru packages at 3.0.0-beta.23 and that `source/Directory.Build.props` declares 1.0.0-beta.32.
 - No standalone tests applied because only dependency and version metadata changed. CI runs the full suite.
 - `ganda repo audit --fix` passed with 50 checks passed, 0 failures and 4 warnings (build-settings, gitignore-scope, workflow-settings and written-paths).
