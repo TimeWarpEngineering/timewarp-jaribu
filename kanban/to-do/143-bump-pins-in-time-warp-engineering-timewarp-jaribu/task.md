@@ -2,17 +2,15 @@
 
 ## Description
 
-[Brief description of the task]
+Bump pins in TimeWarpEngineering/timewarp-jaribu.
+An upstream repo released these packages in this wave, and the central pin is behind that version:
+- TimeWarp.Amuru 3.0.0-beta.22 -> 3.0.0-beta.23 (library: source/timewarp-jaribu/timewarp-jaribu.csproj has no PrivateAssets=all; a dev-only reference does not relax this pin)
+- TimeWarp.Amuru.Tools 3.0.0-beta.22 -> 3.0.0-beta.23 (library: source/timewarp-jaribu/timewarp-jaribu.csproj has no PrivateAssets=all; a dev-only reference does not relax this pin)
+Move each pin to the released version.
 
-## Checklist
-
-- [ ] Item 1
-- [ ] Item 2
+Version: set <Version> in source/Directory.Build.props from 1.0.0-beta.31 to 1.0.0-beta.32 in this pull request. The prerelease suffix is -beta.N, never +beta.N. The wave releases it after merge.
 
 ## Session
 
-- Created: 1374969 (2026-12-30)
-
-## Notes
-
-[Additional context]
+- Minted by ganda task wave run 20261230T180851Z-555488
+- Wave plan: release 1.0.0-beta.32
