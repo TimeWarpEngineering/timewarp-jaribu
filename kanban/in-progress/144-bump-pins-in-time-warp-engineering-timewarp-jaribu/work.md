@@ -19,6 +19,6 @@ Updated the central TimeWarp.Amuru and TimeWarp.Amuru.Tools pins to 3.0.0-beta.2
 ### How to validate
 
 - Smoke — Run `./bin/dev build` and inspect both central package versions and the source package version.
-- Expect — The build succeeds, both Amuru pins are 3.0.0-beta.24, and Jaribu is 1.0.0-beta.33. The build passed and Python XML assertions confirmed all three values.
+- Expect — The build succeeds, both Amuru pins are 3.0.0-beta.24, and Jaribu is 1.0.0-beta.33. Python XML assertions confirmed all three values. The build passed both before and after the audit updated TimeWarp.Nuru and TimeWarp.Nuru.DevCli to 4.0.0-beta.36.
 - Targeted tests did not apply because only package metadata changed. CI runs the full suite.
 - `ganda repo audit --fix` passed with 50 checks passed, zero failures and four warnings (build-settings, gitignore-scope, workflow-settings and written-paths).
